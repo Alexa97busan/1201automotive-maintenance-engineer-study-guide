@@ -1,0 +1,1356 @@
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'auto_mech_cbt_v1';
+  const CIRCLED = ['①', '②', '③', '④'];
+
+  const state = {
+    questions: [],
+    theory: { chapters: [], sections: {} },
+    summary: { chapter_summaries: [], key_numbers: [], glossary: [] },
+    activeTab: 'home',
+    // User progress persisted in localStorage
+    progress: {
+      attempts: {},     // { [qId]: { selected: 1..4, correct: bool, ts: number } }
+      wrongIds: {},     // { [qId]: true }
+      bookmarks: {},    // { [qId]: true }
+      examHistory: {},  // { [examNo]: { score: number, correctCount: number, answers: {qId: 1..4}, ts: number } }
+    },
+    // CBT Exam session
+    exam: {
+      examNo: 1,
+      started: false,
+      submitted: false,
+      currentIdx: 0,
+      answers: {},      // { [qId]: 1..4 }
+      flagged: {},      // { [qId]: true }
+      omrFilter: 'all', // 'all' | 'unanswered' | 'flagged'
+      secondsLeft: 3600,
+      timerId: null,
+    },
+    // Practice mode
+    practice: {
+      mode: 'chapter',  // 'chapter' | 'wrong' | 'bookmark'
+      chapterId: '1',
+      list: [],
+      currentIdx: 0,
+      sessionAnswers: {}, // { [qId]: 1..4 }
+    },
+    // Theory mode
+    theoryView: {
+      chapterId: '1',
+      sectionId: '1-1',
+      search: '',
+    },
+    // Summary mode
+    summaryView: {
+      subTab: 'numbers', // 'numbers' | 'chapters' | 'glossary'
+      category: '전체',
+      search: '',
+      revealAll: false,
+    },
+    pdfPage: 1,
+    drawerSectionId: null,
+    drawerStartPage: 1,
+  };
+
+  // ---------- Persistence ----------
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state.progress = {
+          attempts: parsed.attempts || {},
+          wrongIds: parsed.wrongIds || {},
+          bookmarks: parsed.bookmarks || {},
+          examHistory: parsed.examHistory || {},
+        };
+      }
+    } catch (e) {
+      console.warn('Failed to load progress:', e);
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
+    } catch (e) {
+      console.warn('Failed to save progress:', e);
+    }
+    updateHeaderProgress();
+  }
+
+  function recordAttempt(q, selected) {
+    const isCorrect = selected === q.answer;
+    state.progress.attempts[q.id] = { selected, correct: isCorrect, ts: Date.now() };
+    if (isCorrect) {
+      delete state.progress.wrongIds[q.id];
+    } else {
+      state.progress.wrongIds[q.id] = true;
+    }
+    saveProgress();
+  }
+
+  function toggleBookmark(qId) {
+    if (state.progress.bookmarks[qId]) {
+      delete state.progress.bookmarks[qId];
+    } else {
+      state.progress.bookmarks[qId] = true;
+    }
+    saveProgress();
+  }
+
+  function exportBackup() {
+    const payload = {
+      app: 'auto-mech-cbt',
+      exportedAt: new Date().toISOString(),
+      progress: state.progress,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `학습기록_백업_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importBackup(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        const prog = parsed.progress || parsed;
+        if (!prog || typeof prog !== 'object' || !prog.attempts) {
+          alert('올바른 학습기록 백업 JSON 파일이 아닙니다.');
+          return;
+        }
+        state.progress = {
+          attempts: prog.attempts || {},
+          wrongIds: prog.wrongIds || {},
+          bookmarks: prog.bookmarks || {},
+          examHistory: prog.examHistory || {},
+        };
+        saveProgress();
+        alert('학습 기록을 성공적으로 복원했습니다.');
+        render();
+      } catch (e) {
+        alert('JSON 파일을 읽는 중 오류가 발생했습니다.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // ---------- Helpers ----------
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function getExamQuestions(examNo) {
+    return state.questions.filter((q) => q.exam_no === examNo);
+  }
+
+  function updateHeaderProgress() {
+    const el = document.getElementById('header-progress');
+    if (!el) return;
+    const solved = Object.keys(state.progress.attempts).length;
+    const wrong = Object.keys(state.progress.wrongIds).length;
+    el.textContent = `진도 ${solved}/${state.questions.length} · 오답 ${wrong}`;
+  }
+
+  // ---------- Theory Slide-Over Drawer ----------
+  function openTheoryDrawer(sectionId) {
+    const sec = state.theory.sections[sectionId];
+    if (!sec) {
+      alert(`§${sectionId} 이론 데이터를 찾을 수 없습니다.`);
+      return;
+    }
+    state.drawerSectionId = sectionId;
+    state.drawerStartPage = sec.start_page || 1;
+    document.getElementById('drawer-sec-badge').textContent = `§${sec.section_id}`;
+    document.getElementById('drawer-page-badge').textContent = `교재 ${sec.start_page}~${sec.end_page}p`;
+    document.getElementById('drawer-title').textContent = sec.title;
+    document.getElementById('drawer-ref').textContent = sec.textbook_ref || '';
+    document.getElementById('drawer-body').innerHTML = renderSectionContent(sec);
+
+    const drawer = document.getElementById('theory-drawer');
+    const backdrop = document.getElementById('drawer-backdrop');
+    const panel = document.getElementById('drawer-panel');
+    drawer.classList.remove('hidden');
+    drawer.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => {
+      backdrop.classList.remove('opacity-0');
+      panel.classList.remove('translate-x-full');
+    });
+  }
+
+  function closeTheoryDrawer() {
+    const drawer = document.getElementById('theory-drawer');
+    const backdrop = document.getElementById('drawer-backdrop');
+    const panel = document.getElementById('drawer-panel');
+    backdrop.classList.add('opacity-0');
+    panel.classList.add('translate-x-full');
+    setTimeout(() => {
+      drawer.classList.add('hidden');
+      drawer.setAttribute('aria-hidden', 'true');
+    }, 220);
+  }
+
+  function openImageModal(src) {
+    const modal = document.getElementById('image-modal');
+    document.getElementById('image-modal-img').src = src;
+    modal.classList.remove('hidden');
+  }
+
+  function closeImageModal() {
+    document.getElementById('image-modal').classList.add('hidden');
+  }
+
+  function blockStyle(type) {
+    switch (type) {
+      case '핵심 한눈에':
+        return 'bg-blue-50/80 border-blue-200 text-blue-950';
+      case '시험 포인트':
+        return 'bg-amber-50/80 border-amber-200 text-amber-950';
+      case '주의':
+        return 'bg-rose-50/80 border-rose-200 text-rose-950';
+      case '용어 풀이':
+        return 'bg-slate-100 border-slate-200 text-slate-800';
+      case '연계':
+      case '보충':
+        return 'bg-emerald-50/70 border-emerald-200 text-emerald-950';
+      default:
+        return 'bg-white border-slate-200 text-slate-800';
+    }
+  }
+
+  function renderSectionContent(sec) {
+    const blocksHtml = (sec.blocks || [])
+      .map((b) => {
+        const cls = blockStyle(b.type);
+        const linesHtml = b.lines.map((ln) => `<p class="mb-1.5 last:mb-0">${esc(ln)}</p>`).join('');
+        return `
+          <div class="rounded-xl border p-4 ${cls}">
+            <div class="text-xs font-bold uppercase tracking-wider mb-2 opacity-80">${esc(b.type)}</div>
+            <div class="text-sm leading-relaxed">${linesHtml}</div>
+          </div>
+        `;
+      })
+      .join('');
+
+    const imgsHtml =
+      sec.images && sec.images.length
+        ? `
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div class="text-xs font-bold text-slate-600 mb-3">도해 및 부품 사진 (${sec.images.length}장 · 클릭하여 확대)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${sec.images
+              .map(
+                (img) => `
+              <button type="button" data-zoom-src="${esc(img.path)}" class="group block rounded-lg overflow-hidden border border-slate-200 bg-white hover:border-blue-400 transition text-left">
+                <img src="${esc(img.path)}" loading="lazy" alt="p.${img.page} 도해" class="w-full h-40 object-contain bg-white p-1 group-hover:scale-[1.02] transition" />
+                <div class="px-2.5 py-1 text-[11px] text-slate-500 border-t border-slate-100">p.${img.page}</div>
+              </button>
+            `
+              )
+              .join('')}
+          </div>
+        </div>`
+        : '';
+
+    return blocksHtml + imgsHtml;
+  }
+
+  // ---------- Navigation ----------
+  function setTab(tab) {
+    state.activeTab = tab;
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      const active = btn.dataset.tab === tab;
+      btn.classList.toggle('bg-blue-600', active);
+      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('text-slate-600', !active);
+      btn.classList.toggle('hover:bg-slate-100', !active);
+    });
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ---------- Render: Home Dashboard ----------
+  function renderHome() {
+    const total = state.questions.length;
+    const attempts = Object.values(state.progress.attempts);
+    const solved = attempts.length;
+    const correctCount = attempts.filter((a) => a.correct).length;
+    const wrongCount = Object.keys(state.progress.wrongIds).length;
+    const bookmarkCount = Object.keys(state.progress.bookmarks).length;
+    const accuracy = solved ? Math.round((correctCount / solved) * 100) : 0;
+
+    // Chapter stats (1..10)
+    const chStatsHtml = state.theory.chapters
+      .filter((c) => c.chapter_id !== '0')
+      .map((c) => {
+        const qs = state.questions.filter((q) => q.chapter_id === c.chapter_id);
+        const cSolved = qs.filter((q) => state.progress.attempts[q.id]).length;
+        const cCorrect = qs.filter((q) => state.progress.attempts[q.id]?.correct).length;
+        const pct = cSolved ? Math.round((cCorrect / cSolved) * 100) : 0;
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-white flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-800 truncate">${esc(c.chapter_id)}장 ${esc(c.title)}</span>
+              <span class="text-xs font-semibold text-slate-500 shrink-0">${cSolved}/${qs.length}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full bg-blue-600 rounded-full" style="width:${qs.length ? Math.round((cSolved / qs.length) * 100) : 0}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span>정답률 ${pct}%</span>
+              <button data-practice-ch="${esc(c.chapter_id)}" class="text-blue-600 font-semibold hover:underline">단원 풀기 →</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    // Exam cards 1..5
+    const examCardsHtml = [1, 2, 3, 4, 5]
+      .map((no) => {
+        const hist = state.progress.examHistory[no];
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-slate-900">모의고사 제${no}회</span>
+                ${
+                  hist
+                    ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${hist.score >= 60 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${hist.score}점</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">미응시</span>`
+                }
+              </div>
+              <p class="text-xs text-slate-500 mt-1">60문항 · 60분 · 60점 이상 합격</p>
+            </div>
+            <button data-start-exam="${no}" class="w-full py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-blue-600 transition">
+              ${hist ? '다시 응시하기' : '응시 시작'}
+            </button>
+          </div>
+        `;
+      })
+      .join('');
+
+    return `
+      <div class="space-y-6">
+        <!-- Hero Banner -->
+        <section class="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-blue-900 text-white p-6 sm:p-8 shadow-sm">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold mb-3">
+                NCS 학습모듈 기반 · 이론 §꼬리표 ↔ 300제 ↔ 직전요약
+              </span>
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">자동차정비산업기사 통합 학습 CBT</h1>
+              <p class="text-sm text-slate-300 mt-1.5">문제를 풀고 해설의 <strong class="text-white">§원리 바로보기</strong>를 누르면 해당 이론과 도해가 즉시 열립니다.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button data-goto="exam" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-sm font-bold shadow transition">실전 모의고사 풀기</button>
+              <button data-goto="summary" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition">핵심 수치 빈칸 퀴즈</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+            <div class="rounded-xl bg-white/10 p-3.5">
+              <div class="text-xs text-slate-300">누적 풀이</div>
+              <div class="text-xl font-extrabold mt-0.5">${solved} <span class="text-xs font-normal text-slate-300">/ ${total}</span></div>
+            </div>
+            <div class="rounded-xl bg-white/10 p-3.5">
+              <div class="text-xs text-slate-300">평균 정답률</div>
+              <div class="text-xl font-extrabold mt-0.5">${accuracy}%</div>
+            </div>
+            <div class="rounded-xl bg-white/10 p-3.5 cursor-pointer hover:bg-white/15" data-practice-mode="wrong">
+              <div class="text-xs text-slate-300">오답노트</div>
+              <div class="text-xl font-extrabold text-rose-300 mt-0.5">${wrongCount}문제 →</div>
+            </div>
+            <div class="rounded-xl bg-white/10 p-3.5 cursor-pointer hover:bg-white/15" data-practice-mode="bookmark">
+              <div class="text-xs text-slate-300">북마크</div>
+              <div class="text-xl font-extrabold text-amber-300 mt-0.5">${bookmarkCount}문제 →</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Mock Exams -->
+        <section>
+          <h2 class="text-base font-bold text-slate-900 mb-3">실전 모의고사 5회 (300제)</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            ${examCardsHtml}
+          </div>
+        </section>
+
+        <!-- Chapter Progress -->
+        <section>
+          <h2 class="text-base font-bold text-slate-900 mb-3">단원별 학습 현황</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            ${chStatsHtml}
+          </div>
+        </section>
+
+        <!-- Backup / Restore -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">학습 기록 로컬 저장 & 백업</h3>
+            <p class="text-xs text-slate-500 mt-0.5">모든 풀이 이력과 오답노트는 브라우저(localStorage)에 자동 저장됩니다. 기기 이동 시 JSON 파일로 백업·복원하세요.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button id="btn-export-backup" class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">백업 다운로드 (.json)</button>
+            <button id="btn-import-backup" class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">백업 불러오기</button>
+            <button id="btn-reset-progress" class="px-3.5 py-2 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50">기록 초기화</button>
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  // ---------- Render: CBT Exam Mode ----------
+  function startExam(examNo) {
+    stopExamTimer();
+    state.exam = {
+      examNo,
+      started: true,
+      submitted: false,
+      currentIdx: 0,
+      answers: {},
+      flagged: {},
+      omrFilter: 'all',
+      secondsLeft: 3600,
+      timerId: null,
+    };
+    state.exam.timerId = setInterval(() => {
+      if (state.exam.secondsLeft > 0 && !state.exam.submitted) {
+        state.exam.secondsLeft -= 1;
+        const timerEl = document.getElementById('cbt-timer');
+        if (timerEl) timerEl.textContent = formatTime(state.exam.secondsLeft);
+        if (state.exam.secondsLeft === 0) {
+          submitExam();
+        }
+      }
+    }, 1000);
+    setTab('exam');
+  }
+
+  function stopExamTimer() {
+    if (state.exam.timerId) {
+      clearInterval(state.exam.timerId);
+      state.exam.timerId = null;
+    }
+  }
+
+  function submitExam() {
+    stopExamTimer();
+    const qs = getExamQuestions(state.exam.examNo);
+    let correctCount = 0;
+    qs.forEach((q) => {
+      const sel = state.exam.answers[q.id];
+      if (sel) {
+        recordAttempt(q, sel);
+        if (sel === q.answer) correctCount += 1;
+      } else {
+        state.progress.wrongIds[q.id] = true;
+      }
+    });
+    const score = Math.round((correctCount / qs.length) * 100);
+    state.progress.examHistory[state.exam.examNo] = {
+      score,
+      correctCount,
+      answers: { ...state.exam.answers },
+      ts: Date.now(),
+    };
+    saveProgress();
+    state.exam.submitted = true;
+    render();
+  }
+
+  function renderQuestionCard(q, selected, showSolution, extraHeaderHtml = '') {
+    const isBookmarked = !!state.progress.bookmarks[q.id];
+    const secObj = state.theory.sections[q.section_id];
+    const secTitle = secObj ? secObj.title : q.section_ref || '';
+
+    const choicesHtml = q.choices
+      .map((choiceText, idx) => {
+        const num = idx + 1;
+        const isSel = selected === num;
+        const isCorrectChoice = q.answer === num;
+
+        let cls = 'border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/40 text-slate-800';
+        if (showSolution) {
+          if (isCorrectChoice) {
+            cls = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
+          } else if (isSel && !isCorrectChoice) {
+            cls = 'border-rose-400 bg-rose-50 text-rose-900';
+          } else {
+            cls = 'border-slate-200 bg-slate-50/60 text-slate-500';
+          }
+        } else if (isSel) {
+          cls = 'border-blue-600 bg-blue-50 text-blue-950 font-semibold ring-1 ring-blue-600';
+        }
+
+        return `
+          <button type="button" data-q-id="${esc(q.id)}" data-choice="${num}"
+            class="w-full text-left px-4 py-3 rounded-xl border transition flex items-start gap-3 ${cls}">
+            <span class="shrink-0 font-bold text-sm mt-0.5">${CIRCLED[idx]}</span>
+            <span class="text-sm leading-relaxed">${esc(choiceText)}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    const solutionHtml = showSolution
+      ? `
+        <div class="mt-5 rounded-xl border ${selected === q.answer ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50'} p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-xs font-bold ${selected === q.answer ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
+                ${selected === q.answer ? '정답입니다' : selected ? '오답입니다' : '미응답'}
+              </span>
+              <span class="text-xs font-bold text-slate-700">정답: ${CIRCLED[q.answer - 1]}</span>
+            </div>
+            <span class="text-xs text-slate-500">§${esc(q.section_id)} · p.${esc(q.ref_page)}</span>
+          </div>
+          <p class="text-sm text-slate-800 leading-relaxed">${esc(q.explanation)}</p>
+          <div class="pt-1">
+            <button type="button" data-open-theory="${esc(q.section_id)}"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+              <span>📖 §${esc(q.section_id)} ${esc(secTitle)} 원리 바로보기</span>
+            </button>
+          </div>
+        </div>
+      `
+      : '';
+
+    return `
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">
+              ${q.exam_no}회 · ${q.q_no}번
+            </span>
+            ${extraHeaderHtml}
+          </div>
+          <button type="button" data-toggle-bookmark="${esc(q.id)}"
+            class="px-2.5 py-1 rounded-lg border text-xs font-semibold transition ${
+              isBookmarked ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-slate-200 text-slate-500 hover:bg-slate-50'
+            }">
+            ${isBookmarked ? '★ 북마크됨' : '☆ 북마크'}
+          </button>
+        </div>
+
+        <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug mb-5">
+          ${esc(q.q_no)}. ${esc(q.question)}
+        </h3>
+
+        <div class="space-y-2.5">${choicesHtml}</div>
+        ${solutionHtml}
+      </div>
+    `;
+  }
+
+  function renderExam() {
+    if (!state.exam.started) {
+      return `
+        <div class="max-w-3xl mx-auto space-y-4">
+          <h1 class="text-xl font-extrabold text-slate-900">실전 CBT 모의고사 선택</h1>
+          <p class="text-sm text-slate-600">실제 시험과 동일하게 60문항 / 60분 타이머로 진행됩니다. 제출 후 모든 문항의 해설과 이론 원리 점프를 이용할 수 있습니다.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            ${[1, 2, 3, 4, 5]
+              .map((no) => {
+                const hist = state.progress.examHistory[no];
+                return `
+                  <div class="p-5 rounded-2xl border border-slate-200 bg-white flex items-center justify-between gap-4">
+                    <div>
+                      <div class="text-base font-bold text-slate-900">모의고사 제${no}회</div>
+                      <div class="text-xs text-slate-500 mt-1">${hist ? `최근 점수: ${hist.score}점 (${hist.correctCount}/60)` : '60문항 · 60분'}</div>
+                    </div>
+                    <button data-start-exam="${no}" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">시작하기</button>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    const qs = getExamQuestions(state.exam.examNo);
+    const curQ = qs[state.exam.currentIdx] || qs[0];
+    const answeredCount = Object.keys(state.exam.answers).length;
+    const isFlagged = !!state.exam.flagged[curQ.id];
+
+    const flagBtnHtml = `
+      <button type="button" data-toggle-flag="${esc(curQ.id)}"
+        class="px-2.5 py-1 rounded-lg border text-xs font-semibold ${
+          isFlagged ? 'border-orange-300 bg-orange-50 text-orange-700' : 'border-slate-200 text-slate-500 hover:bg-slate-50'
+        }">
+        ${isFlagged ? '⚑ 체크됨' : '⚐ 나중에 보기'}
+      </button>
+    `;
+
+    // OMR items
+    const omrHtml = qs
+      .map((q, idx) => {
+        const sel = state.exam.answers[q.id];
+        const flg = !!state.exam.flagged[q.id];
+        if (state.exam.omrFilter === 'unanswered' && sel) return '';
+        if (state.exam.omrFilter === 'flagged' && !flg) return '';
+
+        let cls = 'bg-slate-100 text-slate-600 border-slate-200';
+        if (state.exam.submitted) {
+          cls =
+            sel === q.answer
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+              : 'bg-rose-100 text-rose-800 border-rose-300';
+        } else if (sel) {
+          cls = 'bg-blue-600 text-white border-blue-600';
+        }
+        if (idx === state.exam.currentIdx) {
+          cls += ' ring-2 ring-slate-900 ring-offset-1';
+        }
+        return `
+          <button type="button" data-omr-idx="${idx}"
+            class="relative h-9 rounded-lg border text-xs font-bold transition ${cls}">
+            ${q.q_no}
+            ${flg ? '<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-orange-500"></span>' : ''}
+          </button>
+        `;
+      })
+      .join('');
+
+    let resultBanner = '';
+    if (state.exam.submitted) {
+      const hist = state.progress.examHistory[state.exam.examNo];
+      const pass = hist.score >= 60;
+      resultBanner = `
+        <div class="mb-4 rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 ${
+          pass ? 'border-emerald-300 bg-emerald-50 text-emerald-950' : 'border-rose-300 bg-rose-50 text-rose-950'
+        }">
+          <div>
+            <div class="text-sm font-extrabold">모의고사 제${state.exam.examNo}회 채점 결과: ${hist.score}점 (${hist.correctCount}/60 정답) · ${pass ? '합격권!' : '불합격 (60점 미만)'}</div>
+            <div class="text-xs opacity-80 mt-0.5">아래에서 문항별 해설과 [📖 원리 바로보기]로 바로 복습하세요.</div>
+          </div>
+          <button data-start-exam="${state.exam.examNo}" class="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">다시 풀기</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div>
+        <!-- Top Exam Status Bar -->
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+          <div class="flex items-center gap-3">
+            <span class="font-bold text-sm text-slate-900">제${state.exam.examNo}회 모의고사</span>
+            <span class="text-xs text-slate-500">응답 ${answeredCount} / ${qs.length}</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">
+              <span>⏱</span>
+              <span id="cbt-timer">${formatTime(state.exam.secondsLeft)}</span>
+            </div>
+            ${
+              !state.exam.submitted
+                ? `<button id="btn-submit-exam" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">답안 제출 · 채점</button>`
+                : `<button id="btn-exit-exam" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700">회차 목록</button>`
+            }
+          </div>
+        </div>
+
+        ${resultBanner}
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Left: Question -->
+          <div class="lg:col-span-8 space-y-4">
+            ${renderQuestionCard(curQ, state.exam.answers[curQ.id], state.exam.submitted, flagBtnHtml)}
+
+            <div class="flex items-center justify-between">
+              <button id="btn-exam-prev" ${state.exam.currentIdx === 0 ? 'disabled' : ''}
+                class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 disabled:opacity-40 hover:bg-slate-50">
+                ← 이전 문항
+              </button>
+              <span class="text-xs font-semibold text-slate-500">${state.exam.currentIdx + 1} / ${qs.length}</span>
+              <button id="btn-exam-next" ${state.exam.currentIdx >= qs.length - 1 ? 'disabled' : ''}
+                class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold disabled:opacity-40 hover:bg-slate-800">
+                다음 문항 →
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: OMR Panel -->
+          <aside class="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-4 sticky top-20">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900">OMR 답안지</h3>
+              <div class="flex gap-1 text-[11px]">
+                <button data-omr-filter="all" class="px-2 py-1 rounded ${state.exam.omrFilter === 'all' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600'}">전체</button>
+                <button data-omr-filter="unanswered" class="px-2 py-1 rounded ${state.exam.omrFilter === 'unanswered' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600'}">미풀이</button>
+                <button data-omr-filter="flagged" class="px-2 py-1 rounded ${state.exam.omrFilter === 'flagged' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600'}">체크</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-6 sm:grid-cols-10 lg:grid-cols-6 gap-1.5 max-h-[420px] overflow-y-auto p-0.5">
+              ${omrHtml || '<p class="col-span-6 text-xs text-slate-400 py-6 text-center">해당하는 문항이 없습니다.</p>'}
+            </div>
+          </aside>
+        </div>
+      </div>
+    `;
+  }
+
+  // ---------- Render: Practice (Chapter / Wrong / Bookmark) ----------
+  function rebuildPracticeList() {
+    const { mode, chapterId } = state.practice;
+    if (mode === 'wrong') {
+      state.practice.list = state.questions.filter((q) => state.progress.wrongIds[q.id]);
+    } else if (mode === 'bookmark') {
+      state.practice.list = state.questions.filter((q) => state.progress.bookmarks[q.id]);
+    } else {
+      state.practice.list =
+        chapterId === 'all'
+          ? [...state.questions]
+          : state.questions.filter((q) => q.chapter_id === chapterId);
+    }
+    state.practice.currentIdx = 0;
+    state.practice.sessionAnswers = {};
+  }
+
+  function renderPractice() {
+    if (!state.practice.list.length && state.practice.mode === 'chapter') {
+      rebuildPracticeList();
+    }
+
+    const wrongCount = Object.keys(state.progress.wrongIds).length;
+    const bmCount = Object.keys(state.progress.bookmarks).length;
+
+    const chOptions = [
+      `<option value="all" ${state.practice.chapterId === 'all' ? 'selected' : ''}>전체 장 (300문항)</option>`,
+      ...state.theory.chapters
+        .filter((c) => c.chapter_id !== '0')
+        .map((c) => {
+          const cnt = state.questions.filter((q) => q.chapter_id === c.chapter_id).length;
+          return `<option value="${esc(c.chapter_id)}" ${state.practice.chapterId === c.chapter_id ? 'selected' : ''}>${esc(c.chapter_id)}장 ${esc(c.title)} (${cnt})</option>`;
+        }),
+    ].join('');
+
+    const list = state.practice.list;
+    const curQ = list[state.practice.currentIdx];
+
+    return `
+      <div class="max-w-3xl mx-auto space-y-5">
+        <!-- Filter Bar -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-1.5">
+            <button data-p-mode="chapter" class="px-3 py-1.5 rounded-lg text-xs font-bold ${state.practice.mode === 'chapter' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}">단원별 풀이</button>
+            <button data-p-mode="wrong" class="px-3 py-1.5 rounded-lg text-xs font-bold ${state.practice.mode === 'wrong' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-700'}">오답노트 (${wrongCount})</button>
+            <button data-p-mode="bookmark" class="px-3 py-1.5 rounded-lg text-xs font-bold ${state.practice.mode === 'bookmark' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700'}">북마크 (${bmCount})</button>
+          </div>
+          ${
+            state.practice.mode === 'chapter'
+              ? `<select id="practice-ch-select" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white">${chOptions}</select>`
+              : ''
+          }
+        </div>
+
+        ${
+          !curQ
+            ? `<div class="rounded-2xl border border-slate-200 bg-white p-12 text-center text-slate-500 text-sm">
+                표시할 문제가 없습니다. ${state.practice.mode === 'wrong' ? '틀린 문제가 없거나 모두 복습했습니다!' : ''}
+               </div>`
+            : `
+              ${renderQuestionCard(
+                curQ,
+                state.practice.sessionAnswers[curQ.id],
+                !!state.practice.sessionAnswers[curQ.id],
+                `<span class="text-xs font-semibold text-slate-500">§${esc(curQ.section_id)}</span>`
+              )}
+              <div class="flex items-center justify-between">
+                <button id="btn-prac-prev" ${state.practice.currentIdx === 0 ? 'disabled' : ''}
+                  class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 disabled:opacity-40 hover:bg-slate-50">
+                  ← 이전
+                </button>
+                <span class="text-xs font-semibold text-slate-500">${state.practice.currentIdx + 1} / ${list.length}</span>
+                <button id="btn-prac-next" ${state.practice.currentIdx >= list.length - 1 ? 'disabled' : ''}
+                  class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold disabled:opacity-40 hover:bg-slate-800">
+                  다음 →
+                </button>
+              </div>
+            `
+        }
+      </div>
+    `;
+  }
+
+  // ---------- Render: Theory Browser ----------
+  function renderTheory() {
+    const search = state.theoryView.search.trim().toLowerCase();
+    const curSec = state.theory.sections[state.theoryView.sectionId] || Object.values(state.theory.sections)[0];
+
+    const tocHtml = state.theory.chapters
+      .map((ch) => {
+        const matchedSecs = ch.section_ids
+          .map((id) => state.theory.sections[id])
+          .filter((sec) => {
+            if (!sec) return false;
+            if (!search) return true;
+            return (
+              sec.title.toLowerCase().includes(search) ||
+              sec.section_id.includes(search) ||
+              (sec.blocks || []).some((b) => b.lines.join(' ').toLowerCase().includes(search))
+            );
+          });
+        if (search && matchedSecs.length === 0) return '';
+        return `
+          <div class="mb-3">
+            <div class="text-xs font-extrabold text-slate-500 px-2 py-1">${esc(ch.chapter_id)}장 · ${esc(ch.title)}</div>
+            <div class="space-y-0.5">
+              ${matchedSecs
+                .map((sec) => {
+                  const active = curSec && sec.section_id === curSec.section_id;
+                  return `
+                    <button data-select-sec="${esc(sec.section_id)}"
+                      class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition ${
+                        active ? 'bg-blue-600 text-white font-bold' : 'text-slate-700 hover:bg-slate-100'
+                      }">
+                      <span class="opacity-75 mr-1">§${esc(sec.section_id)}</span>${esc(sec.title)}
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    const relatedCount = curSec ? state.questions.filter((q) => q.section_id === curSec.section_id).length : 0;
+
+    return `
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <aside class="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-4 lg:sticky lg:top-20">
+          <input id="theory-search" type="search" value="${esc(state.theoryView.search)}"
+            placeholder="절 제목·키워드 검색 (예: MDPS, 스톨, 유성기어)"
+            class="w-full mb-3 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="max-h-[320px] lg:max-h-[65vh] overflow-y-auto pr-1">
+            ${tocHtml || '<p class="text-xs text-slate-400 text-center py-6">검색 결과가 없습니다.</p>'}
+          </div>
+        </aside>
+
+        <section class="lg:col-span-8 space-y-4">
+          ${
+            curSec
+              ? `
+              <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded bg-blue-100 text-blue-800 text-xs font-bold">§${esc(curSec.section_id)}</span>
+                    <span class="text-xs text-slate-500">교재 ${curSec.start_page}~${curSec.end_page}p</span>
+                    <button type="button" data-open-pdf-page="${curSec.start_page}" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">📄 원본 PDF</button>
+                  </div>
+                  ${
+                    relatedCount > 0
+                      ? `<span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">관련 모의고사 ${relatedCount}문항</span>`
+                      : ''
+                  }
+                </div>
+                <h1 class="text-xl font-extrabold text-slate-900">${esc(curSec.title)}</h1>
+                ${curSec.textbook_ref ? `<p class="text-xs text-slate-500 mt-1">${esc(curSec.textbook_ref)}</p>` : ''}
+              </div>
+              <div class="space-y-4">
+                ${renderSectionContent(curSec)}
+              </div>
+            `
+              : ''
+          }
+        </section>
+      </div>
+    `;
+  }
+
+  // ---------- Render: Summary & Flashcards ----------
+  function maskNumbersHtml(text, revealAll) {
+    // Mask numeric expressions with units/ranges like 3~7bar, 1.2초, 12.5%, 60Ω, 1,000rpm, 200회
+    const re = /(\d[\d.,~:\-\/]*(?:\s*(?:bar|kPa|MPa|psi|rpm|km\/h|m\/s|mm|cm|cc|L|℃|°C|Ω|kΩ|MΩ|V|mV|A|mA|Hz|kHz|ms|초|분|시간|회|단|링크|배|%|℃|도))?)/g;
+    return esc(text).replace(re, (match) => {
+      if (!/\d/.test(match)) return match;
+      return `<button type="button" class="cloze-blank ${revealAll ? 'revealed' : ''}" data-cloze>${match}</button>`;
+    });
+  }
+
+  function renderSummary() {
+    const { subTab, category, search, revealAll } = state.summaryView;
+    const subNav = `
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex gap-1.5 bg-white p-1 rounded-xl border border-slate-200">
+          <button data-sum-tab="numbers" class="px-3.5 py-1.5 rounded-lg text-xs font-bold ${subTab === 'numbers' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">핵심 수치 빈칸 퀴즈 (55)</button>
+          <button data-sum-tab="chapters" class="px-3.5 py-1.5 rounded-lg text-xs font-bold ${subTab === 'chapters' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">장별 핵심 요약</button>
+          <button data-sum-tab="glossary" class="px-3.5 py-1.5 rounded-lg text-xs font-bold ${subTab === 'glossary' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">용어 사전 (139)</button>
+        </div>
+      </div>
+    `;
+
+    let body = '';
+    if (subTab === 'numbers') {
+      const cats = ['전체', ...new Set(state.summary.key_numbers.map((k) => k.category))];
+      const items = state.summary.key_numbers.filter((k) => category === '전체' || k.category === category);
+      body = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5">
+              ${cats
+                .map(
+                  (c) => `<button data-sum-cat="${esc(c)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${category === c ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">${esc(c)}</button>`
+                )
+                .join('')}
+            </div>
+            <button id="btn-toggle-reveal" class="px-3.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
+              ${revealAll ? '모두 가리기' : '정답 모두 보기'}
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">회색 빈칸을 탭(클릭)하면 숨겨진 수치가 나타납니다.</p>
+          <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden">
+            ${items
+              .map(
+                (row) => `
+              <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-bold mr-2">${esc(row.category)}</span>
+                  <span class="text-sm font-bold text-slate-900">${esc(row.item)}</span>
+                </div>
+                <div class="text-sm text-slate-800 leading-relaxed">${maskNumbersHtml(row.value, revealAll)}</div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+    } else if (subTab === 'chapters') {
+      body = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.summary.chapter_summaries
+            .map(
+              (ch) => `
+            <div class="rounded-2xl border border-slate-200 bg-white p-5">
+              <h3 class="text-sm font-extrabold text-slate-900 mb-3">${esc(ch.chapter_id)}장 · ${esc(ch.title)}</h3>
+              <ul class="space-y-2.5 text-xs text-slate-700 leading-relaxed">
+                ${ch.items
+                  .map(
+                    (it) => `
+                  <li class="flex items-start justify-between gap-2 pb-2 border-b border-slate-100 last:border-0 last:pb-0">
+                    <span>• ${esc(it.text)}</span>
+                    ${
+                      it.section_id
+                        ? `<button type="button" data-open-theory="${esc(it.section_id)}" class="shrink-0 px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold hover:bg-blue-100">§${esc(it.section_id)}</button>`
+                        : ''
+                    }
+                  </li>
+                `
+                  )
+                  .join('')}
+              </ul>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      `;
+    } else {
+      const q = search.trim().toLowerCase();
+      const terms = state.summary.glossary.filter(
+        (g) => !q || g.term.toLowerCase().includes(q) || g.definition.toLowerCase().includes(q)
+      );
+      body = `
+        <div class="space-y-4">
+          <input id="glossary-search" type="search" value="${esc(search)}" placeholder="용어 또는 설명 검색 (예: 람다, 캐스터, CAN)"
+            class="w-full max-w-md px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${terms
+              .map(
+                (g) => `
+              <div class="rounded-xl border border-slate-200 bg-white p-4 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold text-slate-900">${esc(g.term)}</div>
+                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">${esc(g.definition)}</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${(g.section_ids || [])
+                    .map(
+                      (sid) =>
+                        `<button type="button" data-open-theory="${esc(sid)}" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[11px] font-bold hover:bg-blue-100">📖 §${esc(sid)}</button>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    return `<div class="max-w-6xl mx-auto">${subNav}${body}</div>`;
+  }
+
+  // ---------- Render: Full PDF Viewer ----------
+  function renderPdf() {
+    const p = Math.max(1, Math.min(528, Number(state.pdfPage) || 1));
+    const quickJumps = [
+      ['표지', 1],
+      ['목차', 4],
+      ['0장 큰그림', 9],
+      ['1장 자동변속기', 22],
+      ['2장 현가', 53],
+      ['3장 조향', 85],
+      ['4장 제동', 118],
+      ['5장 디젤', 153],
+      ['6장 가솔린', 195],
+      ['7장 배출가스', 253],
+      ['8장 냉난방', 295],
+      ['9장 편의', 353],
+      ['10장 네트워크', 400],
+      ['모의1회', 451],
+      ['모의2회', 463],
+      ['모의3회', 475],
+      ['모의4회', 487],
+      ['모의5회', 498],
+      ['요약본', 511],
+      ['핵심수치', 516],
+      ['용어사전', 524],
+    ];
+
+    return `
+      <div class="space-y-3">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-base font-extrabold text-slate-900">원본 PDF 전체 보기 (총 528페이지)</h1>
+              <p class="text-xs text-slate-500">로컬 서버 환경에서 원본 도해·표·전체 본문을 그대로 열람할 수 있습니다.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="pdf-page-input" type="number" min="1" max="528" value="${p}"
+                class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-center" />
+              <button id="btn-pdf-jump" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600">페이지 이동</button>
+              <a href="book.pdf#page=${p}" target="_blank" rel="noopener"
+                class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                새 탭에서 열기 ↗
+              </a>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${quickJumps
+              .map(
+                ([label, pg]) => `
+              <button type="button" data-open-pdf-page="${pg}"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                  p === pg ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }">
+                ${label} <span class="opacity-70">p.${pg}</span>
+              </button>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+          <iframe id="pdf-iframe" src="book.pdf#page=${p}" class="w-full h-[75vh] min-h-[540px]" title="원본 PDF 뷰어"></iframe>
+        </div>
+      </div>
+    `;
+  }
+
+  // ---------- Main Render ----------
+  function render() {
+    const main = document.getElementById('app-main');
+    if (!main) return;
+    if (state.activeTab === 'home') main.innerHTML = renderHome();
+    else if (state.activeTab === 'exam') main.innerHTML = renderExam();
+    else if (state.activeTab === 'practice') main.innerHTML = renderPractice();
+    else if (state.activeTab === 'theory') main.innerHTML = renderTheory();
+    else if (state.activeTab === 'summary') main.innerHTML = renderSummary();
+    else if (state.activeTab === 'pdf') main.innerHTML = renderPdf();
+  }
+
+  // ---------- Global Event Delegation ----------
+  function bindEvents() {
+    document.getElementById('brand-btn').addEventListener('click', () => setTab('home'));
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setTab(btn.dataset.tab));
+    });
+
+    // Drawer & Modal
+    document.getElementById('drawer-backdrop').addEventListener('click', closeTheoryDrawer);
+    document.getElementById('drawer-close').addEventListener('click', closeTheoryDrawer);
+    document.getElementById('drawer-close-bottom').addEventListener('click', closeTheoryDrawer);
+    document.getElementById('drawer-open-full').addEventListener('click', () => {
+      if (state.drawerSectionId) {
+        state.theoryView.sectionId = state.drawerSectionId;
+        closeTheoryDrawer();
+        setTab('theory');
+      }
+    });
+    document.getElementById('drawer-open-pdf').addEventListener('click', () => {
+      state.pdfPage = state.drawerStartPage || 1;
+      closeTheoryDrawer();
+      setTab('pdf');
+    });
+    document.getElementById('image-modal-close').addEventListener('click', closeImageModal);
+    document.getElementById('image-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'image-modal') closeImageModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeTheoryDrawer();
+        closeImageModal();
+      }
+    });
+
+    // Backup file input
+    document.getElementById('backup-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) importBackup(file);
+      e.target.value = '';
+    });
+
+    // Main delegated clicks
+    document.getElementById('app-main').addEventListener('click', (e) => {
+      const target = e.target.closest('button, [data-practice-mode]');
+      if (!target) return;
+
+      if (target.dataset.goto) {
+        setTab(target.dataset.goto);
+        return;
+      }
+      if (target.dataset.startExam) {
+        startExam(Number(target.dataset.startExam));
+        return;
+      }
+      if (target.dataset.practiceCh) {
+        state.practice.mode = 'chapter';
+        state.practice.chapterId = target.dataset.practiceCh;
+        rebuildPracticeList();
+        setTab('practice');
+        return;
+      }
+      if (target.dataset.practiceMode) {
+        state.practice.mode = target.dataset.practiceMode;
+        rebuildPracticeList();
+        setTab('practice');
+        return;
+      }
+      if (target.dataset.openTheory) {
+        openTheoryDrawer(target.dataset.openTheory);
+        return;
+      }
+      if (target.dataset.openPdfPage) {
+        state.pdfPage = Number(target.dataset.openPdfPage) || 1;
+        setTab('pdf');
+        return;
+      }
+      if (target.id === 'btn-pdf-jump') {
+        const inp = document.getElementById('pdf-page-input');
+        state.pdfPage = Math.max(1, Math.min(528, Number(inp?.value) || 1));
+        render();
+        return;
+      }
+      if (target.dataset.zoomSrc) {
+        openImageModal(target.dataset.zoomSrc);
+        return;
+      }
+      if (target.dataset.toggleBookmark) {
+        toggleBookmark(target.dataset.toggleBookmark);
+        render();
+        return;
+      }
+      if (target.dataset.toggleFlag) {
+        const qid = target.dataset.toggleFlag;
+        if (state.exam.flagged[qid]) delete state.exam.flagged[qid];
+        else state.exam.flagged[qid] = true;
+        render();
+        return;
+      }
+      if (target.dataset.choice && target.dataset.qId) {
+        const qId = target.dataset.qId;
+        const choice = Number(target.dataset.choice);
+        if (state.activeTab === 'exam') {
+          if (state.exam.submitted) return;
+          state.exam.answers[qId] = choice;
+          render();
+        } else if (state.activeTab === 'practice') {
+          if (state.practice.sessionAnswers[qId]) return;
+          state.practice.sessionAnswers[qId] = choice;
+          const q = state.questions.find((x) => x.id === qId);
+          if (q) recordAttempt(q, choice);
+          render();
+        }
+        return;
+      }
+      if (target.dataset.omrIdx !== undefined) {
+        state.exam.currentIdx = Number(target.dataset.omrIdx);
+        render();
+        return;
+      }
+      if (target.dataset.omrFilter) {
+        state.exam.omrFilter = target.dataset.omrFilter;
+        render();
+        return;
+      }
+      if (target.id === 'btn-exam-prev' && state.exam.currentIdx > 0) {
+        state.exam.currentIdx -= 1;
+        render();
+        return;
+      }
+      if (target.id === 'btn-exam-next') {
+        state.exam.currentIdx += 1;
+        render();
+        return;
+      }
+      if (target.id === 'btn-submit-exam') {
+        const unanswered = 60 - Object.keys(state.exam.answers).length;
+        if (unanswered > 0 && !confirm(`아직 풀지 않은 문항이 ${unanswered}개 있습니다. 제출하고 채점할까요?`)) {
+          return;
+        }
+        submitExam();
+        return;
+      }
+      if (target.id === 'btn-exit-exam') {
+        stopExamTimer();
+        state.exam.started = false;
+        render();
+        return;
+      }
+      if (target.dataset.pMode) {
+        state.practice.mode = target.dataset.pMode;
+        rebuildPracticeList();
+        render();
+        return;
+      }
+      if (target.id === 'btn-prac-prev' && state.practice.currentIdx > 0) {
+        state.practice.currentIdx -= 1;
+        render();
+        return;
+      }
+      if (target.id === 'btn-prac-next') {
+        state.practice.currentIdx += 1;
+        render();
+        return;
+      }
+      if (target.dataset.selectSec) {
+        state.theoryView.sectionId = target.dataset.selectSec;
+        render();
+        return;
+      }
+      if (target.dataset.sumTab) {
+        state.summaryView.subTab = target.dataset.sumTab;
+        render();
+        return;
+      }
+      if (target.dataset.sumCat) {
+        state.summaryView.category = target.dataset.sumCat;
+        render();
+        return;
+      }
+      if (target.id === 'btn-toggle-reveal') {
+        state.summaryView.revealAll = !state.summaryView.revealAll;
+        render();
+        return;
+      }
+      if (target.hasAttribute('data-cloze')) {
+        target.classList.toggle('revealed');
+        return;
+      }
+      if (target.id === 'btn-export-backup') {
+        exportBackup();
+        return;
+      }
+      if (target.id === 'btn-import-backup') {
+        document.getElementById('backup-file-input').click();
+        return;
+      }
+      if (target.id === 'btn-reset-progress') {
+        if (confirm('모든 학습 기록과 오답노트, 모의고사 점수를 초기화할까요?')) {
+          state.progress = { attempts: {}, wrongIds: {}, bookmarks: {}, examHistory: {} };
+          saveProgress();
+          render();
+        }
+      }
+    });
+
+    // Drawer body zoom images
+    document.getElementById('drawer-body').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-zoom-src]');
+      if (btn) openImageModal(btn.dataset.zoomSrc);
+    });
+
+    // Change / Input handlers
+    document.getElementById('app-main').addEventListener('change', (e) => {
+      if (e.target.id === 'practice-ch-select') {
+        state.practice.chapterId = e.target.value;
+        rebuildPracticeList();
+        render();
+      }
+    });
+    document.getElementById('app-main').addEventListener('input', (e) => {
+      if (e.target.id === 'theory-search') {
+        const pos = e.target.selectionStart;
+        state.theoryView.search = e.target.value;
+        render();
+        const inp = document.getElementById('theory-search');
+        if (inp) {
+          inp.focus();
+          inp.setSelectionRange(pos, pos);
+        }
+      } else if (e.target.id === 'glossary-search') {
+        const pos = e.target.selectionStart;
+        state.summaryView.search = e.target.value;
+        render();
+        const inp = document.getElementById('glossary-search');
+        if (inp) {
+          inp.focus();
+          inp.setSelectionRange(pos, pos);
+        }
+      }
+    });
+  }
+
+  // ---------- Bootstrap ----------
+  async function init() {
+    loadProgress();
+    bindEvents();
+    try {
+      const [qRes, tRes, sRes] = await Promise.all([
+        fetch('data/questions.json'),
+        fetch('data/theory.json'),
+        fetch('data/summary.json'),
+      ]);
+      if (!qRes.ok || !tRes.ok || !sRes.ok) {
+        throw new Error('데이터 파일을 불러올 수 없습니다.');
+      }
+      state.questions = await qRes.json();
+      state.theory = await tRes.json();
+      state.summary = await sRes.json();
+      updateHeaderProgress();
+      setTab('home');
+    } catch (err) {
+      document.getElementById('app-main').innerHTML = `
+        <div class="max-w-lg mx-auto rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-rose-900">
+          <h2 class="font-bold text-base mb-1">데이터 로드 실패</h2>
+          <p class="text-xs leading-relaxed">${esc(err.message)}<br/>로컬에서는 <code>python3 -m http.server 8000</code>으로 실행 후 접속해주세요.</p>
+        </div>
+      `;
+    }
+  }
+
+  init();
+})();
