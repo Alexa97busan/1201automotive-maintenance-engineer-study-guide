@@ -50,6 +50,7 @@
       revealAll: false,
     },
     pdfPage: 1,
+    pdfReturnTab: null,
     drawerSectionId: null,
     drawerStartPage: 1,
   };
@@ -523,10 +524,14 @@
             <span class="text-xs text-slate-500">§${esc(q.section_id)} · p.${esc(q.ref_page)}</span>
           </div>
           <p class="text-sm text-slate-800 leading-relaxed">${esc(q.explanation)}</p>
-          <div class="pt-1">
+          <div class="pt-1 flex flex-wrap gap-2">
             <button type="button" data-open-theory="${esc(q.section_id)}"
               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
               <span>📖 §${esc(q.section_id)} ${esc(secTitle)} 원리 바로보기</span>
+            </button>
+            <button type="button" data-open-pdf-page="${esc(q.ref_page || (secObj ? secObj.start_page : 1))}"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold shadow-sm transition">
+              <span>📄 실제 PDF p.${esc(q.ref_page || (secObj ? secObj.start_page : 1))} 보기</span>
             </button>
           </div>
         </div>
@@ -1037,7 +1042,12 @@
               <h1 class="text-base font-extrabold text-slate-900">원본 PDF 전체 보기 (총 528페이지)</h1>
               <p class="text-xs text-slate-500">로컬 서버 환경에서 원본 도해·표·전체 본문을 그대로 열람할 수 있습니다.</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              ${
+                state.pdfReturnTab && state.pdfReturnTab !== 'pdf'
+                  ? `<button id="btn-pdf-return" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">← 풀던 화면으로 돌아가기</button>`
+                  : ''
+              }
               <input id="pdf-page-input" type="number" min="1" max="528" value="${p}"
                 class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-center" />
               <button id="btn-pdf-jump" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600">페이지 이동</button>
@@ -1101,6 +1111,7 @@
       }
     });
     document.getElementById('drawer-open-pdf').addEventListener('click', () => {
+      state.pdfReturnTab = state.activeTab;
       state.pdfPage = state.drawerStartPage || 1;
       closeTheoryDrawer();
       setTab('pdf');
@@ -1154,8 +1165,15 @@
         return;
       }
       if (target.dataset.openPdfPage) {
+        if (state.activeTab !== 'pdf') state.pdfReturnTab = state.activeTab;
         state.pdfPage = Number(target.dataset.openPdfPage) || 1;
         setTab('pdf');
+        return;
+      }
+      if (target.id === 'btn-pdf-return' && state.pdfReturnTab) {
+        const ret = state.pdfReturnTab;
+        state.pdfReturnTab = null;
+        setTab(ret);
         return;
       }
       if (target.id === 'btn-pdf-jump') {
