@@ -557,15 +557,21 @@
             </span>
           </div>
           <p class="text-sm text-slate-800 leading-relaxed">${esc(q.explanation)}</p>
-          <div class="pt-1 flex flex-wrap items-center gap-2">
-            <button type="button" data-open-theory="${esc(q.section_id)}" data-open-theory-page="${esc(pdfPage)}"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
-              <span>📄 PDF ${esc(pdfPage)}쪽 바로 보기 (§${esc(q.section_id)} ${esc(secTitle)})</span>
-            </button>
-            <a href="book.pdf#page=${esc(pdfPage)}" target="_blank" rel="noopener"
-              class="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
-              새 탭에서 PDF 열기 ↗
-            </a>
+          <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-600">📖 §${esc(q.section_id)} ${esc(secTitle)} (원본 PDF ${esc(pdfPage)}쪽)</span>
+            <div class="flex items-center gap-2">
+              <button type="button" data-open-theory="${esc(q.section_id)}" data-open-theory-page="${esc(pdfPage)}"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+                크게 보기
+              </button>
+              <a href="book.pdf#page=${esc(pdfPage)}" target="_blank" rel="noopener"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+                새 탭 ↗
+              </a>
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <iframe src="book.pdf#page=${esc(pdfPage)}" class="w-full h-[520px]" title="원본 PDF ${esc(pdfPage)}쪽"></iframe>
           </div>
         </div>
       `
