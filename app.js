@@ -41,6 +41,7 @@
       chapterId: '1',
       sectionId: '1-1',
       search: '',
+      mode: 'pdf', // 'pdf' | 'text'
     },
     // Summary mode
     summaryView: {
@@ -53,6 +54,7 @@
     pdfReturnTab: null,
     drawerSectionId: null,
     drawerStartPage: 1,
+    drawerViewMode: 'pdf', // 'pdf' | 'text'
   };
 
   // ---------- Persistence ----------
@@ -171,19 +173,49 @@
   }
 
   // ---------- Theory Slide-Over Drawer ----------
-  function openTheoryDrawer(sectionId) {
+  function renderDrawerBody() {
+    const sec = state.theory.sections[state.drawerSectionId];
+    if (!sec) return;
+    const p = state.drawerStartPage || sec.start_page || 1;
+    const isPdf = state.drawerViewMode === 'pdf';
+    const toggleHtml = `
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div class="inline-flex rounded-lg bg-slate-100 p-1">
+          <button type="button" data-drawer-mode="pdf"
+            class="px-3 py-1 rounded-md text-xs font-bold transition ${isPdf ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+            📄 실제 PDF 화면 (p.${p})
+          </button>
+          <button type="button" data-drawer-mode="text"
+            class="px-3 py-1 rounded-md text-xs font-bold transition ${!isPdf ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+            📝 요약 텍스트·도해
+          </button>
+        </div>
+        <a href="book.pdf#page=${p}" target="_blank" rel="noopener"
+          class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+          새 탭에서 열기 ↗
+        </a>
+      </div>
+    `;
+    const contentHtml = isPdf
+      ? `<iframe src="book.pdf#page=${p}" class="w-full h-[68vh] min-h-[460px] rounded-xl border border-slate-200 bg-white" title="실제 PDF p.${p}"></iframe>`
+      : `<div class="space-y-4">${renderSectionContent(sec)}</div>`;
+
+    document.getElementById('drawer-body').innerHTML = `<div class="space-y-3">${toggleHtml}${contentHtml}</div>`;
+  }
+
+  function openTheoryDrawer(sectionId, targetPage = null) {
     const sec = state.theory.sections[sectionId];
     if (!sec) {
       alert(`§${sectionId} 이론 데이터를 찾을 수 없습니다.`);
       return;
     }
     state.drawerSectionId = sectionId;
-    state.drawerStartPage = sec.start_page || 1;
+    state.drawerStartPage = Number(targetPage) || sec.start_page || 1;
     document.getElementById('drawer-sec-badge').textContent = `§${sec.section_id}`;
     document.getElementById('drawer-page-badge').textContent = `교재 ${sec.start_page}~${sec.end_page}p`;
     document.getElementById('drawer-title').textContent = sec.title;
     document.getElementById('drawer-ref').textContent = sec.textbook_ref || '';
-    document.getElementById('drawer-body').innerHTML = renderSectionContent(sec);
+    renderDrawerBody();
 
     const drawer = document.getElementById('theory-drawer');
     const backdrop = document.getElementById('drawer-backdrop');
@@ -525,7 +557,7 @@
           </div>
           <p class="text-sm text-slate-800 leading-relaxed">${esc(q.explanation)}</p>
           <div class="pt-1 flex flex-wrap gap-2">
-            <button type="button" data-open-theory="${esc(q.section_id)}"
+            <button type="button" data-open-theory="${esc(q.section_id)}" data-open-theory-page="${esc(q.ref_page || '')}"
               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
               <span>📖 §${esc(q.section_id)} ${esc(secTitle)} 원리 바로보기</span>
             </button>
@@ -869,9 +901,31 @@
                 </div>
                 <h1 class="text-xl font-extrabold text-slate-900">${esc(curSec.title)}</h1>
                 ${curSec.textbook_ref ? `<p class="text-xs text-slate-500 mt-1">${esc(curSec.textbook_ref)}</p>` : ''}
+                <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div class="inline-flex rounded-lg bg-slate-100 p-1">
+                    <button type="button" data-theory-mode="pdf"
+                      class="px-3 py-1 rounded-md text-xs font-bold transition ${state.theoryView.mode === 'pdf' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                      📄 실제 PDF 화면 (p.${curSec.start_page})
+                    </button>
+                    <button type="button" data-theory-mode="text"
+                      class="px-3 py-1 rounded-md text-xs font-bold transition ${state.theoryView.mode === 'text' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                      📝 요약 텍스트·도해
+                    </button>
+                  </div>
+                  <a href="book.pdf#page=${curSec.start_page}" target="_blank" rel="noopener"
+                    class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                    새 탭에서 열기 ↗
+                  </a>
+                </div>
               </div>
               <div class="space-y-4">
-                ${renderSectionContent(curSec)}
+                ${
+                  state.theoryView.mode === 'pdf'
+                    ? `<div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+                         <iframe src="book.pdf#page=${curSec.start_page}" class="w-full h-[75vh] min-h-[540px]" title="이론 PDF p.${curSec.start_page}"></iframe>
+                       </div>`
+                    : renderSectionContent(curSec)
+                }
               </div>
             `
               : ''
@@ -1161,7 +1215,12 @@
         return;
       }
       if (target.dataset.openTheory) {
-        openTheoryDrawer(target.dataset.openTheory);
+        openTheoryDrawer(target.dataset.openTheory, target.dataset.openTheoryPage);
+        return;
+      }
+      if (target.dataset.theoryMode) {
+        state.theoryView.mode = target.dataset.theoryMode;
+        render();
         return;
       }
       if (target.dataset.openPdfPage) {
@@ -1305,8 +1364,14 @@
       }
     });
 
-    // Drawer body zoom images
+    // Drawer body zoom images & mode toggle
     document.getElementById('drawer-body').addEventListener('click', (e) => {
+      const modeBtn = e.target.closest('[data-drawer-mode]');
+      if (modeBtn) {
+        state.drawerViewMode = modeBtn.dataset.drawerMode;
+        renderDrawerBody();
+        return;
+      }
       const btn = e.target.closest('[data-zoom-src]');
       if (btn) openImageModal(btn.dataset.zoomSrc);
     });
