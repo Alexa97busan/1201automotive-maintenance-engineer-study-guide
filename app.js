@@ -172,23 +172,21 @@
     el.textContent = `진도 ${solved}/${state.questions.length} · 오답 ${wrong}`;
   }
 
-  // ---------- Theory Slide-Over Drawer ----------
+  // ---------- Theory Slide-Over Drawer (Actual PDF Page Viewer) ----------
   function renderDrawerBody() {
     const sec = state.theory.sections[state.drawerSectionId];
-    if (!sec) return;
-    const p = state.drawerStartPage || sec.start_page || 1;
-    const isPdf = state.drawerViewMode === 'pdf';
-    const toggleHtml = `
+    const p = Math.max(1, Math.min(528, Number(state.drawerStartPage) || (sec ? sec.start_page : 1) || 1));
+    const rangeTxt = sec ? `이론 범위: ${sec.start_page}~${sec.end_page}쪽` : '';
+
+    const navHtml = `
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-        <div class="inline-flex rounded-lg bg-slate-100 p-1">
-          <button type="button" data-drawer-mode="pdf"
-            class="px-3 py-1 rounded-md text-xs font-bold transition ${isPdf ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
-            📄 실제 PDF 화면 (p.${p})
-          </button>
-          <button type="button" data-drawer-mode="text"
-            class="px-3 py-1 rounded-md text-xs font-bold transition ${!isPdf ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
-            📝 요약 텍스트·도해
-          </button>
+        <div class="flex items-center gap-2">
+          <button type="button" data-drawer-page="${Math.max(1, p - 1)}"
+            class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100">◀ 이전</button>
+          <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 text-xs font-bold">PDF ${p}쪽</span>
+          <button type="button" data-drawer-page="${Math.min(528, p + 1)}"
+            class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100">다음 ▶</button>
+          ${rangeTxt ? `<span class="text-xs text-slate-500 hidden sm:inline">(${esc(rangeTxt)})</span>` : ''}
         </div>
         <a href="book.pdf#page=${p}" target="_blank" rel="noopener"
           class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
@@ -196,11 +194,9 @@
         </a>
       </div>
     `;
-    const contentHtml = isPdf
-      ? `<iframe src="book.pdf#page=${p}" class="w-full h-[68vh] min-h-[460px] rounded-xl border border-slate-200 bg-white" title="실제 PDF p.${p}"></iframe>`
-      : `<div class="space-y-4">${renderSectionContent(sec)}</div>`;
+    const contentHtml = `<iframe src="book.pdf#page=${p}" class="w-full h-[74vh] min-h-[480px] rounded-xl border border-slate-200 bg-white" title="실제 PDF ${p}쪽"></iframe>`;
 
-    document.getElementById('drawer-body').innerHTML = `<div class="space-y-3">${toggleHtml}${contentHtml}</div>`;
+    document.getElementById('drawer-body').innerHTML = `<div class="space-y-3">${navHtml}${contentHtml}</div>`;
   }
 
   function openTheoryDrawer(sectionId, targetPage = null) {
@@ -543,6 +539,9 @@
       })
       .join('');
 
+    const pdfPage = q.ref_page || (secObj ? secObj.start_page : 1);
+    const rangeLabel = secObj && secObj.end_page > secObj.start_page ? ` (${secObj.start_page}~${secObj.end_page}쪽)` : '';
+
     const solutionHtml = showSolution
       ? `
         <div class="mt-5 rounded-xl border ${selected === q.answer ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50'} p-4 space-y-3">
@@ -553,18 +552,20 @@
               </span>
               <span class="text-xs font-bold text-slate-700">정답: ${CIRCLED[q.answer - 1]}</span>
             </div>
-            <span class="text-xs text-slate-500">§${esc(q.section_id)} · p.${esc(q.ref_page)}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-extrabold">
+              📘 첨부 PDF ${esc(pdfPage)}쪽${esc(rangeLabel)}
+            </span>
           </div>
           <p class="text-sm text-slate-800 leading-relaxed">${esc(q.explanation)}</p>
-          <div class="pt-1 flex flex-wrap gap-2">
-            <button type="button" data-open-theory="${esc(q.section_id)}" data-open-theory-page="${esc(q.ref_page || '')}"
+          <div class="pt-1 flex flex-wrap items-center gap-2">
+            <button type="button" data-open-theory="${esc(q.section_id)}" data-open-theory-page="${esc(pdfPage)}"
               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
-              <span>📖 §${esc(q.section_id)} ${esc(secTitle)} 원리 바로보기</span>
+              <span>📄 PDF ${esc(pdfPage)}쪽 바로 보기 (§${esc(q.section_id)} ${esc(secTitle)})</span>
             </button>
-            <button type="button" data-open-pdf-page="${esc(q.ref_page || (secObj ? secObj.start_page : 1))}"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold shadow-sm transition">
-              <span>📄 실제 PDF p.${esc(q.ref_page || (secObj ? secObj.start_page : 1))} 보기</span>
-            </button>
+            <a href="book.pdf#page=${esc(pdfPage)}" target="_blank" rel="noopener"
+              class="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+              새 탭에서 PDF 열기 ↗
+            </a>
           </div>
         </div>
       `
@@ -1364,11 +1365,11 @@
       }
     });
 
-    // Drawer body zoom images & mode toggle
+    // Drawer body page navigation & zoom images
     document.getElementById('drawer-body').addEventListener('click', (e) => {
-      const modeBtn = e.target.closest('[data-drawer-mode]');
-      if (modeBtn) {
-        state.drawerViewMode = modeBtn.dataset.drawerMode;
+      const pageBtn = e.target.closest('[data-drawer-page]');
+      if (pageBtn) {
+        state.drawerStartPage = Number(pageBtn.dataset.drawerPage) || 1;
         renderDrawerBody();
         return;
       }
