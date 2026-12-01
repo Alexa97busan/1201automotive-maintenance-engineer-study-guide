@@ -1164,13 +1164,6 @@
     document.getElementById('drawer-backdrop').addEventListener('click', closeTheoryDrawer);
     document.getElementById('drawer-close').addEventListener('click', closeTheoryDrawer);
     document.getElementById('drawer-close-bottom').addEventListener('click', closeTheoryDrawer);
-    document.getElementById('drawer-open-full').addEventListener('click', () => {
-      if (state.drawerSectionId) {
-        state.theoryView.sectionId = state.drawerSectionId;
-        closeTheoryDrawer();
-        setTab('theory');
-      }
-    });
     document.getElementById('drawer-open-pdf').addEventListener('click', () => {
       state.pdfReturnTab = state.activeTab;
       state.pdfPage = state.drawerStartPage || 1;
