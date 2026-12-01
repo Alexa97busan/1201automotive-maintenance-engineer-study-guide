@@ -1,6 +1,6 @@
 .venv/
 *.pdf
-book.pdf
+!book.pdf
 .DS_Store
 data/sample_*.json
 .web_server.pid
