@@ -64,6 +64,15 @@ body {
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* 이론 크게 보기: 화면 왼쪽에서 열린다 */
+.drawer-panel--left {
+  transform: translateX(-100%);
+}
+
+.drawer-panel--left.is-open {
+  transform: translateX(0);
+}
+
 /* Mobile bottom safe padding */
 .safe-pb {
   padding-bottom: env(safe-area-inset-bottom, 1rem);

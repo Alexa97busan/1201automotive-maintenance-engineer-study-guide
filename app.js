@@ -298,7 +298,7 @@
     drawer.setAttribute('aria-hidden', 'false');
     requestAnimationFrame(() => {
       backdrop.classList.remove('opacity-0');
-      panel.classList.remove('translate-x-full');
+      panel.classList.add('is-open');
     });
   }
 
@@ -307,7 +307,7 @@
     const backdrop = document.getElementById('drawer-backdrop');
     const panel = document.getElementById('drawer-panel');
     backdrop.classList.add('opacity-0');
-    panel.classList.add('translate-x-full');
+    panel.classList.remove('is-open');
     setTimeout(() => {
       drawer.classList.add('hidden');
       drawer.setAttribute('aria-hidden', 'true');
