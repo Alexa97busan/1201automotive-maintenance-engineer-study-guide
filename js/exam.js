@@ -111,10 +111,10 @@
         <div class="q-stem">${esc(q.question)}</div>
         ${q.choices.map((c, i) => `<button class="choice ${draft.answers[q.id] === i + 1 ? 'sel' : ''}" data-choice="${i + 1}"><span class="no">${i + 1}</span><span class="txt">${esc(c)}</span></button>`).join('')}
         <div class="row" style="margin-top:14px">
-          <button class="btn sm" data-prev ${draft.idx === 0 ? 'disabled' : ''}>◀ 이전</button>
-          <button class="btn sm" data-next ${draft.idx >= list.length - 1 ? 'disabled' : ''}>다음 ▶</button>
+          <button class="btn sm" data-prev="1" ${draft.idx === 0 ? 'disabled' : ''}>◀ 이전</button>
+          <button class="btn sm" data-next="1" ${draft.idx >= list.length - 1 ? 'disabled' : ''}>다음 ▶</button>
           <span style="flex:1"></span>
-          <button class="btn primary" data-submit>제출하고 채점</button>
+          <button class="btn primary" data-submit="1">제출하고 채점</button>
         </div>
       </div>`;
     timer = setInterval(() => {
@@ -247,8 +247,8 @@
           ${answered ? `<div class="answer-line">정답: <span class="ans">${q.answer}</span> · ${a.correct ? '맞았습니다' : '틀렸습니다'}</div>
             <div class="explain"><p>${esc(q.explanation)}</p></div>` : ''}
           <div class="row" style="margin-top:14px">
-            <button class="btn sm" data-pprev ${practice.idx === 0 ? 'disabled' : ''}>◀ 이전</button>
-            <button class="btn sm" data-pnext ${practice.idx >= list.length - 1 ? 'disabled' : ''}>다음 ▶</button>
+            <button class="btn sm" data-pprev="1" ${practice.idx === 0 ? 'disabled' : ''}>◀ 이전</button>
+            <button class="btn sm" data-pnext="1" ${practice.idx >= list.length - 1 ? 'disabled' : ''}>다음 ▶</button>
             <button class="btn sm ${cbt.bookmarks[q.id] ? 'on' : ''}" data-bookmark="${esc(q.id)}">${cbt.bookmarks[q.id] ? '북마크 해제' : '북마크'}</button>
             ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
             ${q.pdf_qpage ? `<a class="btn sm" href="${pdfLink(q)}">PDF p.${esc(q.pdf_qpage)}</a>` : ''}
