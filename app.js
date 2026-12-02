@@ -23,6 +23,7 @@
       answers: {},      // { [qId]: 1..4 }
       flagged: {},      // { [qId]: true }
       omrFilter: 'all', // 'all' | 'unanswered' | 'flagged'
+      pdfPage: 1,
       secondsLeft: 3600,
       timerId: null,
     },
@@ -49,6 +50,7 @@
       revealAll: false,
     },
     pdfPage: 1,
+    theoryPdfChapter: '1',
     pdfReturnTab: null,
     drawerSectionId: null,
     drawerStartPage: 1,
@@ -257,9 +259,20 @@
         </a>
       </div>
     `;
-    const contentHtml = `<iframe src="book.pdf#page=${p}" class="w-full h-[74vh] min-h-[480px] rounded-xl border border-slate-200 bg-white" title="실제 PDF ${p}쪽"></iframe>`;
+    // 장 안의 단원을 한 번에 보여주고, 누르면 그 단원 첫 쪽으로 바로 이동한다
+    const chips = secsOfChapter(state.drawerSectionId).map((x) => `
+      <button type="button" data-drawer-sec="${esc(x.section_id)}"
+        class="px-2 py-0.5 rounded text-[11px] font-semibold border ${x.section_id === state.drawerSectionId ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+        §${esc(x.section_id)} <span class="opacity-70">${x.start_page}p</span>
+      </button>`).join('');
+    const chipHtml = chips ? `<div class="rounded-xl border border-slate-200 bg-white p-2 space-y-1">
+        <div class="text-[11px] font-bold text-slate-500">단원 바로가기 · ${sec ? esc(sec.start_page) + '~' + esc(sec.end_page) + 'p' : ''}</div>
+        <div class="flex flex-wrap gap-1">${chips}</div>
+      </div>` : '';
 
-    document.getElementById('drawer-body').innerHTML = `<div class="space-y-3">${navHtml}${contentHtml}</div>`;
+    const contentHtml = `<iframe src="book.pdf#page=${p}&zoom=page-fit" class="w-full h-[74vh] min-h-[480px] rounded-xl border border-slate-200 bg-white" title="실제 PDF ${p}쪽"></iframe>`;
+
+    document.getElementById('drawer-body').innerHTML = `<div class="space-y-3">${navHtml}${chipHtml}${contentHtml}</div>`;
   }
 
   function openTheoryDrawer(sectionId, targetPage = null) {
@@ -634,8 +647,7 @@
     const isBookmarked = !!state.progress.bookmarks[q.id];
     const secObj = state.theory.sections[q.section_id];
     const secTitle = secObj ? secObj.title : q.section_ref || '';
-    // stub이어도 제목은 인덱스에서 받아온 값이라 그대로 쓸 수 있다
-    // (blocks/images만 비어 있으므로 문항 카드 렌더에는 영향 없음)
+    const solved = !!selected;
 
     const choicesHtml = q.choices
       .map((choiceText, idx) => {
@@ -666,46 +678,50 @@
       })
       .join('');
 
+    // 정답/오답을 고른 그 자리에서 바로 해설이 보이도록 카드 안에 붙인다.
+    const verdictHtml = solved
+      ? ((selected === q.answer)
+          ? `<div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
+               <div class="flex items-center gap-2 mb-1">
+                 <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">✓ 정답</span>
+                 <span class="text-xs font-bold text-emerald-800">${CIRCLED[q.answer - 1]} 번이 정답입니다</span>
+               </div>
+               <p class="text-sm text-slate-800 leading-relaxed">${esc(q.explanation)}</p>
+             </div>`
+          : `<div class="mt-4 rounded-xl border border-rose-200 bg-rose-50/60 px-4 py-3">
+               <div class="flex flex-wrap items-center gap-2 mb-1">
+                 <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-xs font-bold">✕ 오답</span>
+                 <span class="text-xs font-bold text-rose-800">내 답 ${CIRCLED[selected - 1]} · 정답 ${CIRCLED[q.answer - 1]}</span>
+               </div>
+               <p class="text-sm text-slate-800 leading-relaxed">${esc(q.explanation)}</p>
+             </div>`)
+      : '';
+
     const pdfPage = q.ref_page || (secObj ? secObj.start_page : 1);
     const rangeLabel = secObj && secObj.end_page > secObj.start_page ? ` (${secObj.start_page}~${secObj.end_page}쪽)` : '';
 
-    const solutionHtml = showSolution
-      ? `
-        <div class="mt-5 rounded-xl border ${selected === q.answer ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50'} p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded text-xs font-bold ${selected === q.answer ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
-                ${selected === q.answer ? '정답입니다' : selected ? '오답입니다' : '미응답'}
-              </span>
-              <span class="text-xs font-bold text-slate-700">정답: ${CIRCLED[q.answer - 1]}</span>
-            </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-extrabold">
-              📘 첨부 PDF ${esc(pdfPage)}쪽${esc(rangeLabel)}
-            </span>
-          </div>
-          <p class="text-sm text-slate-800 leading-relaxed">${esc(q.explanation)}</p>
-          <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-bold text-slate-600">📖 §${esc(q.section_id)} ${esc(secTitle)} (원본 PDF ${esc(pdfPage)}쪽)</span>
-            <div class="flex items-center gap-2">
-              <button type="button" data-open-theory="${esc(q.section_id)}" data-open-theory-page="${esc(pdfPage)}"
-                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
-                크게 보기
-              </button>
-              <a href="book.pdf#page=${esc(pdfPage)}" target="_blank" rel="noopener"
-                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
-                새 탭 ↗
-              </a>
-            </div>
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
-            <iframe src="book.pdf#page=${esc(pdfPage)}" class="w-full h-[520px]" title="원본 PDF ${esc(pdfPage)}쪽"></iframe>
-          </div>
-        </div>
-      `
+    const refHtml = solved
+      ? `<div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+           <span class="text-xs font-bold text-slate-600">📖 §${esc(q.section_id)} ${esc(secTitle)} · PDF ${esc(pdfPage)}쪽${esc(rangeLabel)}</span>
+           <div class="flex items-center gap-2">
+             <button type="button" data-q-pdf="${esc(q.id)}"
+               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+               오른쪽 PDF로 보기
+             </button>
+             <button type="button" data-open-theory="${esc(q.section_id)}" data-open-theory-page="${esc(pdfPage)}"
+               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+               크게 보기
+             </button>
+             <a href="book.pdf#page=${esc(pdfPage)}" target="_blank" rel="noopener"
+               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+               새 탭 ↗
+             </a>
+           </div>
+         </div>`
       : '';
 
     return `
-      <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="flex items-center justify-between gap-2 mb-4">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">
@@ -726,7 +742,88 @@
         </h3>
 
         <div class="space-y-2.5">${choicesHtml}</div>
-        ${solutionHtml}
+        ${verdictHtml}
+        ${refHtml}
+      </div>
+    `;
+  }
+
+  // 우측 PDF 패널: 문항의 원본 PDF 페이지를 그대로 띄운다.
+  // PDF 패널의 페이지를 다시 그리지 않고 iframe만 갱신한다(깜빡임 방지).
+  function setExamPdfPage(q, page) {
+    if (!q) return;
+    const secObj = state.theory.sections[q.section_id];
+    const target = q.ref_page || (secObj ? secObj.start_page : 1);
+    const p = Math.max(1, Math.min(528, Number(page) || target));
+    state.exam.pdfQ = q.id;
+    state.exam.pdfPage = p;
+    const iframe = document.getElementById('exam-pdf-iframe');
+    if (iframe) iframe.src = `book.pdf#page=${p}&zoom=page-fit`;
+    const badge = document.getElementById('exam-pdf-badge');
+    if (badge) badge.textContent = `PDF ${p}쪽`;
+    const secBadge = document.getElementById('exam-pdf-section');
+    if (secBadge) {
+      const hit = secsOfChapter(q.section_id).find((x) => p >= x.start_page && p < x.end_page);
+      if (hit) secBadge.textContent = `§${hit.section_id} ${hit.title}`;
+    }
+    const input = document.getElementById('exam-pdf-input');
+    if (input) input.value = String(p);
+  }
+
+  function secsOfChapter(sectionId) {
+    const ch = state.theory.chapters.find((c) => (c.sections || []).some((x) => x.section_id === sectionId))
+      || state.theory.chapters.find((c) => c.section_ids && c.section_ids.includes(sectionId));
+    return (ch && ch.sections) || [];
+  }
+
+  // 이론 탭 PDF 패널의 페이지 이동 (iframe src만 교체)
+  function setTheoryPdfPage(page) {
+    const p = Math.max(1, Math.min(528, Number(page) || 1));
+    const iframe = document.getElementById('theory-pdf-iframe');
+    if (iframe) iframe.src = `book.pdf#page=${p}&zoom=page-fit`;
+    const sel = document.getElementById('theory-pdf-jump');
+    if (sel && Number(sel.value) !== p && ![...sel.options].some((o) => o.value === String(p))) {
+      // 현재 단원이 아닌 페이지(장 처음 등)로 이동한 경우: select 는 그대로 둔다
+    }
+  }
+
+  function renderQuestionPdfPanel(q) {
+    if (!q) return '';
+    const secObj = state.theory.sections[q.section_id];
+    const target = q.ref_page || (secObj ? secObj.start_page : 1);
+    // 문항이 바뀌면 그 문항의 페이지로 자동 이동한다 (사용자가 넘긴 페이지는 그 문항에만 유지)
+    const p = Math.max(1, Math.min(528,
+      (state.exam.pdfQ === q.id ? Number(state.exam.pdfPage) : 0) || target));
+    const isCurrent = p === target;
+    return `
+      <div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="exam-pdf-badge" class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-xs font-bold">PDF ${p}쪽</span>
+            <span id="exam-pdf-section" class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold">§${esc(q.section_id)} ${esc(secObj ? secObj.title : '')}</span>
+            <button type="button" data-sec-nav="-1"
+              class="px-2 py-0.5 rounded border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:bg-slate-50">◀ 단원</button>
+            <button type="button" data-sec-nav="1"
+              class="px-2 py-0.5 rounded border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:bg-slate-50">단원 ▶</button>
+            <button type="button" data-exam-pdf-page="${target}"
+              class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                isCurrent ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }">
+              이 문제 위치${isCurrent ? '' : ` (${target}p)로`}
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-exam-pdf-page="${Math.max(1, p - 1)}"
+              class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">←</button>
+            <input id="exam-pdf-input" type="number" min="1" max="528" value="${p}"
+              class="w-16 px-1.5 py-1 rounded-lg border border-slate-300 text-xs font-bold text-center" />
+            <button type="button" data-exam-pdf-page="${Math.min(528, p + 1)}"
+              class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">→</button>
+            <button type="button" id="btn-exam-pdf-go"
+              class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600">이동</button>
+          </div>
+        </div>
+        <iframe id="exam-pdf-iframe" src="book.pdf#page=${p}&zoom=page-fit" class="w-full h-[78vh] min-h-[520px] rounded-xl border border-slate-200 bg-white" title="원본 PDF ${p}쪽"></iframe>
       </div>
     `;
   }
@@ -841,9 +938,24 @@
 
         ${resultBanner}
 
+        <!-- OMR strip (전체 폭, 접힘 없이 컴팩트하게) -->
+        <div class="mb-4 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold text-slate-900">OMR 답안지</h3>
+            <div class="flex gap-1 text-[11px]">
+              <button data-omr-filter="all" class="px-2 py-0.5 rounded ${state.exam.omrFilter === 'all' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600'}">전체</button>
+              <button data-omr-filter="unanswered" class="px-2 py-0.5 rounded ${state.exam.omrFilter === 'unanswered' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600'}">미풀이</button>
+              <button data-omr-filter="flagged" class="px-2 py-0.5 rounded ${state.exam.omrFilter === 'flagged' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600'}">체크</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-10 sm:grid-cols-15 lg:grid-cols-20 gap-1 max-h-[132px] overflow-y-auto p-0.5">
+            ${omrHtml || '<p class="col-span-10 text-xs text-slate-400 py-4 text-center">해당하는 문항이 없습니다.</p>'}
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <!-- Left: Question -->
-          <div class="lg:col-span-8 space-y-4">
+          <div class="lg:col-span-7 space-y-4">
             ${renderQuestionCard(curQ, state.exam.answers[curQ.id], state.exam.submitted, flagBtnHtml)}
 
             <div class="flex items-center justify-between">
@@ -859,19 +971,9 @@
             </div>
           </div>
 
-          <!-- Right: OMR Panel -->
-          <aside class="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-4 sticky top-20">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-sm font-bold text-slate-900">OMR 답안지</h3>
-              <div class="flex gap-1 text-[11px]">
-                <button data-omr-filter="all" class="px-2 py-1 rounded ${state.exam.omrFilter === 'all' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600'}">전체</button>
-                <button data-omr-filter="unanswered" class="px-2 py-1 rounded ${state.exam.omrFilter === 'unanswered' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600'}">미풀이</button>
-                <button data-omr-filter="flagged" class="px-2 py-1 rounded ${state.exam.omrFilter === 'flagged' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600'}">체크</button>
-              </div>
-            </div>
-            <div class="grid grid-cols-6 sm:grid-cols-10 lg:grid-cols-6 gap-1.5 max-h-[420px] overflow-y-auto p-0.5">
-              ${omrHtml || '<p class="col-span-6 text-xs text-slate-400 py-6 text-center">해당하는 문항이 없습니다.</p>'}
-            </div>
+          <!-- Right: 원본 PDF (문항이 바뀌면 해당 페이지로 자동 이동) -->
+          <aside class="lg:col-span-5 sticky top-20">
+            ${renderQuestionPdfPanel(curQ)}
           </aside>
         </div>
       </div>
@@ -917,7 +1019,7 @@
     const curQ = list[state.practice.currentIdx];
 
     return `
-      <div class="max-w-3xl mx-auto space-y-5">
+      <div class="max-w-7xl mx-auto space-y-5">
         <!-- Filter Bar -->
         <div class="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex flex-wrap gap-1.5">
@@ -938,22 +1040,31 @@
                 표시할 문제가 없습니다. ${state.practice.mode === 'wrong' ? '틀린 문제가 없거나 모두 복습했습니다!' : ''}
                </div>`
             : `
-              ${renderQuestionCard(
-                curQ,
-                state.practice.sessionAnswers[curQ.id],
-                !!state.practice.sessionAnswers[curQ.id],
-                `<span class="text-xs font-semibold text-slate-500">§${esc(curQ.section_id)}</span>`
-              )}
-              <div class="flex items-center justify-between">
-                <button id="btn-prac-prev" ${state.practice.currentIdx === 0 ? 'disabled' : ''}
-                  class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 disabled:opacity-40 hover:bg-slate-50">
-                  ← 이전
-                </button>
-                <span class="text-xs font-semibold text-slate-500">${state.practice.currentIdx + 1} / ${list.length}</span>
-                <button id="btn-prac-next" ${state.practice.currentIdx >= list.length - 1 ? 'disabled' : ''}
-                  class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold disabled:opacity-40 hover:bg-slate-800">
-                  다음 →
-                </button>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- Left: 문제 -->
+                <div class="lg:col-span-7 space-y-4">
+                  ${renderQuestionCard(
+                    curQ,
+                    state.practice.sessionAnswers[curQ.id],
+                    !!state.practice.sessionAnswers[curQ.id],
+                    `<span class="text-xs font-semibold text-slate-500">§${esc(curQ.section_id)}</span>`
+                  )}
+                  <div class="flex items-center justify-between">
+                    <button id="btn-prac-prev" ${state.practice.currentIdx === 0 ? 'disabled' : ''}
+                      class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 disabled:opacity-40 hover:bg-slate-50">
+                      ← 이전
+                    </button>
+                    <span class="text-xs font-semibold text-slate-500">${state.practice.currentIdx + 1} / ${list.length}</span>
+                    <button id="btn-prac-next" ${state.practice.currentIdx >= list.length - 1 ? 'disabled' : ''}
+                      class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold disabled:opacity-40 hover:bg-slate-800">
+                      다음 →
+                    </button>
+                  </div>
+                </div>
+                <!-- Right: 원본 PDF (문항이 바뀌면 해당 페이지로 자동 이동) -->
+                <aside class="lg:col-span-5 sticky top-20">
+                  ${renderQuestionPdfPanel(curQ)}
+                </aside>
               </div>
             `
         }
@@ -1055,9 +1166,37 @@
               <div class="space-y-4">
                 ${
                   state.theoryView.mode === 'pdf'
-                    ? `<div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
-                         <iframe src="book.pdf#page=${curSec.start_page}" class="w-full h-[75vh] min-h-[540px]" title="이론 PDF p.${curSec.start_page}"></iframe>
-                       </div>`
+                    ? (() => {
+                        const chMeta = state.theory.chapters.find((c) => c.chapter_id === curSec.chapter_id);
+                        const secs = (chMeta && chMeta.sections) || [];
+                        const idx = secs.findIndex((x) => x.section_id === curSec.section_id);
+                        // 장 전체(시작~끝)를 한 화면 범위로 잡는다 → 스크롤로 단원을 찾지 않아도 된다
+                        const chStart = (chMeta && chMeta.start_page) || curSec.start_page;
+                        const chEnd = secs.length ? secs[secs.length - 1].end_page : curSec.end_page;
+                        return `
+                         <div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-2 shadow-sm">
+                           <div class="flex flex-wrap items-center justify-between gap-2">
+                             <div class="flex flex-wrap items-center gap-1.5">
+                               <span class="px-2 py-0.5 rounded bg-slate-900 text-white text-xs font-bold">${esc(curSec.chapter_id)}장 · ${esc(chMeta ? chMeta.title : '')}</span>
+                               <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-bold">교재 ${chStart}~${chEnd}p</span>
+                             </div>
+                             <div class="flex flex-wrap items-center gap-1.5">
+                               <button type="button" data-theory-pdf="${chStart}"
+                                 class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600">장 처음(${chStart}p)</button>
+                               <button type="button" data-theory-pdf="${curSec.start_page}"
+                                 class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">이 단원(${curSec.start_page}p)</button>
+                               <select id="theory-pdf-jump" class="max-w-[240px] rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold bg-white">
+                                 ${secs.map((x, i) => `<option value="${x.section_id}" ${i === idx ? 'selected' : ''}>§${esc(x.section_id)} ${esc(x.title)} (${x.start_page}p)</option>`).join('')}
+                               </select>
+                             </div>
+                           </div>
+                           <div class="flex flex-wrap gap-1">
+                             ${secs.map((x) => `<button type="button" data-theory-pdf="${x.start_page}"
+                               class="px-2 py-0.5 rounded text-[11px] font-semibold border ${x.section_id === curSec.section_id ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">§${esc(x.section_id)} <span class="opacity-70">${x.start_page}p</span></button>`).join('')}
+                           </div>
+                           <iframe id="theory-pdf-iframe" src="book.pdf#page=${curSec.start_page}&zoom=page-fit" class="w-full h-[78vh] min-h-[560px] rounded-xl border border-slate-200 bg-white" title="이론 PDF p.${curSec.start_page}"></iframe>
+                         </div>`;
+                      })()
                     : `<div class="space-y-3">${renderSectionContent(curSec)}</div>`
                 }
               </div>
@@ -1382,6 +1521,20 @@
         render();
         return;
       }
+      if (target.dataset.theoryPdf) {
+        // 이론 화면: 단원 버튼을 누르면 그 단원을 선택하고 해당 페이지를 바로 띄운다
+        const pg = Number(target.dataset.theoryPdf) || 1;
+        const secList = secsOfChapter(state.theoryView.sectionId);
+        const hit = secList.find((x) => Number(x.start_page) === pg);
+        if (hit && hit.section_id !== state.theoryView.sectionId) {
+          state.theoryView.sectionId = hit.section_id;
+          state.theoryView.mode = 'pdf';
+          render();
+          return;
+        }
+        setTheoryPdfPage(pg);
+        return;
+      }
       if (target.dataset.openPdfPage) {
         if (state.activeTab !== 'pdf') state.pdfReturnTab = state.activeTab;
         state.pdfPage = Number(target.dataset.openPdfPage) || 1;
@@ -1429,7 +1582,44 @@
           const q = state.questions.find((x) => x.id === qId);
           if (q) recordAttempt(q, choice);
           render();
+          if (q) setExamPdfPage(q, q.ref_page || 0);
         }
+        return;
+      }
+      if (target.dataset.qPdf) {
+        const q = state.questions.find((x) => x.id === target.dataset.qPdf);
+        if (q) {
+          const secObj = state.theory.sections[q.section_id];
+          setExamPdfPage(q, q.ref_page || (secObj ? secObj.start_page : 1));
+        }
+        return;
+      }
+      if (target.dataset.secNav) {
+        // 오른쪽 PDF 패널에서 같은 장의 이전/다음 단원으로 이동
+        const curQ2 = state.activeTab === 'practice'
+          ? state.practice.list[state.practice.currentIdx]
+          : getExamQuestions(state.exam.examNo)[state.exam.currentIdx];
+        if (!curQ2) return;
+        const secs = secsOfChapter(curQ2.section_id);
+        const i = secs.findIndex((x) => x.section_id === curQ2.section_id);
+        const j = i + Number(target.dataset.secNav);
+        if (i < 0 || j < 0 || j >= secs.length) return;
+        setExamPdfPage(curQ2, secs[j].start_page);
+        return;
+      }
+      if (target.dataset.examPdfPage) {
+        const curQ = state.activeTab === 'practice'
+          ? state.practice.list[state.practice.currentIdx]
+          : getExamQuestions(state.exam.examNo)[state.exam.currentIdx];
+        if (curQ) setExamPdfPage(curQ, target.dataset.examPdfPage);
+        return;
+      }
+      if (target.id === 'btn-exam-pdf-go') {
+        const curQ = state.activeTab === 'practice'
+          ? state.practice.list[state.practice.currentIdx]
+          : getExamQuestions(state.exam.examNo)[state.exam.currentIdx];
+        const v = Number((document.getElementById('exam-pdf-input') || {}).value);
+        if (curQ && v) setExamPdfPage(curQ, v);
         return;
       }
       if (target.dataset.omrIdx !== undefined) {
@@ -1529,6 +1719,11 @@
 
     // Drawer body page navigation & zoom images
     document.getElementById('drawer-body').addEventListener('click', (e) => {
+      const secBtn = e.target.closest('[data-drawer-sec]');
+      if (secBtn) {
+        openTheoryDrawer(secBtn.dataset.drawerSec);
+        return;
+      }
       const pageBtn = e.target.closest('[data-drawer-page]');
       if (pageBtn) {
         state.drawerStartPage = Number(pageBtn.dataset.drawerPage) || 1;
@@ -1545,6 +1740,16 @@
         state.practice.chapterId = e.target.value;
         rebuildPracticeList();
         render();
+      }
+      if (e.target.id === 'theory-pdf-jump') {
+        // 이론 탭: 현재 화면의 PDF iframe만 해당 단원 페이지로 이동
+        const sec = secsOfChapter(state.theoryView.sectionId);
+        const hit = sec.find((x) => x.section_id === e.target.value);
+        if (hit) {
+          state.theoryView.sectionId = hit.section_id;
+          state.theoryView.mode = 'pdf';
+          render();
+        }
       }
     });
     document.getElementById('app-main').addEventListener('input', (e) => {
