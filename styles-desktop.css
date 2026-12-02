@@ -228,3 +228,7 @@ html[data-icons="dear"] .dm-ico-img, html[data-theme="dear"][data-icons="auto"] 
 .dm-ic-prev.set-matrix { background: #000; }
 .dm-ic-prev.set-auto { background: repeating-linear-gradient(45deg, rgba(128,128,128,.25) 0 6px, transparent 6px 12px); }
 .dm-ic-prev em { font-style: normal; font-weight: 700; }
+
+/* 알림(토스트)이 숨은 상태에서도 화면 아래에 작은 사각형으로 비쳐 보이던 문제: 숨을 때는 완전히 감춘다 */
+.toast:not(.show) { visibility: hidden; transition: transform 0.25s ease, visibility 0s linear 0.25s; }
+.toast.show { visibility: visible; }
