@@ -39,7 +39,7 @@
   const clockEl = document.getElementById('dmClock');
 
   /* 픽셀 아이콘 번호 (노트 사이트의 1비트 아이콘 세트). 새로 세트는 올드맥, 매트릭스 세트는 매트릭스 테마에서 보인다. */
-  const PX = { exam: '01', practice: '07', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', settings: '09', themenext: '13' };
+  const PX = { exam: '01', practice: '07', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', settings: '09', themenext: '13', fontsize: '14' };
   // 폴더 아이콘: 1비트 선 그림. 색은 테마 글자색을 따른다.
   const FOLDER_SVG = '<svg class="dm-folder-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">'
     + '<path d="M1 3h5l1 1h8v9H1z" fill="none" stroke="currentColor"/><path d="M1 6h14" stroke="currentColor"/></svg>';
@@ -52,6 +52,7 @@
       : { kind: 'app', key: a.href.replace(/^#\/?/, ''), label: a.label, sub: a.sub, href: a.href }));
     list.push({ kind: 'settings', key: 'settings', label: '화면 설정', sub: '모드, 테마, 색' });
     list.push({ kind: 'themenext', key: 'themenext', label: '테마 바꾸기', sub: '누를 때마다 다음 테마' });
+    list.push({ kind: 'fontsize', key: 'fontsize', label: '글자 크기', sub: '80~130%' });
     return list;
   }
   const ITEMS = items();
@@ -483,6 +484,28 @@
     return node;
   }
 
+  /* 글자 크기 창: 작게/크게 버튼, 슬라이더, 기본값, 미리보기 (설정 키 fs, 80~130%) */
+  function fontPanel() {
+    const node = document.createElement('div');
+    node.className = 'dm-panel dm-fs-panel';
+    node.innerHTML = '<div class="dm-fs-ctl">'
+      + '<button type="button" class="btn" data-fs-step="-5" aria-label="글자 작게">가<small>−</small></button>'
+      + '<output data-fs-out>100%</output>'
+      + '<button type="button" class="btn" data-fs-step="5" aria-label="글자 크게">가<b>+</b></button></div>'
+      + '<input type="range" data-k="fs" min="80" max="130" step="5" aria-label="글자 크기">'
+      + '<p class="dm-fs-sample">미리보기: 점화 플러그의 간극이 크면 실화가 생길 수 있다.</p>'
+      + '<button type="button" class="btn sm" data-fs-step="reset">기본 크기 (100%)</button>';
+    const set = (v) => { if (window.THEME) window.THEME.set({ fs: Math.min(130, Math.max(80, v)) }); };
+    node.addEventListener('input', (e) => { if (e.target.dataset.k === 'fs') set(Number(e.target.value)); });
+    node.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-fs-step]');
+      if (!b || !window.THEME) return;
+      const cur = Number(window.THEME.get().fs) || 100;
+      set(b.dataset.fsStep === 'reset' ? 100 : cur + Number(b.dataset.fsStep));
+    });
+    return node;
+  }
+
   function folderPanel() {
     const node = document.createElement('div');
     node.className = 'dm-panel';
@@ -529,8 +552,8 @@
       body.appendChild(opt.node);
     }
     const n = wins.size;
-    const w = Math.max(MIN_W, Math.min(960, window.innerWidth - 80));
-    const h = Math.max(MIN_H, Math.min(620, window.innerHeight - 120));
+    const w = opt.w ? Math.max(MIN_W, opt.w) : Math.max(MIN_W, Math.min(960, window.innerWidth - 80));
+    const h = opt.h ? Math.max(MIN_H, opt.h) : Math.max(MIN_H, Math.min(620, window.innerHeight - 120));
     el.style.width = w + 'px';
     el.style.height = h + 'px';
     el.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, 96 + (n % 8) * 28)) + 'px';
@@ -581,6 +604,7 @@
     if (wins.has(it.key)) { focus(it.key); return; }
     if (it.kind === 'settings') { createWin(it.key, it.label, { node: settingsPanel() }); if (window.THEME) syncPanels(window.THEME.get()); return; }
     if (it.kind === 'folder') { createWin(it.key, it.label, { node: folderPanel() }); return; }
+    if (it.kind === 'fontsize') { createWin(it.key, it.label, { node: fontPanel(), w: 400, h: 330 }); if (window.THEME) syncPanels(window.THEME.get()); return; }
     createWin(it.key, it.label, { src: new URL(EMBED_Q + it.href, location.href).href });
   }
 
