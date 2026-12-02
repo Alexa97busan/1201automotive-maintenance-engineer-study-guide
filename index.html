@@ -7,16 +7,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <link id="css-matrix" rel="stylesheet" href="styles-matrix.css?v=20261202u" />
-  <link id="css-mac" rel="stylesheet" href="styles-mac.css?v=20261202u" />
-  <link rel="stylesheet" href="styles-desktop.css?v=20261202u" />
-  <link id="css-dear" rel="stylesheet" href="styles-dear.css?v=20261202u" />
+  <link id="css-matrix" rel="stylesheet" href="styles-matrix.css?v=20261202v" />
+  <link id="css-mac" rel="stylesheet" href="styles-mac.css?v=20261202v" />
+  <link rel="stylesheet" href="styles-desktop.css?v=20261202v" />
+  <link id="css-dear" rel="stylesheet" href="styles-dear.css?v=20261202v" />
+  <link id="css-win" rel="stylesheet" href="styles-win.css?v=20261202v" />
   <script>
     /* 첫 화면이 깜빡이지 않도록 저장된 테마를 그리기 전에 적용 */
     (function () {
       var s = {};
       try { s = JSON.parse(localStorage.getItem('study-theme-v1')) || {}; } catch (e) {}
-      var theme = s.ver !== 2 || !s.theme ? 'dear' : (s.theme === 'mac' || s.theme === 'matrix' ? s.theme : 'dear');
+      var theme = s.ver !== 2 || !s.theme ? 'dear' : (s.theme === 'mac' || s.theme === 'matrix' || s.theme === 'win' ? s.theme : 'dear');
       var root = document.documentElement;
       root.setAttribute('data-theme', theme);
       root.setAttribute('data-palette', s.palette || 'green');
@@ -26,6 +27,7 @@
       document.getElementById('css-matrix').disabled = theme !== 'matrix';
       document.getElementById('css-mac').disabled = theme !== 'mac';
       document.getElementById('css-dear').disabled = theme !== 'dear';
+      document.getElementById('css-win').disabled = theme !== 'win';
     })();
   </script>
 </head>
@@ -69,6 +71,7 @@
       <select id="set-theme" aria-label="테마 선택">
         <option value="mac">올드맥 흑백 픽셀</option>
         <option value="dear">디어 OS 파스텔 레트로</option>
+        <option value="win">윈도 95 클래식</option>
         <option value="matrix">매트릭스</option>
       </select>
       <span data-matrix-only class="row" style="gap:8px">
@@ -106,15 +109,15 @@
     <span class="dm-clock" id="dmClock"></span>
   </div>
 
-  <script src="js/settings.js?v=20261202u"></script>
-  <script src="js/rain.js?v=20261202u"></script>
-  <script src="js/state.js?v=20261202u"></script>
-  <script src="js/notes.js?v=20261202u"></script>
-  <script src="js/exam.js?v=20261202u"></script>
-  <script src="js/theory.js?v=20261202u"></script>
-  <script src="js/summary.js?v=20261202u"></script>
-  <script src="js/desk.js?v=20261202u"></script>
-  <script src="js/desktop-mode.js?v=20261202u"></script>
-  <script src="js/app.js?v=20261202u"></script>
+  <script src="js/settings.js?v=20261202v"></script>
+  <script src="js/rain.js?v=20261202v"></script>
+  <script src="js/state.js?v=20261202v"></script>
+  <script src="js/notes.js?v=20261202v"></script>
+  <script src="js/exam.js?v=20261202v"></script>
+  <script src="js/theory.js?v=20261202v"></script>
+  <script src="js/summary.js?v=20261202v"></script>
+  <script src="js/desk.js?v=20261202v"></script>
+  <script src="js/desktop-mode.js?v=20261202v"></script>
+  <script src="js/app.js?v=20261202v"></script>
 </body>
 </html>

@@ -58,13 +58,14 @@
   }
 
   function apply(s) {
-    const theme = s.theme === 'mac' || s.theme === 'dear' ? s.theme : 'matrix';
+    const theme = ['mac', 'dear', 'win'].includes(s.theme) ? s.theme : 'matrix';
     const isMac = theme !== 'matrix';  // 매트릭스가 아닌 테마(올드맥·디어 OS)는 레인·CRT·팔레트를 쓰지 않는다
     root.setAttribute('data-theme', theme);
     root.setAttribute('data-palette', s.palette);
     document.getElementById('css-matrix').disabled = theme !== 'matrix';
     document.getElementById('css-mac').disabled = theme !== 'mac';
     document.getElementById('css-dear').disabled = theme !== 'dear';
+    document.getElementById('css-win').disabled = theme !== 'win';
     root.classList.toggle('fx-crt', !isMac && s.crt);
     root.classList.toggle('fx-curve', !isMac && s.curve);
     const desk = !EMBED && s.mode === 'desktop';
