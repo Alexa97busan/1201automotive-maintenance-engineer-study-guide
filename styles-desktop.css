@@ -322,3 +322,356 @@ html main#view.pdf-mode .pdf-card { margin: 0; padding: 6px; box-shadow: none; }
 html main#view.pdf-mode .pdf-card > .row { gap: 6px; }
 html main#view.pdf-mode .pdf-frame { display: block; width: 100%; height: calc(100vh - 62px); min-height: 300px; margin-top: 6px; }
 html:not(.embed) main#view.pdf-mode .pdf-frame { height: calc(100vh - 150px); }
+
+/* ---------- 테마 바로 바꾸기: 새 테마가 위에서 아래로 스르륵 내려온다 ----------
+ * desktop-mode.js nextTheme() 가 View Transition 동안 html.theme-sweeping 을 켠다.
+ * 새 화면(::view-transition-new(root))은 마스크로 위에서부터 드러난다: 높이 --p 의 꽉 찬 부분 + 그 아래 테마 모양 경계(--ts-edge).
+ * 경계 위에는 #theme-fx 층(따로 view-transition-name 을 줘서 가려지지 않음)이 띠와 입자(잎·물보라·반짝이·글자)를 그린다. */
+@property --p { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --wx { syntax: '<length>'; inherits: false; initial-value: 0px; }
+html.theme-sweeping {
+  --ts-dur: 1000ms; --ts-anim: tsDown 1000ms cubic-bezier(.45,0,.2,1) both, tsDrift 1000ms linear both;
+  --ts-edge: linear-gradient(transparent, transparent); --ts-ew: 100%; --ts-eh: 1px; --ts-fx: 1600ms;
+}
+html.theme-sweeping::view-transition-old(root) { animation: none; }
+html.theme-sweeping::view-transition-new(root) {
+  animation: var(--ts-anim);
+  -webkit-mask-image: linear-gradient(#000, #000), var(--ts-edge); mask-image: linear-gradient(#000, #000), var(--ts-edge);
+  -webkit-mask-size: 100% var(--p), var(--ts-ew) var(--ts-eh); mask-size: 100% var(--p), var(--ts-ew) var(--ts-eh);
+  -webkit-mask-position: 0 0, var(--wx) var(--p); mask-position: 0 0, var(--wx) var(--p);
+  -webkit-mask-repeat: no-repeat, repeat-x; mask-repeat: no-repeat, repeat-x;
+}
+html.theme-sweeping::view-transition-group(theme-fx) { animation: none; }
+html.theme-sweeping::view-transition-new(theme-fx) { animation: tsFxHold var(--ts-fx) linear both; }
+@keyframes tsFxHold { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tsDown { from { --p: -200px; } to { --p: calc(100vh + 40px); } }
+@keyframes tsDrift { from { --wx: 0px; } to { --wx: -480px; } }
+/* 파도: 밀려왔다 살짝 물러났다를 반복하며 들어온다 */
+@keyframes tsSurge {
+  0% { --p: -60px; animation-timing-function: cubic-bezier(.3,.6,.4,1); }
+  28% { --p: 34vh; animation-timing-function: ease-in-out; }
+  38% { --p: 28vh; animation-timing-function: cubic-bezier(.3,.6,.4,1); }
+  62% { --p: 68vh; animation-timing-function: ease-in-out; }
+  72% { --p: 62vh; animation-timing-function: cubic-bezier(.3,.6,.4,1); }
+  100% { --p: calc(100vh + 20px); }
+}
+/* 잎: 바람에 흔들리듯 좌우로 */
+@keyframes tsSway { 0% { --wx: 0px; } 25% { --wx: 26px; } 50% { --wx: -18px; } 75% { --wx: 22px; } 100% { --wx: 0px; } }
+
+#theme-fx { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; view-transition-name: theme-fx; }
+#theme-fx .ts-band { position: absolute; left: 0; right: 0; top: 0; animation: var(--ts-anim); transform: translateY(var(--p)); }
+#theme-fx .ts-name { position: absolute; left: 50%; top: 0; transform: translate(-50%, calc(var(--p) - 30px)); animation: var(--ts-anim);
+  font: 700 13px/1 var(--font-body, sans-serif); letter-spacing: .1em; padding: 6px 14px; border-radius: 999px; white-space: nowrap; }
+#theme-fx .ts-pt { position: absolute; top: -40px; will-change: transform, opacity; animation-fill-mode: both; }
+
+/* 디어 OS: 부드럽게 번지는 경계 + 파스텔 반짝이가 천천히 떨어짐 */
+html.theme-sweeping[data-theme="dear"] { --ts-anim: tsDown 1100ms cubic-bezier(.25,.1,.25,1) both; --ts-edge: linear-gradient(#000, transparent); --ts-ew: 100%; --ts-eh: 160px; --ts-fx: 2000ms; }
+html[data-theme="dear"] #theme-fx .ts-band { height: 160px; background: linear-gradient(rgba(246,211,220,0), rgba(246,211,220,.55) 35%, rgba(216,227,247,.35) 65%, rgba(216,227,247,0)); }
+html[data-theme="dear"] #theme-fx .ts-name { background: #FFF6E8; color: #26305C; border: 2px solid #26305C; }
+html[data-theme="dear"] #theme-fx .ts-pt { font-size: var(--s); color: var(--c); text-shadow: 0 0 6px #fff; animation-name: tsTwinkle; animation-timing-function: ease-in; }
+@keyframes tsTwinkle { 0% { transform: translate(0, 0) scale(.4) rotate(0); opacity: 0; } 20% { opacity: 1; } 50% { transform: translate(calc(var(--dx) * .5), 50vh) scale(1.1) rotate(90deg); opacity: .9; } 70% { opacity: .3; } 85% { opacity: 1; } 100% { transform: translate(var(--dx), 105vh) scale(.6) rotate(200deg); opacity: 0; } }
+
+/* 해안가: 물결 모양 경계가 좌우로 일렁이며, 밀려왔다 물러났다 하면서 내려옴 + 물보라 */
+html.theme-sweeping[data-theme="coast"] { --ts-anim: tsSurge 1900ms linear both, tsDrift 1900ms linear both; --ts-edge: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%2244%22 viewBox=%220 0 240 44%22%3E%3Cpath d=%22M0 0H240V18C210 40 180 40 150 22S90 4 60 22 15 40 0 26Z%22/%3E%3C/svg%3E"); --ts-ew: 240px; --ts-eh: 44px; --ts-fx: 2400ms; }
+html[data-theme="coast"] #theme-fx .ts-band { height: 44px; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%2244%22 viewBox=%220 0 240 44%22%3E%3Cpath d=%22M0 26C15 40 30 40 60 22S120 4 150 22 210 40 240 18%22 fill=%22none%22 stroke=%22#fff%22 stroke-width=%225%22 stroke-linecap=%22round%22 opacity=%22.95%22/%3E%3Cpath d=%22M0 20C15 32 30 32 60 16S120 0 150 16 210 32 240 12%22 fill=%22none%22 stroke=%22#fff%22 stroke-width=%222%22 opacity=%22.55%22/%3E%3Ccircle cx=%2278%22 cy=%2221%22 r=%222.0%22 fill=%22#fff%22 opacity=%220.53%22/%3E%3Ccircle cx=%22129%22 cy=%2226%22 r=%221.1%22 fill=%22#fff%22 opacity=%220.73%22/%3E%3Ccircle cx=%229%22 cy=%2228%22 r=%221.1%22 fill=%22#fff%22 opacity=%220.54%22/%3E%3Ccircle cx=%22102%22 cy=%2236%22 r=%221.2%22 fill=%22#fff%22 opacity=%220.60%22/%3E%3Ccircle cx=%22151%22 cy=%2239%22 r=%221.9%22 fill=%22#fff%22 opacity=%220.68%22/%3E%3Ccircle cx=%22234%22 cy=%2219%22 r=%222.4%22 fill=%22#fff%22 opacity=%220.63%22/%3E%3Ccircle cx=%2235%22 cy=%2221%22 r=%221.5%22 fill=%22#fff%22 opacity=%220.87%22/%3E%3Ccircle cx=%2243%22 cy=%2231%22 r=%222.0%22 fill=%22#fff%22 opacity=%220.67%22/%3E%3Ccircle cx=%22131%22 cy=%2219%22 r=%221.1%22 fill=%22#fff%22 opacity=%220.59%22/%3E%3Ccircle cx=%22163%22 cy=%2227%22 r=%221.5%22 fill=%22#fff%22 opacity=%220.76%22/%3E%3Ccircle cx=%22109%22 cy=%2225%22 r=%222.3%22 fill=%22#fff%22 opacity=%220.81%22/%3E%3Ccircle cx=%2259%22 cy=%2231%22 r=%221.8%22 fill=%22#fff%22 opacity=%220.89%22/%3E%3Ccircle cx=%22175%22 cy=%2224%22 r=%222.6%22 fill=%22#fff%22 opacity=%220.55%22/%3E%3Ccircle cx=%22100%22 cy=%2235%22 r=%221.2%22 fill=%22#fff%22 opacity=%220.72%22/%3E%3Ccircle cx=%229%22 cy=%2233%22 r=%222.2%22 fill=%22#fff%22 opacity=%220.76%22/%3E%3Ccircle cx=%22210%22 cy=%2225%22 r=%222.1%22 fill=%22#fff%22 opacity=%220.77%22/%3E%3C/svg%3E") var(--wx) 0 / 240px 44px repeat-x; filter: drop-shadow(0 2px 3px rgba(28,53,80,.35)); }
+html[data-theme="coast"] #theme-fx .ts-name { background: rgba(255,255,255,.85); color: #1C3550; }
+html[data-theme="coast"] #theme-fx .ts-pt { width: var(--s); height: var(--s); border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 0 4px rgba(255,255,255,.8); animation-name: tsSpray; animation-timing-function: cubic-bezier(.2,.6,.4,1); }
+@keyframes tsSpray { 0% { transform: translate(0, var(--y0)) scale(.3); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--y0) - 90px)) scale(1); opacity: 0; } }
+
+/* 자연: 잎사귀 가장자리가 바람에 흔들리며 천천히 + 잎이 팔랑팔랑 떨어짐 */
+html.theme-sweeping[data-theme="nature"] { --ts-anim: tsDown 1700ms cubic-bezier(.4,.05,.3,1) both, tsSway 1700ms ease-in-out both; --ts-edge: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%2256%22 viewBox=%220 0 160 56%22%3E%3Crect width=%22160%22 height=%2214%22/%3E%3Cellipse cx=%22-122%22 cy=%2225%22 rx=%2213%22 ry=%226%22 transform=%22rotate(-16 -122 25)%22/%3E%3Cellipse cx=%2238%22 cy=%2225%22 rx=%2213%22 ry=%226%22 transform=%22rotate(-16 38 25)%22/%3E%3Cellipse cx=%22198%22 cy=%2225%22 rx=%2213%22 ry=%226%22 transform=%22rotate(-16 198 25)%22/%3E%3Cellipse cx=%22-60%22 cy=%2210%22 rx=%2214%22 ry=%226%22 transform=%22rotate(-58 -60 10)%22/%3E%3Cellipse cx=%22100%22 cy=%2210%22 rx=%2214%22 ry=%226%22 transform=%22rotate(-58 100 10)%22/%3E%3Cellipse cx=%22260%22 cy=%2210%22 rx=%2214%22 ry=%226%22 transform=%22rotate(-58 260 10)%22/%3E%3Cellipse cx=%22-119%22 cy=%2215%22 rx=%2212%22 ry=%225%22 transform=%22rotate(59 -119 15)%22/%3E%3Cellipse cx=%2241%22 cy=%2215%22 rx=%2212%22 ry=%225%22 transform=%22rotate(59 41 15)%22/%3E%3Cellipse cx=%22201%22 cy=%2215%22 rx=%2212%22 ry=%225%22 transform=%22rotate(59 201 15)%22/%3E%3Cellipse cx=%22-26%22 cy=%2223%22 rx=%2210%22 ry=%224%22 transform=%22rotate(17 -26 23)%22/%3E%3Cellipse cx=%22134%22 cy=%2223%22 rx=%2210%22 ry=%224%22 transform=%22rotate(17 134 23)%22/%3E%3Cellipse cx=%22294%22 cy=%2223%22 rx=%2210%22 ry=%224%22 transform=%22rotate(17 294 23)%22/%3E%3Cellipse cx=%22-58%22 cy=%2236%22 rx=%2213%22 ry=%226%22 transform=%22rotate(3 -58 36)%22/%3E%3Cellipse cx=%22102%22 cy=%2236%22 rx=%2213%22 ry=%226%22 transform=%22rotate(3 102 36)%22/%3E%3Cellipse cx=%22262%22 cy=%2236%22 rx=%2213%22 ry=%226%22 transform=%22rotate(3 262 36)%22/%3E%3Cellipse cx=%22-53%22 cy=%2210%22 rx=%2213%22 ry=%226%22 transform=%22rotate(31 -53 10)%22/%3E%3Cellipse cx=%22107%22 cy=%2210%22 rx=%2213%22 ry=%226%22 transform=%22rotate(31 107 10)%22/%3E%3Cellipse cx=%22267%22 cy=%2210%22 rx=%2213%22 ry=%226%22 transform=%22rotate(31 267 10)%22/%3E%3Cellipse cx=%22-112%22 cy=%229%22 rx=%2212%22 ry=%225%22 transform=%22rotate(44 -112 9)%22/%3E%3Cellipse cx=%2248%22 cy=%229%22 rx=%2212%22 ry=%225%22 transform=%22rotate(44 48 9)%22/%3E%3Cellipse cx=%22208%22 cy=%229%22 rx=%2212%22 ry=%225%22 transform=%22rotate(44 208 9)%22/%3E%3Cellipse cx=%22-45%22 cy=%2236%22 rx=%2215%22 ry=%227%22 transform=%22rotate(26 -45 36)%22/%3E%3Cellipse cx=%22115%22 cy=%2236%22 rx=%2215%22 ry=%227%22 transform=%22rotate(26 115 36)%22/%3E%3Cellipse cx=%22275%22 cy=%2236%22 rx=%2215%22 ry=%227%22 transform=%22rotate(26 275 36)%22/%3E%3Cellipse cx=%22-97%22 cy=%2234%22 rx=%2215%22 ry=%227%22 transform=%22rotate(-7 -97 34)%22/%3E%3Cellipse cx=%2263%22 cy=%2234%22 rx=%2215%22 ry=%227%22 transform=%22rotate(-7 63 34)%22/%3E%3Cellipse cx=%22223%22 cy=%2234%22 rx=%2215%22 ry=%227%22 transform=%22rotate(-7 223 34)%22/%3E%3Cellipse cx=%22-19%22 cy=%2211%22 rx=%2210%22 ry=%225%22 transform=%22rotate(-44 -19 11)%22/%3E%3Cellipse cx=%22141%22 cy=%2211%22 rx=%2210%22 ry=%225%22 transform=%22rotate(-44 141 11)%22/%3E%3Cellipse cx=%22301%22 cy=%2211%22 rx=%2210%22 ry=%225%22 transform=%22rotate(-44 301 11)%22/%3E%3Cellipse cx=%22-6%22 cy=%2222%22 rx=%2211%22 ry=%225%22 transform=%22rotate(15 -6 22)%22/%3E%3Cellipse cx=%22154%22 cy=%2222%22 rx=%2211%22 ry=%225%22 transform=%22rotate(15 154 22)%22/%3E%3Cellipse cx=%22314%22 cy=%2222%22 rx=%2211%22 ry=%225%22 transform=%22rotate(15 314 22)%22/%3E%3Cellipse cx=%22-79%22 cy=%2220%22 rx=%2213%22 ry=%226%22 transform=%22rotate(-18 -79 20)%22/%3E%3Cellipse cx=%2281%22 cy=%2220%22 rx=%2213%22 ry=%226%22 transform=%22rotate(-18 81 20)%22/%3E%3Cellipse cx=%22241%22 cy=%2220%22 rx=%2213%22 ry=%226%22 transform=%22rotate(-18 241 20)%22/%3E%3Cellipse cx=%22-67%22 cy=%2237%22 rx=%2215%22 ry=%227%22 transform=%22rotate(22 -67 37)%22/%3E%3Cellipse cx=%2293%22 cy=%2237%22 rx=%2215%22 ry=%227%22 transform=%22rotate(22 93 37)%22/%3E%3Cellipse cx=%22253%22 cy=%2237%22 rx=%2215%22 ry=%227%22 transform=%22rotate(22 253 37)%22/%3E%3Cellipse cx=%22-23%22 cy=%2240%22 rx=%2210%22 ry=%224%22 transform=%22rotate(21 -23 40)%22/%3E%3Cellipse cx=%22137%22 cy=%2240%22 rx=%2210%22 ry=%224%22 transform=%22rotate(21 137 40)%22/%3E%3Cellipse cx=%22297%22 cy=%2240%22 rx=%2210%22 ry=%224%22 transform=%22rotate(21 297 40)%22/%3E%3C/svg%3E"); --ts-ew: 160px; --ts-eh: 56px; --ts-fx: 2600ms; }
+html[data-theme="nature"] #theme-fx .ts-band { height: 56px; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%2256%22 viewBox=%220 0 160 56%22%3E%3Cellipse cx=%22-122%22 cy=%2225%22 rx=%2213%22 ry=%226%22 transform=%22rotate(-16 -122 25)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%2238%22 cy=%2225%22 rx=%2213%22 ry=%226%22 transform=%22rotate(-16 38 25)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%22198%22 cy=%2225%22 rx=%2213%22 ry=%226%22 transform=%22rotate(-16 198 25)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%22-150%22 cy=%228%22 rx=%2211%22 ry=%225%22 transform=%22rotate(40 -150 8)%22 fill=%22#3E7F3A%22/%3E%3Cellipse cx=%2210%22 cy=%228%22 rx=%2211%22 ry=%225%22 transform=%22rotate(40 10 8)%22 fill=%22#3E7F3A%22/%3E%3Cellipse cx=%22170%22 cy=%228%22 rx=%2211%22 ry=%225%22 transform=%22rotate(40 170 8)%22 fill=%22#3E7F3A%22/%3E%3Cellipse cx=%22-129%22 cy=%2231%22 rx=%2212%22 ry=%226%22 transform=%22rotate(5 -129 31)%22 fill=%22#7CB45A%22/%3E%3Cellipse cx=%2231%22 cy=%2231%22 rx=%2212%22 ry=%226%22 transform=%22rotate(5 31 31)%22 fill=%22#7CB45A%22/%3E%3Cellipse cx=%22191%22 cy=%2231%22 rx=%2212%22 ry=%226%22 transform=%22rotate(5 191 31)%22 fill=%22#7CB45A%22/%3E%3Cellipse cx=%22-58%22 cy=%2213%22 rx=%2214%22 ry=%226%22 transform=%22rotate(16 -58 13)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%22102%22 cy=%2213%22 rx=%2214%22 ry=%226%22 transform=%22rotate(16 102 13)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%22262%22 cy=%2213%22 rx=%2214%22 ry=%226%22 transform=%22rotate(16 262 13)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%22-98%22 cy=%228%22 rx=%2210%22 ry=%224%22 transform=%22rotate(33 -98 8)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%2262%22 cy=%228%22 rx=%2210%22 ry=%224%22 transform=%22rotate(33 62 8)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%22222%22 cy=%228%22 rx=%2210%22 ry=%224%22 transform=%22rotate(33 222 8)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%22-153%22 cy=%2233%22 rx=%2211%22 ry=%225%22 transform=%22rotate(39 -153 33)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%227%22 cy=%2233%22 rx=%2211%22 ry=%225%22 transform=%22rotate(39 7 33)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%22167%22 cy=%2233%22 rx=%2211%22 ry=%225%22 transform=%22rotate(39 167 33)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%22-45%22 cy=%2236%22 rx=%2215%22 ry=%227%22 transform=%22rotate(26 -45 36)%22 fill=%22#7CB45A%22/%3E%3Cellipse cx=%22115%22 cy=%2236%22 rx=%2215%22 ry=%227%22 transform=%22rotate(26 115 36)%22 fill=%22#7CB45A%22/%3E%3Cellipse cx=%22275%22 cy=%2236%22 rx=%2215%22 ry=%227%22 transform=%22rotate(26 275 36)%22 fill=%22#7CB45A%22/%3E%3Cellipse cx=%22-43%22 cy=%2226%22 rx=%2210%22 ry=%224%22 transform=%22rotate(56 -43 26)%22 fill=%22#5E9B4A%22/%3E%3Cellipse cx=%22117%22 cy=%2226%22 rx=%2210%22 ry=%224%22 transform=%22rotate(56 117 26)%22 fill=%22#5E9B4A%22/%3E%3Cellipse cx=%22277%22 cy=%2226%22 rx=%2210%22 ry=%224%22 transform=%22rotate(56 277 26)%22 fill=%22#5E9B4A%22/%3E%3Cellipse cx=%22-144%22 cy=%2212%22 rx=%2215%22 ry=%227%22 transform=%22rotate(-34 -144 12)%22 fill=%22#7CB45A%22/%3E%3Cellipse cx=%2216%22 cy=%2212%22 rx=%2215%22 ry=%227%22 transform=%22rotate(-34 16 12)%22 fill=%22#7CB45A%22/%3E%3Cellipse cx=%22176%22 cy=%2212%22 rx=%2215%22 ry=%227%22 transform=%22rotate(-34 176 12)%22 fill=%22#7CB45A%22/%3E%3Cellipse cx=%22-35%22 cy=%2235%22 rx=%2214%22 ry=%226%22 transform=%22rotate(-9 -35 35)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%22125%22 cy=%2235%22 rx=%2214%22 ry=%226%22 transform=%22rotate(-9 125 35)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%22285%22 cy=%2235%22 rx=%2214%22 ry=%226%22 transform=%22rotate(-9 285 35)%22 fill=%22#96CD64%22/%3E%3Cellipse cx=%22-104%22 cy=%2227%22 rx=%2214%22 ry=%226%22 transform=%22rotate(10 -104 27)%22 fill=%22#2F6B3A%22/%3E%3Cellipse cx=%2256%22 cy=%2227%22 rx=%2214%22 ry=%226%22 transform=%22rotate(10 56 27)%22 fill=%22#2F6B3A%22/%3E%3Cellipse cx=%22216%22 cy=%2227%22 rx=%2214%22 ry=%226%22 transform=%22rotate(10 216 27)%22 fill=%22#2F6B3A%22/%3E%3Cellipse cx=%22-23%22 cy=%2240%22 rx=%2210%22 ry=%224%22 transform=%22rotate(21 -23 40)%22 fill=%22#5E9B4A%22/%3E%3Cellipse cx=%22137%22 cy=%2240%22 rx=%2210%22 ry=%224%22 transform=%22rotate(21 137 40)%22 fill=%22#5E9B4A%22/%3E%3Cellipse cx=%22297%22 cy=%2240%22 rx=%2210%22 ry=%224%22 transform=%22rotate(21 297 40)%22 fill=%22#5E9B4A%22/%3E%3Cellipse cx=%22-6%22 cy=%2237%22 rx=%2213%22 ry=%226%22 transform=%22rotate(8 -6 37)%22 fill=%22#3E7F3A%22/%3E%3Cellipse cx=%22154%22 cy=%2237%22 rx=%2213%22 ry=%226%22 transform=%22rotate(8 154 37)%22 fill=%22#3E7F3A%22/%3E%3Cellipse cx=%22314%22 cy=%2237%22 rx=%2213%22 ry=%226%22 transform=%22rotate(8 314 37)%22 fill=%22#3E7F3A%22/%3E%3Cellipse cx=%22-59%22 cy=%2240%22 rx=%2210%22 ry=%224%22 transform=%22rotate(-28 -59 40)%22 fill=%22#7CB45A%22/%3E%3Cellipse cx=%22101%22 cy=%2240%22 rx=%2210%22 ry=%224%22 transform=%22rotate(-28 101 40)%22 fill=%22#7CB45A%22/%3E%3Cellipse cx=%22261%22 cy=%2240%22 rx=%2210%22 ry=%224%22 transform=%22rotate(-28 261 40)%22 fill=%22#7CB45A%22/%3E%3Crect width=%22160%22 height=%2210%22 fill=%22#2F6B3A%22 opacity=%22.55%22/%3E%3C/svg%3E") var(--wx) 0 / 160px 56px repeat-x; filter: drop-shadow(0 3px 3px rgba(0,0,0,.35)); }
+html[data-theme="nature"] #theme-fx .ts-name { background: #2F6B3A; color: #F4F6EC; }
+html[data-theme="nature"] #theme-fx .ts-pt { width: var(--s); height: calc(var(--s) * .5); border-radius: 0 100% 0 100%; background: var(--c); box-shadow: inset -2px -1px 0 rgba(0,0,0,.18); animation-name: tsLeaf; animation-timing-function: linear; }
+@keyframes tsLeaf {
+  0% { transform: translate(0, 0) rotate(0) rotateX(0); opacity: 0; } 8% { opacity: 1; }
+  25% { transform: translate(var(--dx), 25vh) rotate(calc(var(--r) * .3)) rotateX(60deg); }
+  50% { transform: translate(calc(var(--dx) * -.6), 52vh) rotate(calc(var(--r) * .6)) rotateX(0); }
+  75% { transform: translate(calc(var(--dx) * .8), 78vh) rotate(calc(var(--r) * .85)) rotateX(-60deg); }
+  100% { transform: translate(calc(var(--dx) * -.3), 105vh) rotate(var(--r)) rotateX(0); opacity: .9; }
+}
+
+/* 윈도 95: 남색 제목줄이 옛날 PC처럼 덩어리로 끊기며 다시 그려짐 + 모래시계 */
+html.theme-sweeping[data-theme="win"] { --ts-anim: tsDown 1300ms steps(13, end) both; --ts-fx: 1500ms; }
+html[data-theme="win"] #theme-fx .ts-band { height: 24px; margin-top: -24px; background: linear-gradient(90deg, #000080, #1084D0); border-bottom: 2px solid #000; animation: var(--ts-anim), tsFlicker 130ms steps(2) infinite; }
+html[data-theme="win"] #theme-fx .ts-name { border-radius: 0; background: #C0C0C0; color: #000; border: 2px outset #fff; letter-spacing: 0; transform: translate(-50%, calc(var(--p) - 60px)); }
+html[data-theme="win"] #theme-fx .ts-name::before { content: "⌛ "; }
+@keyframes tsFlicker { to { opacity: .82; } }
+
+/* 올드맥: 1비트 점무늬 경계, 한 줄씩 계단식 */
+html.theme-sweeping[data-theme="mac"] { --ts-anim: tsDown 1200ms steps(30, end) both; --ts-edge: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%228%22 height=%2216%22 viewBox=%220 0 8 16%22 shape-rendering=%22crispEdges%22%3E%3Crect width=%228%22 height=%224%22/%3E%3Cpath d=%22M0 4h1v1H0zM2 4h1v1H2zM4 4h1v1H4zM6 4h1v1H6zM1 5h1v1H1zM3 5h1v1H3zM5 5h1v1H5zM7 5h1v1H7zM0 6h8v1H0zM0 7h1v1H0zM2 7h1v1H2zM4 7h1v1H4zM6 7h1v1H6z%22/%3E%3Cpath d=%22M0 8h1v1H0zM4 8h1v1H4zM2 10h1v1H2zM6 10h1v1H6zM0 12h1v1H0zM4 13h1v1H4zM6 15h1v1H6z%22/%3E%3C/svg%3E"); --ts-ew: 8px; --ts-eh: 16px; --ts-fx: 1400ms; }
+html[data-theme="mac"] #theme-fx .ts-band { height: 2px; margin-top: 16px; background: #000; }
+html[data-theme="mac"] #theme-fx .ts-name { border-radius: 0; background: #fff; color: #000; border: 2px solid #000; box-shadow: 2px 2px 0 #000; letter-spacing: 0; }
+
+/* 매트릭스: 길이가 제각각인 코드 줄기가 떨어지며 화면을 덮음 + 글자 낙하 */
+html.theme-sweeping[data-theme="matrix"] { --ts-anim: tsDown 1500ms linear both; --ts-edge: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22280%22 height=%22168%22 viewBox=%220 0 280 168%22%3E%3Crect x=%220%22 y=%220%22 width=%2214%22 height=%22140%22/%3E%3Crect x=%2214%22 y=%220%22 width=%2214%22 height=%22112%22/%3E%3Crect x=%2228%22 y=%220%22 width=%2214%22 height=%2228%22/%3E%3Crect x=%2242%22 y=%220%22 width=%2214%22 height=%2228%22/%3E%3Crect x=%2256%22 y=%220%22 width=%2214%22 height=%2270%22/%3E%3Crect x=%2270%22 y=%220%22 width=%2214%22 height=%22112%22/%3E%3Crect x=%2284%22 y=%220%22 width=%2214%22 height=%22154%22/%3E%3Crect x=%2298%22 y=%220%22 width=%2214%22 height=%2228%22/%3E%3Crect x=%22112%22 y=%220%22 width=%2214%22 height=%2214%22/%3E%3Crect x=%22126%22 y=%220%22 width=%2214%22 height=%2270%22/%3E%3Crect x=%22140%22 y=%220%22 width=%2214%22 height=%22154%22/%3E%3Crect x=%22154%22 y=%220%22 width=%2214%22 height=%22140%22/%3E%3Crect x=%22168%22 y=%220%22 width=%2214%22 height=%22154%22/%3E%3Crect x=%22182%22 y=%220%22 width=%2214%22 height=%22112%22/%3E%3Crect x=%22196%22 y=%220%22 width=%2214%22 height=%2270%22/%3E%3Crect x=%22210%22 y=%220%22 width=%2214%22 height=%2298%22/%3E%3Crect x=%22224%22 y=%220%22 width=%2214%22 height=%22154%22/%3E%3Crect x=%22238%22 y=%220%22 width=%2214%22 height=%2284%22/%3E%3Crect x=%22252%22 y=%220%22 width=%2214%22 height=%2214%22/%3E%3Crect x=%22266%22 y=%220%22 width=%2214%22 height=%22112%22/%3E%3C/svg%3E"); --ts-ew: 280px; --ts-eh: 168px; --ts-fx: 1900ms; }
+html[data-theme="matrix"] #theme-fx .ts-band { height: 168px; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22280%22 height=%22168%22 viewBox=%220 0 280 168%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22#2EFF6E%22 stop-opacity=%220%22/%3E%3Cstop offset=%221%22 stop-color=%22#2EFF6E%22 stop-opacity=%22.55%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x=%222%22 y=%220%22 width=%2210%22 height=%22140%22 fill=%22url(#g)%22/%3E%3Crect x=%221%22 y=%22128%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%2216%22 y=%220%22 width=%2210%22 height=%22112%22 fill=%22url(#g)%22/%3E%3Crect x=%2215%22 y=%22100%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%2230%22 y=%220%22 width=%2210%22 height=%2228%22 fill=%22url(#g)%22/%3E%3Crect x=%2229%22 y=%2216%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%2244%22 y=%220%22 width=%2210%22 height=%2228%22 fill=%22url(#g)%22/%3E%3Crect x=%2243%22 y=%2216%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%2258%22 y=%220%22 width=%2210%22 height=%2270%22 fill=%22url(#g)%22/%3E%3Crect x=%2257%22 y=%2258%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%2272%22 y=%220%22 width=%2210%22 height=%22112%22 fill=%22url(#g)%22/%3E%3Crect x=%2271%22 y=%22100%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%2286%22 y=%220%22 width=%2210%22 height=%22154%22 fill=%22url(#g)%22/%3E%3Crect x=%2285%22 y=%22142%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22100%22 y=%220%22 width=%2210%22 height=%2228%22 fill=%22url(#g)%22/%3E%3Crect x=%2299%22 y=%2216%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22114%22 y=%220%22 width=%2210%22 height=%2214%22 fill=%22url(#g)%22/%3E%3Crect x=%22113%22 y=%222%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22128%22 y=%220%22 width=%2210%22 height=%2270%22 fill=%22url(#g)%22/%3E%3Crect x=%22127%22 y=%2258%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22142%22 y=%220%22 width=%2210%22 height=%22154%22 fill=%22url(#g)%22/%3E%3Crect x=%22141%22 y=%22142%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22156%22 y=%220%22 width=%2210%22 height=%22140%22 fill=%22url(#g)%22/%3E%3Crect x=%22155%22 y=%22128%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22170%22 y=%220%22 width=%2210%22 height=%22154%22 fill=%22url(#g)%22/%3E%3Crect x=%22169%22 y=%22142%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22184%22 y=%220%22 width=%2210%22 height=%22112%22 fill=%22url(#g)%22/%3E%3Crect x=%22183%22 y=%22100%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22198%22 y=%220%22 width=%2210%22 height=%2270%22 fill=%22url(#g)%22/%3E%3Crect x=%22197%22 y=%2258%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22212%22 y=%220%22 width=%2210%22 height=%2298%22 fill=%22url(#g)%22/%3E%3Crect x=%22211%22 y=%2286%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22226%22 y=%220%22 width=%2210%22 height=%22154%22 fill=%22url(#g)%22/%3E%3Crect x=%22225%22 y=%22142%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22240%22 y=%220%22 width=%2210%22 height=%2284%22 fill=%22url(#g)%22/%3E%3Crect x=%22239%22 y=%2272%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22254%22 y=%220%22 width=%2210%22 height=%2214%22 fill=%22url(#g)%22/%3E%3Crect x=%22253%22 y=%222%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3Crect x=%22268%22 y=%220%22 width=%2210%22 height=%22112%22 fill=%22url(#g)%22/%3E%3Crect x=%22267%22 y=%22100%22 width=%2212%22 height=%2212%22 fill=%22#D8FFE0%22/%3E%3C/svg%3E") 0 0 / 280px 168px repeat-x; filter: drop-shadow(0 0 6px #00FF41); }
+html[data-theme="matrix"] #theme-fx .ts-name { border-radius: 0; background: #000; color: #D8FFE0; border: 1px solid #00FF41; font-family: 'JetBrains Mono', monospace; text-shadow: 0 0 6px #00FF41; transform: translate(-50%, calc(var(--p) + 150px)); }
+html[data-theme="matrix"] #theme-fx .ts-pt { font: 700 var(--s)/1 'JetBrains Mono', monospace; color: #D8FFE0; text-shadow: 0 0 8px #00FF41, 0 0 2px #00FF41; animation-name: tsGlyph; animation-timing-function: linear; }
+@keyframes tsGlyph { 0% { transform: translateY(0); opacity: 0; } 5% { opacity: 1; } 100% { transform: translateY(110vh); opacity: .6; } }
+
+@media (prefers-reduced-motion: reduce) { #theme-fx { display: none; } }
+
+/* ---------- 테마 전환 디테일 (2차) ---------- */
+#theme-fx .ts-layer { position: absolute; left: 0; right: 0; top: 0; animation: var(--ts-anim); }
+/* 해안가: 뒤따르는 두 번째 물결, 젖은 모래 윤기, 갈매기, 수면 반짝임 */
+html[data-theme="coast"] #theme-fx .ts-wave2 { height: 40px; transform: translateY(calc(var(--p) - 26px)); background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%2240%22 viewBox=%220 0 300 40%22%3E%3Cpath d=%22M0 0H300V14C270 34 230 34 200 16S130 0 100 18 30 34 0 16Z%22 fill=%22rgba(205,239,230,.55)%22/%3E%3Cpath d=%22M0 16C30 34 70 34 100 18S170 0 200 16 270 34 300 14%22 fill=%22none%22 stroke=%22rgba(255,255,255,.7)%22 stroke-width=%222.5%22/%3E%3C/svg%3E") calc(var(--wx) * -0.6) 0 / 300px 40px repeat-x; }
+html[data-theme="coast"] #theme-fx .ts-wet { height: 120px; transform: translateY(calc(var(--p) - 110px)); background: linear-gradient(rgba(255,255,255,0), rgba(225,245,250,.28) 70%, rgba(255,255,255,.45)); }
+html[data-theme="coast"] #theme-fx .ts-gull { position: absolute; left: 0; width: 30px; height: 12px; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2230%22 height=%2212%22 viewBox=%220 0 30 12%22%3E%3Cpath d=%22M1 8Q8 0 15 8Q22 0 29 8%22 fill=%22none%22 stroke=%22#2A3B4F%22 stroke-width=%222.2%22 stroke-linecap=%22round%22/%3E%3C/svg%3E") center / contain no-repeat; animation: tsGullFly var(--gd) linear both, tsFlap .42s ease-in-out infinite alternate; animation-delay: var(--gdl), 0s; }
+@keyframes tsGullFly { from { translate: -40px var(--gy); } 50% { translate: 50vw calc(var(--gy) - 18px); } to { translate: 105vw calc(var(--gy) + 6px); } }
+@keyframes tsFlap { from { scale: var(--gs) var(--gs); } to { scale: var(--gs) calc(var(--gs) * .35); } }
+html[data-theme="coast"] #theme-fx .ts-glint { position: absolute; width: 14px; height: 14px; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2220%22 height=%2220%22 viewBox=%220 0 20 20%22%3E%3Cpath d=%22M10 0L12 8L20 10L12 12L10 20L8 12L0 10L8 8Z%22 fill=%22#fff%22/%3E%3Ccircle cx=%2210%22 cy=%2210%22 r=%222.5%22 fill=%22#FFF6C8%22/%3E%3C/svg%3E") center / contain no-repeat; animation: tsGlint .9s ease-in-out both; filter: drop-shadow(0 0 4px #fff); }
+@keyframes tsGlint { 0%, 100% { transform: scale(0) rotate(0); opacity: 0; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+
+/* 자연: 잎맥 있는 잎 4종, 햇살 줄기, 빛 먼지 */
+html[data-theme="nature"] #theme-fx .ts-pt { width: var(--s); height: calc(var(--s) * .8); border-radius: 0; box-shadow: none; background: var(--leaf) center / contain no-repeat; filter: drop-shadow(1px 2px 1px rgba(0,0,0,.3)); }
+html[data-theme="nature"] #theme-fx .ts-pt.l0 { --leaf: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2226%22 viewBox=%220 0 32 26%22%3E%3Cpath d=%22M2 12C6 3 18 1 30 6C24 18 12 22 2 12Z%22 fill=%22#3E7F3A%22 stroke=%22rgba(0,0,0,.25)%22 stroke-width=%22.8%22/%3E%3Cpath d=%22M3 12Q15 11 28 6M10 11L13 6M16 10L19 5M12 12L14 17M19 10L22 14%22 fill=%22none%22 stroke=%22#9BD27A%22 stroke-width=%22.9%22 stroke-linecap=%22round%22/%3E%3C/svg%3E"); }
+html[data-theme="nature"] #theme-fx .ts-pt.l1 { --leaf: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2226%22 viewBox=%220 0 32 26%22%3E%3Cpath d=%22M2 12C8 2 22 2 30 12C22 22 8 22 2 12Z%22 fill=%22#7CB45A%22 stroke=%22rgba(0,0,0,.25)%22 stroke-width=%22.8%22/%3E%3Cpath d=%22M3 12Q15 11 28 6M10 11L13 6M16 10L19 5M12 12L14 17M19 10L22 14%22 fill=%22none%22 stroke=%22#D7F0B8%22 stroke-width=%22.9%22 stroke-linecap=%22round%22/%3E%3C/svg%3E"); }
+html[data-theme="nature"] #theme-fx .ts-pt.l2 { --leaf: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2226%22 viewBox=%220 0 32 26%22%3E%3Cpath d=%22M16 1L20 8L28 6L24 13L30 18L21 18L18 25L14 19L6 22L9 14L2 9L11 8Z%22 fill=%22#C9A44B%22 stroke=%22rgba(0,0,0,.25)%22 stroke-width=%22.8%22/%3E%3Cpath d=%22M3 12Q15 11 28 6M10 11L13 6M16 10L19 5M12 12L14 17M19 10L22 14%22 fill=%22none%22 stroke=%22#F3DE9A%22 stroke-width=%22.9%22 stroke-linecap=%22round%22/%3E%3C/svg%3E"); }
+html[data-theme="nature"] #theme-fx .ts-pt.l3 { --leaf: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2226%22 viewBox=%220 0 32 26%22%3E%3Cpath d=%22M2 13C5 6 14 2 30 3C27 14 16 22 2 13Z%22 fill=%22#5E9B4A%22 stroke=%22rgba(0,0,0,.25)%22 stroke-width=%22.8%22/%3E%3Cpath d=%22M3 12Q15 11 28 6M10 11L13 6M16 10L19 5M12 12L14 17M19 10L22 14%22 fill=%22none%22 stroke=%22#B9E39A%22 stroke-width=%22.9%22 stroke-linecap=%22round%22/%3E%3C/svg%3E"); }
+html[data-theme="nature"] #theme-fx .ts-rays { position: absolute; inset: -20% -10%; background: repeating-linear-gradient(105deg, rgba(255,246,200,0) 0 60px, rgba(255,246,200,.16) 60px 95px, rgba(255,246,200,0) 95px 190px); animation: tsRays 2.6s ease-in-out both; mix-blend-mode: screen; }
+@keyframes tsRays { 0% { opacity: 0; transform: translateX(-40px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateX(40px); } }
+html[data-theme="nature"] #theme-fx .ts-mote { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #FFF6C8; box-shadow: 0 0 6px 2px rgba(255,240,170,.7); animation: tsMote var(--md) ease-in-out both; animation-delay: var(--mdl); }
+@keyframes tsMote { 0% { transform: translate(0, 0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(var(--mx), var(--my)); opacity: 0; } }
+
+/* 디어 OS: 구름 모양 경계, 하트·별 반짝이, 빛 번짐 */
+html.theme-sweeping[data-theme="dear"] { --ts-edge: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%2246%22 viewBox=%220 0 180 46%22%3E%3Cpath d=%22M0 0H180V22C170 40 150 40 142 28C134 44 108 44 100 28C92 42 70 42 62 26C52 42 28 42 22 26C14 38 4 34 0 24Z%22/%3E%3C/svg%3E"); --ts-ew: 180px; --ts-eh: 46px; --ts-anim: tsDown 1300ms cubic-bezier(.25,.1,.25,1) both, tsDrift 1300ms linear both; }
+html[data-theme="dear"] #theme-fx .ts-band { height: 46px; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%2246%22 viewBox=%220 0 180 46%22%3E%3Cpath d=%22M0 0H180V22C170 40 150 40 142 28C134 44 108 44 100 28C92 42 70 42 62 26C52 42 28 42 22 26C14 38 4 34 0 24Z%22 fill=%22#FFF6E8%22 stroke=%22#26305C%22 stroke-width=%222%22/%3E%3Cpath d=%22M0 14H180%22 stroke=%22#F2BFCE%22 stroke-width=%226%22 opacity=%22.7%22/%3E%3Cpath d=%22M0 7H180%22 stroke=%22#D8E3F7%22 stroke-width=%226%22 opacity=%22.8%22/%3E%3C/svg%3E") var(--wx) 0 / 180px 46px repeat-x; filter: drop-shadow(0 3px 0 rgba(38,48,92,.25)); }
+html[data-theme="dear"] #theme-fx .ts-glow { height: 200px; transform: translateY(calc(var(--p) - 170px)); background: linear-gradient(rgba(246,211,220,0), rgba(246,211,220,.45) 60%, rgba(216,227,247,.6)); }
+html[data-theme="dear"] #theme-fx .ts-pt { width: var(--s); height: var(--s); font-size: 0; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2220%22 height=%2220%22 viewBox=%220 0 20 20%22%3E%3Cpath d=%22M10 0L12 8L20 10L12 12L10 20L8 12L0 10L8 8Z%22 fill=%22#fff%22/%3E%3Ccircle cx=%2210%22 cy=%2210%22 r=%222.5%22 fill=%22#FFF6C8%22/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 1px #26305C); }
+html[data-theme="dear"] #theme-fx .ts-pt.hr { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2220%22 height=%2218%22 viewBox=%220 0 20 18%22%3E%3Cpath d=%22M10 17C2 11 0 7 2 4S8 0 10 4C12 0 16 1 18 4S18 11 10 17Z%22 fill=%22#F2BFCE%22 stroke=%22#26305C%22 stroke-width=%221.3%22/%3E%3C/svg%3E"); filter: none; }
+
+/* 매트릭스: 글자가 계속 바뀌는 코드 줄기 꼬리 + 주사선 */
+html[data-theme="matrix"] #theme-fx .ts-pt { display: flex; flex-direction: column; align-items: center; line-height: 1.05; color: #2EFF6E; text-shadow: 0 0 6px #00FF41;
+  -webkit-mask-image: linear-gradient(transparent, #000 70%); mask-image: linear-gradient(transparent, #000 70%); top: -260px; }
+html[data-theme="matrix"] #theme-fx .ts-pt b { font-weight: 700; }
+html[data-theme="matrix"] #theme-fx .ts-pt b:last-child { color: #F0FFF4; text-shadow: 0 0 10px #D8FFE0, 0 0 4px #00FF41; }
+html[data-theme="matrix"] #theme-fx .ts-scan { position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 2px, rgba(0,255,65,.06) 2px 3px); animation: tsScan .12s steps(2) infinite; }
+@keyframes tsScan { to { opacity: .55; } }
+
+/* 윈도 95 / 올드맥: 그 시절 대화상자 + 진행 막대 */
+#theme-fx .ts-dlg { position: absolute; left: 50%; top: 42%; width: 300px; translate: -50% -50%; font: 13px/1.4 'Orbit', sans-serif; animation: tsDlg var(--ts-fx) steps(1) both; }
+@keyframes tsDlg { 0% { opacity: 0; } 4%, 92% { opacity: 1; } 100% { opacity: 0; } }
+#theme-fx .ts-prog { height: 16px; margin-top: 10px; position: relative; }
+#theme-fx .ts-prog i { position: absolute; inset: 2px auto 2px 2px; width: 0; animation: tsProg calc(var(--ts-fx) * .85) var(--prog-ease, linear) both; }
+@keyframes tsProg { to { width: calc(100% - 4px); } }
+html[data-theme="win"] #theme-fx .ts-name { display: none; }
+html[data-theme="win"] #theme-fx .ts-dlg { background: #C0C0C0; border: 2px solid; border-color: #fff #000 #000 #fff; box-shadow: inset -1px -1px #808080, inset 1px 1px #DFDFDF; padding: 3px; color: #000; }
+html[data-theme="win"] #theme-fx .ts-dlg-bar { background: linear-gradient(90deg, #000080, #1084D0); color: #fff; font-weight: 700; padding: 2px 4px; display: flex; justify-content: space-between; }
+html[data-theme="win"] #theme-fx .ts-dlg-bar u { text-decoration: none; background: #C0C0C0; color: #000; width: 16px; text-align: center; border: 1px solid; border-color: #fff #000 #000 #fff; line-height: 12px; font-size: 11px; }
+html[data-theme="win"] #theme-fx .ts-dlg-body { padding: 12px 10px 8px; }
+html[data-theme="win"] #theme-fx .ts-prog { border: 2px solid; border-color: #808080 #fff #fff #808080; background: #fff; --prog-ease: steps(14, end); }
+html[data-theme="win"] #theme-fx .ts-prog i { background: repeating-linear-gradient(90deg, #000080 0 10px, transparent 10px 12px); }
+html[data-theme="mac"] #theme-fx .ts-name { display: none; }
+html[data-theme="mac"] #theme-fx .ts-dlg { background: #fff; border: 2px solid #000; box-shadow: 3px 3px 0 #000; color: #000; }
+html[data-theme="mac"] #theme-fx .ts-dlg-bar { height: 18px; display: flex; justify-content: center; align-items: center; background: repeating-linear-gradient(#000 0 1px, #fff 1px 3px); border-bottom: 2px solid #000; }
+html[data-theme="mac"] #theme-fx .ts-dlg-bar span { background: #fff; padding: 0 8px; font-weight: 700; }
+html[data-theme="mac"] #theme-fx .ts-dlg-bar u { display: none; }
+html[data-theme="mac"] #theme-fx .ts-dlg-body { padding: 12px; }
+html[data-theme="mac"] #theme-fx .ts-prog { border: 2px solid #000; --prog-ease: steps(20, end); }
+html[data-theme="mac"] #theme-fx .ts-prog i { background: repeating-linear-gradient(45deg, #000 0 3px, #fff 3px 6px); }
+
+/* ---------- 테마 전환 실사풍(아이폰 4 시절 광택·입체) 이미지로 교체: assets/fx/*.png (PIL 로 조명 계산해 그림) ---------- */
+html[data-theme="coast"] #theme-fx .ts-band { background: url("assets/fx/coast-foam.png") var(--wx) 0 / 240px 44px repeat-x; filter: none; }
+html[data-theme="coast"] #theme-fx .ts-wave2 { background: url("assets/fx/coast-wave2.png") calc(var(--wx) * -0.6) 0 / 300px 40px repeat-x; }
+html[data-theme="coast"] #theme-fx .ts-pt { border-radius: 0; background: url("assets/fx/drop.png") center / contain no-repeat; box-shadow: none; }
+html[data-theme="coast"] #theme-fx .ts-gull { background-image: url("assets/fx/gull.png"); filter: drop-shadow(0 6px 3px rgba(20,40,60,.25)); }
+html[data-theme="coast"] #theme-fx .ts-glint { width: 22px; height: 22px; background-image: url("assets/fx/glint.png"); filter: none; }
+html[data-theme="nature"] #theme-fx .ts-band { background: url("assets/fx/nature-fringe.png") var(--wx) 0 / 160px 56px repeat-x; filter: none; }
+html[data-theme="nature"] #theme-fx .ts-pt.l0 { --leaf: url("assets/fx/leaf-0.png"); }
+html[data-theme="nature"] #theme-fx .ts-pt.l1 { --leaf: url("assets/fx/leaf-1.png"); }
+html[data-theme="nature"] #theme-fx .ts-pt.l2 { --leaf: url("assets/fx/leaf-2.png"); }
+html[data-theme="nature"] #theme-fx .ts-pt.l3 { --leaf: url("assets/fx/leaf-3.png"); }
+html[data-theme="nature"] #theme-fx .ts-pt { filter: drop-shadow(2px 4px 2px rgba(0,0,0,.28)); }
+html[data-theme="dear"] #theme-fx .ts-band { background: url("assets/fx/dear-cloud.png") var(--wx) 0 / 180px 46px repeat-x; filter: none; }
+html[data-theme="dear"] #theme-fx .ts-pt { background-image: url("assets/fx/star.png"); filter: drop-shadow(0 2px 2px rgba(38,48,92,.25)); }
+html[data-theme="dear"] #theme-fx .ts-pt.hr { background-image: url("assets/fx/heart.png"); filter: drop-shadow(0 2px 2px rgba(38,48,92,.25)); }
+/* 테마 이름: 아이폰 4 시절 유리 광택 알약 */
+html:is([data-theme="dear"], [data-theme="coast"], [data-theme="nature"]) #theme-fx .ts-name {
+  background: linear-gradient(rgba(255,255,255,.6), rgba(255,255,255,.16) 50%, rgba(255,255,255,0) 51%, rgba(255,255,255,.12)), var(--pill);
+  border: 1px solid rgba(0,0,0,.45); color: #fff; text-shadow: 0 -1px 0 rgba(0,0,0,.45);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(0,0,0,.15), 0 3px 8px rgba(0,0,0,.35);
+  font: 700 14px/1 "Helvetica Neue", "Orbit", sans-serif; letter-spacing: .02em; padding: 7px 18px; }
+html[data-theme="dear"] #theme-fx .ts-name { --pill: linear-gradient(#F29BB8, #D9668C); }
+html[data-theme="coast"] #theme-fx .ts-name { --pill: linear-gradient(#4E9AD8, #1F5E9A); }
+html[data-theme="nature"] #theme-fx .ts-name { --pill: linear-gradient(#6FB255, #2F6B3A); }
+/* 매트릭스: 모니터 유리 반사와 가장자리 어둠 */
+html[data-theme="matrix"] #theme-fx .ts-scan::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(125deg, rgba(255,255,255,.10), rgba(255,255,255,0) 35%), radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55)); }
+
+/* ---------- 테마 전환 3차: 모든 테마를 그라데이션으로 서서히 ----------
+ * 새 화면 마스크 = 위쪽 꽉 찬 부분(--p) + 그 아래 길게 옅어지는 그라데이션(--ts-eh). 경계 모양 대신 부드럽게 번지며 물든다. */
+@keyframes tsFade { from { --p: -45vh; } to { --p: 100vh; } }
+@keyframes tsFadeLong { from { --p: -60vh; } to { --p: 100vh; } }
+@keyframes tsSurgeSoft {
+  0% { --p: -45vh; animation-timing-function: cubic-bezier(.3,.6,.4,1); }
+  30% { --p: 22vh; animation-timing-function: ease-in-out; }
+  40% { --p: 15vh; animation-timing-function: cubic-bezier(.3,.6,.4,1); }
+  64% { --p: 58vh; animation-timing-function: ease-in-out; }
+  73% { --p: 51vh; animation-timing-function: cubic-bezier(.3,.6,.4,1); }
+  100% { --p: 100vh; }
+}
+html.theme-sweeping:is([data-theme="dear"], [data-theme="coast"], [data-theme="nature"], [data-theme="win"], [data-theme="mac"]) {
+  --ts-edge: linear-gradient(#000, transparent); --ts-ew: 100%; --ts-eh: 45vh;
+}
+html.theme-sweeping[data-theme="dear"] { --ts-anim: tsFade 2300ms cubic-bezier(.35,.05,.3,1) both, tsDrift 2300ms linear both; --ts-fx: 2900ms; }
+html.theme-sweeping[data-theme="coast"] { --ts-anim: tsSurgeSoft 2900ms linear both, tsDrift 2900ms linear both; --ts-fx: 3400ms; }
+html.theme-sweeping[data-theme="nature"] { --ts-anim: tsFade 2700ms cubic-bezier(.4,.05,.3,1) both, tsSway 2700ms ease-in-out both; --ts-fx: 3300ms; }
+html.theme-sweeping[data-theme="win"] { --ts-anim: tsFade 2000ms steps(20, end) both; --ts-fx: 2200ms; }
+html.theme-sweeping[data-theme="mac"] { --ts-anim: tsFade 2000ms steps(32, end) both; --ts-fx: 2200ms; }
+/* 띠는 그라데이션이 다 물든 자리(--p)를 따라가며 은은하게 */
+html.theme-sweeping:is([data-theme="dear"], [data-theme="coast"], [data-theme="nature"]) #theme-fx .ts-band { opacity: .85; }
+
+/* 매트릭스: 디지털 레인이 내리는 사이로 초록빛 그라데이션이 아주 천천히 번진다 */
+html.theme-sweeping[data-theme="matrix"] { --ts-anim: tsFadeLong 3600ms cubic-bezier(.45,.05,.35,1) both; --ts-edge: linear-gradient(#000, rgba(0,0,0,.55) 40%, transparent); --ts-ew: 100%; --ts-eh: 60vh; --ts-fx: 4300ms; }
+html[data-theme="matrix"] #theme-fx .ts-band { height: 60vh; background: linear-gradient(rgba(0,255,65,.16), rgba(0,255,65,.05) 50%, rgba(0,255,65,0)); filter: none; }
+html[data-theme="matrix"] #theme-fx .ts-name { transform: translate(-50%, calc(var(--p) - 30px)); }
+
+/* ---------- 테마 전환 4차: 그라데이션 모양을 테마마다 (assets/fx/grad-*.png 알파 마스크) ---------- */
+html.theme-sweeping[data-theme="coast"] { --ts-edge: url("assets/fx/grad-coast.png"); --ts-ew: 480px; --ts-eh: 45vh; }   /* 물결 모양 + 잔물결 결 */
+html.theme-sweeping[data-theme="nature"] { --ts-edge: url("assets/fx/grad-nature.png"); --ts-ew: 512px; --ts-eh: 45vh; } /* 나뭇잎 그늘 얼룩 */
+html.theme-sweeping[data-theme="dear"] { --ts-edge: url("assets/fx/grad-dear.png"); --ts-ew: 360px; --ts-eh: 45vh; }     /* 솜사탕 구름이 녹아내리듯 */
+html.theme-sweeping[data-theme="win"] { --ts-edge: url("assets/fx/grad-win.png"); --ts-ew: 64px; --ts-eh: 320px; }       /* 16색 계단 + 체크 디더 */
+html.theme-sweeping[data-theme="mac"] { --ts-edge: url("assets/fx/grad-mac.png"); --ts-ew: 64px; --ts-eh: 320px; }       /* 1비트 바이어 디더 */
+/* 그라데이션 구간에 테마 빛깔을 살짝 입힌다 */
+#theme-fx .ts-wash { position: absolute; left: 0; right: 0; top: 0; height: 45vh; transform: translateY(var(--p)); animation: var(--ts-anim); }
+html[data-theme="dear"] #theme-fx .ts-wash { background: linear-gradient(rgba(246,211,220,.5), rgba(216,227,247,.25) 50%, rgba(216,227,247,0)); }
+html[data-theme="coast"] #theme-fx .ts-wash { background: linear-gradient(rgba(205,239,230,.45), rgba(143,179,214,.2) 50%, rgba(143,179,214,0)); }
+html[data-theme="nature"] #theme-fx .ts-wash { background: linear-gradient(rgba(255,236,160,.35), rgba(150,205,100,.18) 50%, rgba(150,205,100,0)); mix-blend-mode: screen; }
+html[data-theme="win"] #theme-fx .ts-wash { height: 320px; background: repeating-linear-gradient(rgba(0,128,128,.22) 0 40px, rgba(0,128,128,.12) 40px 80px); -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
+
+/* 매트릭스: 그라데이션 없음. 레인 줄기가 지나간 칸만 새 화면 (마스크는 JS 가 만든 --ts-mx) */
+html.theme-sweeping[data-theme="matrix"]::view-transition-new(root) {
+  animation: tsHoldRoot 4000ms linear both;
+  -webkit-mask-image: var(--ts-mx); mask-image: var(--ts-mx);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-position: 0 0; mask-position: 0 0; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+@keyframes tsHoldRoot { from { opacity: 1; } to { opacity: 1; } }
+html.theme-sweeping[data-theme="matrix"] { --ts-fx: 4300ms; }
+html[data-theme="matrix"] #theme-fx .ts-band, html[data-theme="matrix"] #theme-fx .ts-name { display: none; }
+html[data-theme="matrix"] #theme-fx .ts-trail { position: absolute; top: 0; width: 14px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  font: 700 13px/15px 'JetBrains Mono', monospace; color: #2EFF6E; text-shadow: 0 0 6px #00FF41;
+  -webkit-mask-image: linear-gradient(transparent, #000 75%); mask-image: linear-gradient(transparent, #000 75%);
+  transform: translateY(-100%); animation: tsTrail var(--d) linear var(--dl) both; }
+html[data-theme="matrix"] #theme-fx .ts-trail b:last-child { color: #F0FFF4; text-shadow: 0 0 10px #D8FFE0, 0 0 4px #00FF41; }
+@keyframes tsTrail { from { transform: translateY(-100%); } to { transform: translateY(100vh); } }
+
+/* ---------- 테마 전환 5차: 위에서 내려오는 가로 선(띠·물결선·젖은 모래·빛 띠 윗변) 제거 ---------- */
+#theme-fx .ts-band, #theme-fx .ts-wave2, #theme-fx .ts-wet { display: none !important; }
+html #theme-fx .ts-wash { -webkit-mask-image: linear-gradient(transparent, #000 35%, transparent) !important; mask-image: linear-gradient(transparent, #000 35%, transparent) !important; }
+/* 테마 전환 중 테마 이름 알약은 보이지 않게 */
+#theme-fx .ts-name { display: none !important; }
+/* 디어 OS: 2px 점이 무작위로 채워지며(디더 디졸브) 위에서 아래로 바뀐다. 별은 없음 */
+html.theme-sweeping[data-theme="dear"] { --ts-edge: url("assets/fx/grad-dear-px.png"); --ts-ew: 128px; --ts-eh: 360px; --ts-anim: tsFade 2400ms cubic-bezier(.4,.05,.35,1) both; }
+
+/* 디어 OS 전환: 가운데부터 미세한 점으로 채워짐(마스크 --ts-dmask 는 JS 가 만든 SVG) + 여러 모양 픽셀이 가운데로 모여듦 */
+html.theme-sweeping[data-theme="dear"]::view-transition-new(root) {
+  animation: tsHoldRoot 2500ms linear both;
+  -webkit-mask-image: var(--ts-dmask); mask-image: var(--ts-dmask);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-position: 0 0; mask-position: 0 0; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+html.theme-sweeping[data-theme="dear"] { --ts-fx: 2700ms; }
+#theme-fx .ts-px { position: absolute; width: var(--sz); height: var(--sz); margin: calc(var(--sz) / -2) 0 0 calc(var(--sz) / -2); background: var(--c);
+  animation-name: tsGather; animation-timing-function: cubic-bezier(.2,.7,.3,1); animation-fill-mode: both; box-shadow: 0 0 3px rgba(255,255,255,.7); }
+#theme-fx .ts-px.ci { border-radius: 50%; }
+#theme-fx .ts-px.di { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: none; }
+#theme-fx .ts-px.tr { clip-path: polygon(50% 0, 100% 100%, 0 100%); box-shadow: none; }
+#theme-fx .ts-px.pl { clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); box-shadow: none; }
+#theme-fx .ts-px.rg { background: transparent; border: 2px solid var(--c); border-radius: 50%; box-sizing: border-box; box-shadow: none; }
+@keyframes tsGather {
+  0% { transform: translate(var(--sx), var(--sy)) rotate(var(--rot)) scale(1.4); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(0, 0) rotate(0) scale(.4); opacity: 0; }
+}
+
+/* 해안가 전환: 안개가 걷히듯 가운데부터 서서히 (마스크 --ts-cmask 는 JS 가 만든 SVG) + 안개 덩어리가 밀려나며 옅어짐 */
+html.theme-sweeping[data-theme="coast"]::view-transition-new(root) {
+  animation: tsHoldRoot 3200ms linear both;
+  -webkit-mask-image: var(--ts-cmask); mask-image: var(--ts-cmask);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-position: 0 0; mask-position: 0 0; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+html.theme-sweeping[data-theme="coast"] { --ts-fx: 3600ms; }
+#theme-fx .ts-veil { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(240,246,250,.15), rgba(236,242,248,.55)); animation: tsVeil 3200ms ease-out both; }
+@keyframes tsVeil { from { opacity: 1; } to { opacity: 0; } }
+#theme-fx .ts-fog { position: absolute; width: var(--fs); height: calc(var(--fs) * .6); margin: calc(var(--fs) * -.3) 0 0 calc(var(--fs) * -.5); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(245,249,252,.75), rgba(240,246,250,.4) 55%, rgba(240,246,250,0));
+  animation-name: tsFog; animation-timing-function: cubic-bezier(.3,.1,.3,1); animation-fill-mode: both; }
+@keyframes tsFog { from { transform: translate(0, 0) scale(.9); opacity: .95; } to { transform: translate(var(--fx), var(--fy)) scale(1.25); opacity: 0; } }
+
+/* 자연 전환: 나무 문 두 짝이 닫혀 화면을 가린 뒤, 가운데에서 바깥으로 열리며 자연 테마가 나타난다.
+ * 0~0.7초 문이 닫힘 → 0.95초까지 닫힌 채(이때 새 화면으로 바뀜) → 2.5초까지 활짝 열림 */
+html.theme-sweeping[data-theme="nature"]::view-transition-new(root) {
+  animation: tsDoorSwap 2700ms linear both; -webkit-mask-image: none; mask-image: none;
+}
+@keyframes tsDoorSwap { 0%, 29% { opacity: 0; } 30%, 100% { opacity: 1; } }
+html.theme-sweeping[data-theme="nature"] { --ts-fx: 2800ms; }
+#theme-fx .ts-doors { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 50% 50%; }
+#theme-fx .ts-door { position: absolute; top: 0; width: 50%; height: 100%; background: center / 100% 100% no-repeat; backface-visibility: hidden;
+  box-shadow: 0 0 40px rgba(0,0,0,.55); animation: 2700ms linear both; }
+#theme-fx .ts-door::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; animation: inherit; animation-name: tsDoorShade; }
+#theme-fx .ts-door.l { left: 0; background-image: url("assets/fx/door-l.webp"); transform-origin: 0 50%; animation-name: tsDoorL; }
+#theme-fx .ts-door.r { right: 0; background-image: url("assets/fx/door-r.webp"); transform-origin: 100% 50%; animation-name: tsDoorR; }
+@keyframes tsDoorL {
+  0% { transform: rotateY(-92deg); animation-timing-function: cubic-bezier(.5,0,.9,.6); }
+  24% { transform: rotateY(1.5deg); animation-timing-function: ease-out; }
+  28% { transform: rotateY(0); }
+  35% { transform: rotateY(0); animation-timing-function: cubic-bezier(.45,0,.25,1); }
+  92%, 100% { transform: rotateY(-108deg); }
+}
+@keyframes tsDoorR {
+  0% { transform: rotateY(92deg); animation-timing-function: cubic-bezier(.5,0,.9,.6); }
+  24% { transform: rotateY(-1.5deg); animation-timing-function: ease-out; }
+  28% { transform: rotateY(0); }
+  35% { transform: rotateY(0); animation-timing-function: cubic-bezier(.45,0,.25,1); }
+  92%, 100% { transform: rotateY(108deg); }
+}
+/* 문이 돌아갈수록 어두워짐(빛을 덜 받음) */
+@keyframes tsDoorShade { 0% { opacity: .55; } 24%, 35% { opacity: 0; } 70% { opacity: .35; } 100% { opacity: .6; } }
+/* 문틈으로 새어 나오는 햇빛 */
+#theme-fx .ts-gap { position: absolute; top: 0; bottom: 0; left: 50%; width: 46vw; margin-left: -23vw;
+  background: radial-gradient(ellipse 50% 60% at 50% 50%, rgba(255,246,200,.85), rgba(255,236,160,.35) 40%, rgba(255,236,160,0) 70%);
+  opacity: 0; animation: tsGap 2700ms ease-out both; }
+@keyframes tsGap { 0%, 33% { opacity: 0; transform: scaleX(.05); } 45% { opacity: 1; transform: scaleX(.6); } 75% { opacity: .5; transform: scaleX(1.6); } 100% { opacity: 0; transform: scaleX(2); } }
+
+/* ---------- 자연 문 2차: 보는 사람 쪽(바깥)으로 열림 + 두께 있는 입체 문 ---------- */
+#theme-fx .ts-doors { perspective: 1100px; }
+#theme-fx .ts-door { background: none; box-shadow: none; transform-style: preserve-3d; backface-visibility: visible; }
+#theme-fx .ts-door::after { content: none; }
+#theme-fx .ts-door > i { position: absolute; top: 0; height: 100%; }
+/* 앞면(보는 쪽, 두께 절반만큼 앞으로) */
+#theme-fx .ts-door > .fr { left: 0; width: 100%; background: center / 100% 100% no-repeat; transform: translateZ(14px); box-shadow: inset 0 0 30px rgba(0,0,0,.35); }
+#theme-fx .ts-door.l > .fr { background-image: url("assets/fx/door-l.webp"); }
+#theme-fx .ts-door.r > .fr { background-image: url("assets/fx/door-r.webp"); }
+/* 뒷면(어두운 안쪽 판자) */
+#theme-fx .ts-door > .dk { left: 0; width: 100%; transform: translateZ(-14px) rotateY(180deg);
+  background: repeating-linear-gradient(90deg, #4A2C16 0 2px, #6B4224 2px 22%, #5A361C 22% 22.4%), #5A361C; }
+/* 옆면(문 두께 28px): 열린 쪽 끝 */
+#theme-fx .ts-door > .ed { width: 28px; background: linear-gradient(90deg, #3E2412, #7A4C28 30%, #8E5A30 60%, #4A2C16); }
+#theme-fx .ts-door.l > .ed { left: calc(100% - 14px); transform: rotateY(90deg); }
+#theme-fx .ts-door.r > .ed { left: -14px; transform: rotateY(-90deg); }
+/* 열릴수록 앞면에 그늘 */
+#theme-fx .ts-door > .sh { left: 0; width: 100%; transform: translateZ(14.5px); background: linear-gradient(90deg, rgba(0,0,0,.0), rgba(0,0,0,.5)); opacity: 0; animation: tsDoorShade2 2700ms linear both; pointer-events: none; }
+#theme-fx .ts-door.r > .sh { background: linear-gradient(270deg, rgba(0,0,0,.0), rgba(0,0,0,.5)); }
+@keyframes tsDoorShade2 { 0% { opacity: .7; } 24%, 35% { opacity: 0; } 75% { opacity: .55; } 100% { opacity: .75; } }
+/* 바깥(보는 사람 쪽)으로: CSS rotateY 는 음수일 때 오른쪽 끝이 앞으로 나온다 → 왼쪽 문 -각도, 오른쪽 문 +각도. 90도 전에서 멈춰 앞면이 계속 보이게 */
+@keyframes tsDoorL {
+  0% { transform: rotateY(-78deg); animation-timing-function: cubic-bezier(.5,0,.9,.6); }
+  24% { transform: rotateY(1.5deg); animation-timing-function: ease-out; }
+  28%, 35% { transform: rotateY(0); animation-timing-function: cubic-bezier(.45,0,.25,1); }
+  92%, 100% { transform: rotateY(-82deg); }
+}
+@keyframes tsDoorR {
+  0% { transform: rotateY(78deg); animation-timing-function: cubic-bezier(.5,0,.9,.6); }
+  24% { transform: rotateY(-1.5deg); animation-timing-function: ease-out; }
+  28%, 35% { transform: rotateY(0); animation-timing-function: cubic-bezier(.45,0,.25,1); }
+  92%, 100% { transform: rotateY(82deg); }
+}
+
+/* ---------- 윈도 95: 8px 픽셀이 무작위로 서서히 바뀜 (마스크 --ts-wmask) ---------- */
+html.theme-sweeping[data-theme="win"]::view-transition-new(root) {
+  animation: tsHoldRoot 2600ms linear both;
+  -webkit-mask-image: var(--ts-wmask); mask-image: var(--ts-wmask);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-position: 0 0; mask-position: 0 0; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+html.theme-sweeping[data-theme="win"] { --ts-fx: 2700ms; }

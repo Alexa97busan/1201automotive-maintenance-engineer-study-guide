@@ -39,7 +39,7 @@
   const clockEl = document.getElementById('dmClock');
 
   /* 픽셀 아이콘 번호 (노트 사이트의 1비트 아이콘 세트). 새로 세트는 올드맥, 매트릭스 세트는 매트릭스 테마에서 보인다. */
-  const PX = { exam: '01', practice: '07', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', settings: '09' };
+  const PX = { exam: '01', practice: '07', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', settings: '09', themenext: '13' };
   // 폴더 아이콘: 1비트 선 그림. 색은 테마 글자색을 따른다.
   const FOLDER_SVG = '<svg class="dm-folder-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">'
     + '<path d="M1 3h5l1 1h8v9H1z" fill="none" stroke="currentColor"/><path d="M1 6h14" stroke="currentColor"/></svg>';
@@ -51,6 +51,7 @@
       ? { kind: 'ext', key: a.href, label: a.label, sub: a.sub, href: a.href }
       : { kind: 'app', key: a.href.replace(/^#\/?/, ''), label: a.label, sub: a.sub, href: a.href }));
     list.push({ kind: 'settings', key: 'settings', label: '화면 설정', sub: '모드, 테마, 색' });
+    list.push({ kind: 'themenext', key: 'themenext', label: '테마 바꾸기', sub: '누를 때마다 다음 테마' });
     return list;
   }
   const ITEMS = items();
@@ -576,10 +577,243 @@
 
   function open(it) {
     if (it.kind === 'ext') { window.open(it.href, '_blank', 'noopener,noreferrer'); return; }
+    if (it.kind === 'themenext') { nextTheme(); return; }
     if (wins.has(it.key)) { focus(it.key); return; }
     if (it.kind === 'settings') { createWin(it.key, it.label, { node: settingsPanel() }); if (window.THEME) syncPanels(window.THEME.get()); return; }
     if (it.kind === 'folder') { createWin(it.key, it.label, { node: folderPanel() }); return; }
     createWin(it.key, it.label, { src: new URL(EMBED_Q + it.href, location.href).href });
+  }
+
+  /* 테마 바로 바꾸기: 화면 설정의 테마 카드 순서대로 다음 테마로 넘긴다.
+   * 새 테마 화면이 위에서 아래로 스르륵 내려오며 덮인다(View Transitions, clip-path).
+   * 내려오는 경계에는 그 테마다운 띠(#theme-sweep)가 함께 내려온다. 모양·속도는 styles-desktop.css 에서 테마별로 정한다. */
+  let sweeping = false;
+  // 테마마다 떨어지는 입자: [개수, 크기 최소·최대(px), 퍼짐(px), 길이(ms) 최소·최대, 지연 최대(ms), 색]
+  const FX = {
+  };
+  const GLY = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄ0123456789';
+  // 전환 효과 실사풍 이미지는 미리 받아 둔다 (첫 전환에서 빈 띠가 보이지 않게)
+  setTimeout(() => {
+    ['coast-foam', 'coast-wave2', 'drop', 'gull', 'glint', 'nature-fringe', 'leaf-0', 'leaf-1', 'leaf-2', 'leaf-3', 'dear-cloud', 'star', 'heart', 'door-l', 'door-r', 'grad-coast', 'grad-nature', 'grad-dear-px', 'grad-win', 'grad-mac']
+      .forEach((n) => { const im = new Image(); im.src = 'assets/fx/' + n + (n.startsWith('door') ? '.webp' : '.png'); });
+  }, 1500);
+  function buildFx(theme, name, cols) {
+    const fx = document.createElement('div');
+    fx.id = 'theme-fx';
+    fx.setAttribute('aria-hidden', 'true');
+    const r = (a, b) => a + Math.random() * (b - a);
+    const esc = (t) => String(t).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
+    let html = '';
+    if (theme === 'coast') html += '<div class="ts-veil"></div>';
+    if (theme === 'nature') html += '<div class="ts-doors"><div class="ts-gap"></div>'
+      + '<div class="ts-door l"><i class="dk"></i><i class="ed"></i><i class="fr"></i><i class="sh"></i></div>'
+      + '<div class="ts-door r"><i class="dk"></i><i class="ed"></i><i class="fr"></i><i class="sh"></i></div></div>';
+    if (theme === 'matrix') html += '<div class="ts-scan"></div>';
+    html += '<div class="ts-band"></div><div class="ts-name"></div>';
+    if (theme === 'win' || theme === 'mac') {
+      html += '<div class="ts-dlg"><div class="ts-dlg-bar"><span>' + (theme === 'win' ? '테마 적용' : '제어판') + '</span><u>×</u></div>'
+        + '<div class="ts-dlg-body">' + (theme === 'win' ? '⌛ ' : '⌚ ') + '테마 바꾸는 중...<div class="ts-prog"><i></i></div></div></div>';
+    }
+    fx.innerHTML = html;
+    fx.querySelector('.ts-name').textContent = name;
+    const add = (cls, props) => {
+      const e = document.createElement('i');
+      e.className = cls;
+      Object.keys(props).forEach((k) => (k.startsWith('--') ? e.style.setProperty(k, props[k]) : (e.style[k] = props[k])));
+      fx.appendChild(e);
+      return e;
+    };
+    if (theme === 'coast') {
+      for (let i = 0; i < 4; i++) {
+        add('ts-gull', { '--gy': r(6, 30).toFixed(0) + 'vh', '--gd': r(2200, 3000).toFixed(0) + 'ms', '--gdl': r(-900, 200).toFixed(0) + 'ms', '--gs': r(0.6, 1.3).toFixed(2), top: '0' });
+      }
+      // 안개 덩어리: 화면을 덮고 있다가 가운데부터 바깥으로 밀려나며 옅어진다
+      const W = window.innerWidth, H = window.innerHeight;
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2 + r(-0.2, 0.2);
+        const rad = r(0, 0.35) * Math.max(W, H);
+        add('ts-fog', {
+          left: (W / 2 + Math.cos(ang) * rad).toFixed(0) + 'px', top: (H / 2 + Math.sin(ang) * rad * 0.7).toFixed(0) + 'px',
+          '--fs': r(55, 90).toFixed(0) + 'vmax', '--fx': (Math.cos(ang) * r(25, 45)).toFixed(1) + 'vw', '--fy': (Math.sin(ang) * r(18, 35)).toFixed(1) + 'vh',
+          animationDuration: r(2600, 3400).toFixed(0) + 'ms', animationDelay: (rad / Math.max(W, H) * 900).toFixed(0) + 'ms'
+        });
+      }
+    }
+    if (theme === 'dear') {
+      // 여러 모양의 작은 픽셀이 화면 가장자리에서 가운데로 모여든다
+      const SH = ['sq', 'ci', 'di', 'tr', 'pl', 'rg'];
+      const COL = ['#F2BFCE', '#E58FA9', '#A9C4EE', '#6F94D6', '#F4D675', '#B3D9CC', '#FFF6E8', '#26305C'];
+      const W = window.innerWidth, H = window.innerHeight;
+      for (let i = 0; i < 110; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.pow(Math.random(), 0.7) * Math.min(W, H) * 0.42;
+        const tx = W / 2 + Math.cos(ang) * rad * (W / H > 1 ? 1.4 : 1), ty = H / 2 + Math.sin(ang) * rad;
+        const far = Math.max(W, H) * r(0.55, 0.85);
+        add('ts-px ' + SH[i % SH.length], {
+          left: tx.toFixed(0) + 'px', top: ty.toFixed(0) + 'px',
+          '--sx': (Math.cos(ang) * far).toFixed(0) + 'px', '--sy': (Math.sin(ang) * far).toFixed(0) + 'px',
+          '--sz': r(3, 9).toFixed(1) + 'px', '--c': COL[(Math.random() * COL.length) | 0], '--rot': r(-360, 360).toFixed(0) + 'deg',
+          animationDuration: r(900, 1700).toFixed(0) + 'ms', animationDelay: r(0, 800).toFixed(0) + 'ms'
+        });
+      }
+    }
+    const c = FX[theme];
+    if (c) {
+      const [n, s0, s1, spread, d0, d1, delay, colors] = c;
+      for (let i = 0; i < n; i++) {
+        const p = document.createElement('i');
+        p.className = 'ts-pt';
+        const st = p.style;
+        st.left = theme === 'matrix' ? (((Math.random() * window.innerWidth / 14) | 0) * 14) + 'px' : r(0, 100) + '%';  // 매트릭스는 레인 칸에 맞춤
+        st.setProperty('--s', r(s0, s1).toFixed(1) + 'px');
+        st.setProperty('--dx', r(-spread, spread).toFixed(0) + 'px');
+        st.setProperty('--r', r(-540, 540).toFixed(0) + 'deg');
+        if (colors.length) st.setProperty('--c', colors[i % colors.length]);
+        st.animationDuration = r(d0, d1).toFixed(0) + 'ms';
+        st.animationDelay = r(0, delay).toFixed(0) + 'ms';
+        if (theme === 'nature') p.classList.add('l' + (i % 4));
+        if (theme === 'matrix') {
+          const len = 5 + ((Math.random() * 8) | 0);
+          for (let k = 0; k < len; k++) { const b = document.createElement('b'); b.textContent = GLY[(Math.random() * GLY.length) | 0]; p.appendChild(b); }
+        }
+        if (theme === 'coast') {
+          const t = r(0.05, 0.95);
+          st.setProperty('--y0', (t * 100).toFixed(1) + 'vh');
+          st.animationDelay = (t * 2400).toFixed(0) + 'ms';
+        }
+        fx.appendChild(p);
+      }
+    }
+    if (theme === 'matrix' && cols) {
+      // 칸마다 코드 줄기 하나: 새 화면 마스크(같은 칸·같은 시간)가 줄기 머리를 따라 드러난다
+      cols.forEach((col) => {
+        const t = document.createElement('i');
+        t.className = 'ts-trail';
+        t.style.left = col.x + 'px';
+        t.style.height = col.h + 'px';
+        t.style.setProperty('--d', col.d + 'ms');
+        t.style.setProperty('--dl', col.dl + 'ms');
+        for (let k = 0; k < col.len; k++) { const b = document.createElement('b'); b.textContent = GLY[(Math.random() * GLY.length) | 0]; t.appendChild(b); }
+        fx.appendChild(t);
+      });
+    }
+    if (theme === 'matrix') {
+      // 떨어지는 동안 글자가 계속 바뀐다
+      const bs = fx.querySelectorAll('.ts-trail b');
+      fx._timer = setInterval(() => {
+        for (let k = 0; k < 24; k++) { const b = bs[(Math.random() * bs.length) | 0]; if (b) b.textContent = GLY[(Math.random() * GLY.length) | 0]; }
+      }, 80);
+    }
+    return fx;
+  }
+  function nextTheme() {
+    if (!window.THEME || sweeping) return;
+    const order = THEMES.map((t) => t[0]);
+    const cur = window.THEME.get().theme;
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    const name = (THEMES.find((t) => t[0] === next) || [])[1] || next;
+    const root = document.documentElement;
+    const apply = () => {
+      window.THEME.set({ theme: next });
+      syncPanels(window.THEME.get());
+    };
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !document.startViewTransition) { apply(); return; }
+    sweeping = true;
+    let cols = null;
+    if (next === 'matrix') {
+      // 매트릭스: 그라데이션 없이 레인 줄기가 지나간 칸만 새 화면으로 바뀐다 (SVG 마스크의 칸별 SMIL 애니메이션)
+      const W = window.innerWidth, H = window.innerHeight, CW = 14, LH = 15;
+      cols = [];
+      for (let x = 0; x < W; x += CW) {
+        const len = 6 + ((Math.random() * 9) | 0);
+        cols.push({ x, len, h: len * LH, d: Math.round(1300 + Math.random() * 900), dl: Math.round(Math.random() * 1600) });
+      }
+      let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';
+      cols.forEach((c) => {
+        svg += '<rect x="' + c.x + '" y="0" width="' + CW + '" height="0"><animate attributeName="height" from="0" to="' + (H + c.h)
+          + '" begin="' + c.dl + 'ms" dur="' + c.d + 'ms" fill="freeze"/></rect>';
+      });
+      root.style.setProperty('--ts-mx', 'url("data:image/svg+xml,' + encodeURIComponent(svg + '</svg>') + '")');
+    }
+    if (next === 'dear') {
+      // 디어 OS: 가운데부터 미세한 점 단위로 화면이 채워진다.
+      // 칸마다 '도착 시각'(가운데일수록 빠름 + 무작위)을 밝기로 그린 지도를 SVG 필터로 문턱 처리하고, 그 문턱을 SMIL 로 움직인다.
+      const MW = 480, MH = Math.max(120, Math.round(MW * window.innerHeight / window.innerWidth));
+      const cv = document.createElement('canvas');
+      cv.width = MW; cv.height = MH;
+      const g = cv.getContext('2d');
+      const img = g.createImageData(MW, MH);
+      for (let y = 0; y < MH; y++) {
+        for (let x = 0; x < MW; x++) {
+          const rr = Math.hypot((x - MW / 2) / (MW / 2), (y - MH / 2) / (MH / 2)) / Math.SQRT2;
+          const arrive = 0.68 * rr + 0.32 * Math.random();
+          const i = (y * MW + x) * 4;
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+          img.data[i + 3] = Math.round(255 * (1 - arrive * 0.97));
+        }
+      }
+      g.putImageData(img, 0, 0);
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + MW + '" height="' + MH + '" viewBox="0 0 ' + MW + ' ' + MH + '" preserveAspectRatio="none">'
+        + '<filter id="f" x="0" y="0" width="100%" height="100%"><feComponentTransfer><feFuncA type="linear" slope="40" intercept="-40">'
+        + '<animate attributeName="intercept" from="-40" to="1" dur="2300ms" calcMode="spline" keyTimes="0;1" keySplines=".35 .1 .3 1" fill="freeze"/></feFuncA></feComponentTransfer></filter>'
+        + '<image href="' + cv.toDataURL('image/png') + '" width="' + MW + '" height="' + MH + '" preserveAspectRatio="none" style="image-rendering:pixelated" filter="url(#f)"/></svg>';
+      root.style.setProperty('--ts-dmask', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+    }
+    if (next === 'win') {
+      // 윈도 95: 8px 픽셀이 화면 전체에서 무작위 순서로 하나씩 바뀐다 (문턱을 SMIL 로 옮기는 SVG 마스크)
+      const CELL = 8, MW = Math.ceil(window.innerWidth / CELL), MH = Math.ceil(window.innerHeight / CELL);
+      const cv = document.createElement('canvas'); cv.width = MW; cv.height = MH;
+      const g = cv.getContext('2d'); const img = g.createImageData(MW, MH);
+      for (let k = 0; k < MW * MH; k++) {
+        img.data[k * 4] = img.data[k * 4 + 1] = img.data[k * 4 + 2] = 255;
+        img.data[k * 4 + 3] = 3 + Math.round(Math.random() * 250);
+      }
+      g.putImageData(img, 0, 0);
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + MW * CELL + '" height="' + MH * CELL + '" viewBox="0 0 ' + MW + ' ' + MH + '" preserveAspectRatio="none">'
+        + '<filter id="f" x="0" y="0" width="100%" height="100%"><feComponentTransfer><feFuncA type="linear" slope="60" intercept="-60">'
+        + '<animate attributeName="intercept" from="-60" to="1" dur="2400ms" fill="freeze"/></feFuncA></feComponentTransfer></filter>'
+        + '<image href="' + cv.toDataURL('image/png') + '" width="' + MW + '" height="' + MH + '" preserveAspectRatio="none" style="image-rendering:pixelated" filter="url(#f)"/></svg>';
+      root.style.setProperty('--ts-wmask', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+    }
+    if (next === 'coast') {
+      // 해안가: 안개가 걷히듯 가운데부터 서서히. 가운데까지 거리 + 부드러운 안개 무늬로 '드러나는 시각' 지도를 만들고,
+      // 완만한 문턱(기울기 3)을 SMIL 로 옮겨 가장자리가 뿌옇게 번지며 넓어지게 한다.
+      const MW = 240, MH = Math.max(80, Math.round(MW * window.innerHeight / window.innerWidth));
+      const noise = (gw, gh) => {
+        const a = document.createElement('canvas'); a.width = gw; a.height = gh;
+        const ag = a.getContext('2d'); const d = ag.createImageData(gw, gh);
+        for (let k = 0; k < gw * gh; k++) { const v = Math.random() * 255; d.data[k * 4] = d.data[k * 4 + 1] = d.data[k * 4 + 2] = v; d.data[k * 4 + 3] = 255; }
+        ag.putImageData(d, 0, 0);
+        const b = document.createElement('canvas'); b.width = MW; b.height = MH;
+        const bg = b.getContext('2d'); bg.imageSmoothingEnabled = true; bg.imageSmoothingQuality = 'high'; bg.drawImage(a, 0, 0, MW, MH);
+        return bg.getImageData(0, 0, MW, MH).data;
+      };
+      const n1 = noise(9, 6), n2 = noise(24, 15);
+      const cv = document.createElement('canvas'); cv.width = MW; cv.height = MH;
+      const g = cv.getContext('2d'); const img = g.createImageData(MW, MH);
+      for (let y = 0; y < MH; y++) {
+        for (let x = 0; x < MW; x++) {
+          const i = (y * MW + x) * 4;
+          const rr = Math.hypot((x - MW / 2) / (MW / 2), (y - MH / 2) / (MH / 2)) / Math.SQRT2;
+          const fog = (n1[i] / 255) * 0.65 + (n2[i] / 255) * 0.35;
+          const arrive = 0.72 * rr + 0.28 * fog;
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+          img.data[i + 3] = Math.round(255 * (1 - arrive * 0.95));
+        }
+      }
+      g.putImageData(img, 0, 0);
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + MW + '" height="' + MH + '" viewBox="0 0 ' + MW + ' ' + MH + '" preserveAspectRatio="none">'
+        + '<filter id="f" x="0" y="0" width="100%" height="100%"><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-3">'
+        + '<animate attributeName="intercept" from="-3" to="1" dur="3000ms" calcMode="spline" keyTimes="0;1" keySplines=".4 .05 .35 1" fill="freeze"/></feFuncA></feComponentTransfer></filter>'
+        + '<image href="' + cv.toDataURL('image/png') + '" width="' + MW + '" height="' + MH + '" preserveAspectRatio="none" filter="url(#f)"/></svg>';
+      root.style.setProperty('--ts-cmask', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+    }
+    const fx = buildFx(next, name, cols);
+    root.classList.add('theme-sweeping');
+    const vt = document.startViewTransition(() => { apply(); document.body.appendChild(fx); });
+    const done = () => { clearInterval(fx._timer); fx.remove(); root.classList.remove('theme-sweeping'); root.style.removeProperty('--ts-mx'); root.style.removeProperty('--ts-dmask'); root.style.removeProperty('--ts-cmask'); root.style.removeProperty('--ts-wmask'); sweeping = false; };
+    vt.finished.then(done, done);
   }
 
   // 안쪽 앱(iframe)이 바탕화면에 새 창을 열 때 쓴다. 같은 경로의 창이 있으면 그 창을 앞으로 가져온다.
