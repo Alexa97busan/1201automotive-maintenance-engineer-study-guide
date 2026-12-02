@@ -83,8 +83,18 @@
   function aiBtn(q) {
     const text = AI_PROMPT + '\n' + q.question + '\n' + q.choices.map((c, i) => (i + 1) + '. ' + c).join('\n');
     const url = 'https://www.google.com/search?udm=50&q=' + encodeURIComponent(text);
-    return `<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer">구글 AI 검색</a>`;
+    return `<a class="btn sm" data-ai-win href="${esc(url)}" target="_blank" rel="noopener noreferrer">구글 AI 검색</a>`;
   }
+
+  // 구글 AI 검색은 크롬의 완전히 새로운 창(팝업 창)으로 연다. 브라우저가 팝업을 막으면 일반 링크(새 탭)로 대신 열린다.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-ai-win]');
+    if (!a) return;
+    const w = Math.min(640, screen.availWidth - 40);
+    const h = Math.min(860, screen.availHeight - 40);
+    const win = window.open(a.href, 'googleAI', `popup=yes,width=${w},height=${h},left=${Math.max(0, screen.availWidth - w - 20)},top=20`);
+    if (win) { e.preventDefault(); win.focus(); }
+  });
 
   function pdfLink(q) {
     return q.pdf_qpage ? `#/pdf/${q.pdf_qpage}` : '#/pdf';
