@@ -38,7 +38,7 @@
               ${c.section_ids.map((sid) => {
                 const sec = theory.sections[sid];
                 const pdfHref = sec ? `#/pdf/${sec.start_page}` : `#/theory/${esc(sid)}`;
-                return `<li><a href="${pdfHref}">${esc(sid)} ${esc(sec ? sec.title : '')}</a> <a class="stat-sub" href="#/theory/${esc(sid)}">요약</a></li>`;
+                return `<li><a href="${pdfHref}">${esc(sid)} ${esc(sec ? sec.title : '')}</a></li>`;
               }).join('')}
             </ul>
           </div>`).join('')}
