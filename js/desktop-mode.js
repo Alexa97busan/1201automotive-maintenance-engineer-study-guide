@@ -725,7 +725,6 @@
     const btn = e.target.closest('button');
     if (!btn) return;
     closeMenu();
-    if (btn.dataset.site) { if (window.THEME) window.THEME.set({ mode: 'site' }); return; }
     open(ITEMS[Number(btn.dataset.i)]);
   });
 
@@ -754,8 +753,7 @@
   window.addEventListener('resize', () => { hideCtx(); arrangeIcons(); });
 
   menu.innerHTML = ITEMS.map((it, i) =>
-    `<button type="button" class="dm-menu-item" data-i="${i}">${it.label}${it.kind === 'ext' ? ' ↗' : ''}</button>`).join('')
-    + '<button type="button" class="dm-menu-item dm-menu-site" data-site="1">일반 사이트로 보기</button>';
+    `<button type="button" class="dm-menu-item" data-i="${i}">${it.label}${it.kind === 'ext' ? ' ↗' : ''}</button>`).join('');
   renderRunning();
   tick();
   setInterval(tick, 15000);
