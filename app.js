@@ -264,41 +264,59 @@
     }
   }
 
+  function imageFigure(img) {
+    const cap = img.caption ? esc(img.caption) : '';
+    return `
+      <figure class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <button type="button" data-zoom-src="${esc(img.path)}" class="group block w-full">
+          <img src="${esc(img.path)}" loading="lazy" alt="p.${esc(String(img.page))} 도해"
+               class="w-full max-h-[420px] object-contain bg-white p-2 group-hover:scale-[1.01] transition" />
+        </button>
+        <figcaption class="px-3 py-2 border-t border-slate-100 bg-slate-50">
+          ${cap ? `<span class="block text-xs text-slate-700 leading-snug">${cap}</span>` : ''}
+          <span class="block text-[11px] text-slate-400 mt-0.5">p.${esc(String(img.page))}${cap ? '' : ' 도해'} · 클릭하여 확대</span>
+        </figcaption>
+      </figure>
+    `;
+  }
+
+  function blockCard(b) {
+    const cls = blockStyle(b.type);
+    const linesHtml = b.lines.map((ln) => `<p class="mb-1.5 last:mb-0">${esc(ln)}</p>`).join('');
+    return `
+      <div class="rounded-xl border p-4 ${cls}">
+        <div class="text-xs font-bold uppercase tracking-wider mb-2 opacity-80">${esc(b.type)}</div>
+        <div class="text-sm leading-relaxed">${linesHtml}</div>
+      </div>
+    `;
+  }
+
   function renderSectionContent(sec) {
-    const blocksHtml = (sec.blocks || [])
-      .map((b) => {
-        const cls = blockStyle(b.type);
-        const linesHtml = b.lines.map((ln) => `<p class="mb-1.5 last:mb-0">${esc(ln)}</p>`).join('');
-        return `
-          <div class="rounded-xl border p-4 ${cls}">
-            <div class="text-xs font-bold uppercase tracking-wider mb-2 opacity-80">${esc(b.type)}</div>
-            <div class="text-sm leading-relaxed">${linesHtml}</div>
-          </div>
-        `;
+    const blocks = sec.blocks || [];
+    const images = sec.images || [];
+    const byPath = new Map(images.map((im) => [im.path, im]));
+
+    // flow: 원서 읽기 순서(텍스트 ↔ 그림). 없으면 블록 → 이미지 순서로 대체
+    const flow = sec.flow && sec.flow.length
+      ? sec.flow
+      : [
+          ...blocks.map((_, i) => ({ type: 'block', block: i })),
+          ...images.map((im) => ({ type: 'image', path: im.path })),
+        ];
+
+    const seenImg = new Set();
+    return flow
+      .map((f) => {
+        if (f.type === 'image') {
+          if (seenImg.has(f.path)) return '';
+          seenImg.add(f.path);
+          const im = byPath.get(f.path) || { path: f.path, caption: f.caption || '', page: '' };
+          return imageFigure(im);
+        }
+        const b = blocks[f.block];
+        return b ? blockCard(b) : '';
       })
       .join('');
-
-    const imgsHtml =
-      sec.images && sec.images.length
-        ? `
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <div class="text-xs font-bold text-slate-600 mb-3">도해 및 부품 사진 (${sec.images.length}장 · 클릭하여 확대)</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            ${sec.images
-              .map(
-                (img) => `
-              <button type="button" data-zoom-src="${esc(img.path)}" class="group block rounded-lg overflow-hidden border border-slate-200 bg-white hover:border-blue-400 transition text-left">
-                <img src="${esc(img.path)}" loading="lazy" alt="p.${img.page} 도해" class="w-full h-40 object-contain bg-white p-1 group-hover:scale-[1.02] transition" />
-                <div class="px-2.5 py-1 text-[11px] text-slate-500 border-t border-slate-100">p.${img.page}</div>
-              </button>
-            `
-              )
-              .join('')}
-          </div>
-        </div>`
-        : '';
-
-    return blocksHtml + imgsHtml;
   }
 
   // ---------- Navigation ----------
@@ -931,7 +949,7 @@
                     ? `<div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
                          <iframe src="book.pdf#page=${curSec.start_page}" class="w-full h-[75vh] min-h-[540px]" title="이론 PDF p.${curSec.start_page}"></iframe>
                        </div>`
-                    : renderSectionContent(curSec)
+                    : `<div class="space-y-3">${renderSectionContent(curSec)}</div>`
                 }
               </div>
             `
