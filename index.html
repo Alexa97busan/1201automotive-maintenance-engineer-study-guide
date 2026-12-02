@@ -6,15 +6,17 @@
   <title>자동차정비산업기사 통합 학습</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <div class="crt" aria-hidden="true"></div>
   <header class="hdr">
     <div class="hdr-inner">
       <a href="#/home" class="brand">
         <span class="brand-mark">自</span>
-        <span class="brand-text">자동차정비산업기사 <small>통합 학습</small></span>
+        <span class="brand-text">자동차정비산업기사<small>THE MATRIX · 통합 학습</small></span>
       </a>
       <nav class="nav" id="nav">
         <a href="#/home" data-nav="home">홈</a>
@@ -34,6 +36,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="js/rain.js"></script>
   <script src="js/state.js"></script>
   <script src="js/notes.js"></script>
   <script src="js/exam.js"></script>
