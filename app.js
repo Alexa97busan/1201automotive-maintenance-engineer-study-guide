@@ -2,6 +2,9 @@
   'use strict';
 
   const STORAGE_KEY = 'auto_mech_cbt_v1';
+  // 저장/백업 파일 스키마 버전. 필드를 늘릴 때는 SCHEMA_VERSION 을 올리고
+  // normalizeProgress() 에 마이그레이션 단계를 추가한다. (PROGRESS_SCHEMA.md 참고)
+  const SCHEMA_VERSION = 2;
   const CIRCLED = ['①', '②', '③', '④'];
 
   const state = {
@@ -10,12 +13,7 @@
     summary: { chapter_summaries: [], key_numbers: [], glossary: [] },
     activeTab: 'home',
     // User progress persisted in localStorage
-    progress: {
-      attempts: {},     // { [qId]: { selected: 1..4, correct: bool, ts: number } }
-      wrongIds: {},     // { [qId]: true }
-      bookmarks: {},    // { [qId]: true }
-      examHistory: {},  // { [examNo]: { score: number, correctCount: number, answers: {qId: 1..4}, ts: number } }
-    },
+    progress: normalizeProgress(null), // 스키마 정규화 결과 (아래 normalizeProgress 참고)
     // CBT Exam session
     exam: {
       examNo: 1,
@@ -58,17 +56,67 @@
   };
 
   // ---------- Persistence ----------
+  // progress 스키마 정규화 + 마이그레이션.
+  // v1: attempts/ wrongIds/ bookmarks/ examHistory/
+  // v2: + version, + attempts[qId].srs { due, interval, ease, streak, lapses }
+  //     due/interval = 일 단위, ease = SM-2 계수(기본 2.5), streak = 연속 정답, lapses = 틀린 횟수
+  // 알 수 없는 필드는 버리지 않고 그대로 둔다(상위 버전 백업을 열어도 새 필드가 보존됨).
+  function normalizeProgress(src) {
+    const p = src && typeof src === 'object' && !Array.isArray(src) ? src : {};
+    const out = {
+      version: SCHEMA_VERSION,
+      attempts: {},
+      wrongIds: {},
+      bookmarks: {},
+      examHistory: {},
+    };
+    const attempts = p.attempts && typeof p.attempts === 'object' ? p.attempts : {};
+    Object.keys(attempts).forEach((qId) => {
+      const a = attempts[qId];
+      if (!a || typeof a !== 'object') return;
+      const srs = a.srs && typeof a.srs === 'object' ? a.srs : {};
+      out.attempts[qId] = {
+        ...a,
+        selected: a.selected,
+        correct: !!a.correct,
+        ts: Number(a.ts) || 0,
+        srs: {
+          ...srs,
+          due: Number.isFinite(srs.due) ? srs.due : 0,
+          interval: Number.isFinite(srs.interval) ? srs.interval : 0,
+          ease: Number.isFinite(srs.ease) ? srs.ease : 2.5,
+          streak: Number.isFinite(srs.streak) ? srs.streak : 0,
+          lapses: Number.isFinite(srs.lapses) ? srs.lapses : 0,
+        },
+      };
+    });
+    if (p.wrongIds && typeof p.wrongIds === 'object') {
+      Object.keys(p.wrongIds).forEach((qId) => { if (p.wrongIds[qId]) out.wrongIds[qId] = true; });
+    }
+    if (p.bookmarks && typeof p.bookmarks === 'object') {
+      Object.keys(p.bookmarks).forEach((qId) => { if (p.bookmarks[qId]) out.bookmarks[qId] = true; });
+    }
+    if (p.examHistory && typeof p.examHistory === 'object') {
+      Object.keys(p.examHistory).forEach((no) => {
+        const h = p.examHistory[no];
+        if (h && typeof h === 'object') out.examHistory[no] = h;
+      });
+    }
+    // 모르는 최상위 필드는 보존
+    Object.keys(p).forEach((k) => {
+      if (!(k in out)) out[k] = p[k];
+    });
+    return out;
+  }
+
   function loadProgress() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        state.progress = {
-          attempts: parsed.attempts || {},
-          wrongIds: parsed.wrongIds || {},
-          bookmarks: parsed.bookmarks || {},
-          examHistory: parsed.examHistory || {},
-        };
+        state.progress = normalizeProgress(parsed);
+        // 구버전 저장본은 즉시 새 스키마로 덮어써 조용한 마이그레이션을 마친다
+        if (!parsed || parsed.version !== SCHEMA_VERSION) saveProgress();
       }
     } catch (e) {
       console.warn('Failed to load progress:', e);
@@ -86,7 +134,15 @@
 
   function recordAttempt(q, selected) {
     const isCorrect = selected === q.answer;
-    state.progress.attempts[q.id] = { selected, correct: isCorrect, ts: Date.now() };
+    const prev = state.progress.attempts[q.id] || {};
+    // srs(복습 일정)는 여기서 계산하지 않는다. 필드만 보존해 두고 스케줄링은 SRS 기능에서 담당.
+    state.progress.attempts[q.id] = {
+      ...prev,
+      selected,
+      correct: isCorrect,
+      ts: Date.now(),
+      srs: prev.srs || { due: 0, interval: 0, ease: 2.5, streak: 0, lapses: 0 },
+    };
     if (isCorrect) {
       delete state.progress.wrongIds[q.id];
     } else {
@@ -107,6 +163,7 @@
   function exportBackup() {
     const payload = {
       app: 'auto-mech-cbt',
+      version: SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       progress: state.progress,
     };
@@ -124,17 +181,13 @@
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result);
+        // v1 백업은 progress 필드가 최상위에 바로 있는 형태였다: JSON.parse(...) || parsed
         const prog = parsed.progress || parsed;
         if (!prog || typeof prog !== 'object' || !prog.attempts) {
           alert('올바른 학습기록 백업 JSON 파일이 아닙니다.');
           return;
         }
-        state.progress = {
-          attempts: prog.attempts || {},
-          wrongIds: prog.wrongIds || {},
-          bookmarks: prog.bookmarks || {},
-          examHistory: prog.examHistory || {},
-        };
+        state.progress = normalizeProgress(prog);
         saveProgress();
         alert('학습 기록을 성공적으로 복원했습니다.');
         render();
@@ -1467,7 +1520,7 @@
       }
       if (target.id === 'btn-reset-progress') {
         if (confirm('모든 학습 기록과 오답노트, 모의고사 점수를 초기화할까요?')) {
-          state.progress = { attempts: {}, wrongIds: {}, bookmarks: {}, examHistory: {} };
+          state.progress = normalizeProgress(null);
           saveProgress();
           render();
         }
