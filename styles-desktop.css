@@ -9,8 +9,9 @@ html.embed #shell { padding-top: 0; }
 
 /* 바탕화면 레이어 */
 html.mode-desktop .dm-desk { display: block; position: fixed; inset: 0; z-index: 5; pointer-events: none; }
-html.mode-desktop .dm-icons { position: absolute; top: 12px; left: 12px; display: grid; grid-template-columns: 96px; gap: 8px; pointer-events: auto; }
-.dm-icon { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px; padding: 6px 4px; background: transparent; border: 1px solid transparent; font: inherit; cursor: pointer; }
+html.mode-desktop .dm-icons { position: absolute; inset: 0; pointer-events: none; }
+.dm-icon { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px; height: 116px; box-sizing: border-box; overflow: hidden; padding: 6px 4px; background: transparent; border: 1px solid transparent; font: inherit; cursor: grab; pointer-events: auto; touch-action: none; }
+.dm-icon.dragging { cursor: grabbing; opacity: 0.85; z-index: 6; }
 .dm-icon:hover, .dm-icon:focus-visible { border-color: currentColor; background: rgba(255, 255, 255, 0.08); outline: none; }
 .dm-ico-img { position: relative; display: block; width: 64px; height: 64px; }
 .dm-px { position: absolute; inset: 0; width: 64px; height: 64px; image-rendering: pixelated; }
@@ -23,7 +24,7 @@ html.mode-desktop .dm-icons { position: absolute; top: 12px; left: 12px; display
 .dm-win-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 30px; padding: 0 6px 0 10px; cursor: grab; user-select: none; touch-action: none; font-size: 13px; }
 .dm-win-bar:active { cursor: grabbing; }
 .dm-win-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dm-win-ctl { display: flex; gap: 4px; }
+.dm-win-ctl { display: flex; gap: 4px; position: relative; z-index: 3; }
 .dm-win-btn { width: 26px; height: 22px; padding: 0; font: inherit; line-height: 1; cursor: pointer; }
 .dm-win-body { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 .dm-win-body iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
@@ -31,11 +32,16 @@ html.mode-desktop .dm-icons { position: absolute; top: 12px; left: 12px; display
 .dm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dm-check { justify-content: flex-start; }
 
-/* 크기 조절 손잡이 (오른쪽, 아래, 오른쪽 아래 모서리) */
+/* 크기 조절 손잡이: 가장자리 4개와 모서리 4개 */
 .dm-grip { position: absolute; z-index: 2; }
-.dm-grip-e { top: 30px; bottom: 14px; right: 0; width: 6px; cursor: ew-resize; }
-.dm-grip-s { left: 0; right: 14px; bottom: 0; height: 6px; cursor: ns-resize; }
-.dm-grip-se { right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 0 45%, currentColor 45% 55%, transparent 55% 70%, currentColor 70% 80%, transparent 80%); }
+.dm-grip-n { top: 0; left: 8px; right: 8px; height: 4px; cursor: ns-resize; }
+.dm-grip-s { bottom: 0; left: 8px; right: 14px; height: 6px; cursor: ns-resize; }
+.dm-grip-e { top: 8px; bottom: 14px; right: 0; width: 6px; cursor: ew-resize; }
+.dm-grip-w { top: 8px; bottom: 14px; left: 0; width: 6px; cursor: ew-resize; }
+.dm-grip-nw { top: 0; left: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+.dm-grip-ne { top: 0; right: 0; width: 8px; height: 8px; cursor: nesw-resize; }
+.dm-grip-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+.dm-grip-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 0 45%, currentColor 45% 55%, transparent 55% 70%, currentColor 70% 80%, transparent 80%); }
 
 /* 좌우 붙이기 미리보기 */
 .dm-snap { position: fixed; display: none; pointer-events: none; z-index: 4; }

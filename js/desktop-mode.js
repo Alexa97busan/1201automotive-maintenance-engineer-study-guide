@@ -1,12 +1,19 @@
-/* 데스크탑 모드: 바탕화면 아이콘(픽셀) + 창(드래그·크기 조절·최소화·닫기·좌우 붙이기) + 하단 작업표시줄.
+/* 데스크탑 모드: 바탕화면 아이콘(픽셀, 드래그로 옮기며 칸에 하나씩·겹치지 않음) + 창(이동·8방향 크기 조절·최소화·닫기·좌우 붙이기) + 하단 작업표시줄.
  * 아이콘을 누르면 앱이 창 안에 열린다. 앱은 같은 사이트를 ?embed=1 로 iframe에 띄운다.
  * 창을 화면 왼쪽/오른쪽 끝으로 끌어 놓으면 좌우 절반 크기로 붙는다.
- * 설정(study-theme-v1): mode(모드). 학습 기록은 같은 저장소를 공유한다 (state.js 가 다른 창의 저장을 반영).
+ * 설정(study-theme-v1): mode(모드). 아이콘 위치는 study-desk-layout-v1 에 저장한다.
+ * 학습 기록은 같은 저장소를 공유한다 (state.js 가 다른 창의 저장을 반영).
  */
 (function () {
   if (document.documentElement.classList.contains('embed')) return;
   const root = document.documentElement;
   const TASK_H = 44; // 작업표시줄 높이 (styles-desktop.css 와 맞춘다)
+  const MIN_W = 320; // 창 최소 크기
+  const MIN_H = 200;
+  const CELL_W = 104; // 아이콘 칸 크기 (아이콘 96px 보다 크게 잡아 겹치지 않게 한다)
+  const CELL_H = 120;
+  const PAD = 12;
+  const LAYOUT_KEY = 'study-desk-layout-v1';
 
   const taskbar = document.getElementById('dmTaskbar');
   const desk = document.createElement('div');
@@ -41,6 +48,108 @@
     if (!n) return '';
     return `<img class="dm-px dm-px-new" src="assets/desk-icons/new-${n}.png" alt="" />`
       + `<img class="dm-px dm-px-matrix" src="assets/desk-icons/matrix-${n}.png" alt="" />`;
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.min(hi, Math.max(lo, v));
+  }
+
+  /* ---------- 바탕화면 아이콘 배치: 칸에 하나씩, 겹치지 않음 ---------- */
+  const iconEls = new Map(); // key -> 아이콘 요소
+  let layout = {}; // key -> [열, 행]
+
+  function grid() {
+    return {
+      cols: Math.max(1, Math.floor((window.innerWidth - PAD * 2) / CELL_W)),
+      rows: Math.max(1, Math.floor((window.innerHeight - TASK_H - PAD * 2) / CELL_H)),
+    };
+  }
+
+  function isFree(c, r, except) {
+    return !Object.keys(layout).some((k) => k !== except && layout[k][0] === c && layout[k][1] === r);
+  }
+
+  // 목표 칸(소수 가능)에서 가장 가까운 빈 칸
+  function nearestFree(c, r, except) {
+    const g = grid();
+    const tc = clamp(Math.round(c), 0, g.cols - 1);
+    const tr = clamp(Math.round(r), 0, g.rows - 1);
+    let best = null;
+    let bestD = Infinity;
+    for (let cc = 0; cc < g.cols; cc++) {
+      for (let rr = 0; rr < g.rows; rr++) {
+        if (!isFree(cc, rr, except)) continue;
+        const d = (cc - tc) * (cc - tc) + (rr - tr) * (rr - tr);
+        if (d < bestD) { bestD = d; best = [cc, rr]; }
+      }
+    }
+    return best || [tc, tr];
+  }
+
+  function placeIcon(key, c, r) {
+    layout[key] = [c, r];
+    const el = iconEls.get(key);
+    el.style.left = (PAD + c * CELL_W) + 'px';
+    el.style.top = (PAD + r * CELL_H) + 'px';
+  }
+
+  function loadLayout() {
+    try { return JSON.parse(localStorage.getItem(LAYOUT_KEY)) || {}; } catch (e) { return {}; }
+  }
+
+  function saveLayout() {
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch (e) { /* 저장 불가 환경 */ }
+  }
+
+  // 저장된 배치를 현재 화면 크기에 맞춘다. 칸이 없거나 겹치면 가까운 빈 칸으로 옮긴다.
+  function arrangeIcons() {
+    const saved = loadLayout();
+    const prev = layout;
+    layout = {};
+    ITEMS.forEach((it, i) => {
+      const p = [saved[it.key], prev[it.key]].find((v) => Array.isArray(v) && v.length === 2) || [0, i];
+      const [c, r] = nearestFree(p[0], p[1], null);
+      placeIcon(it.key, c, r);
+    });
+    saveLayout();
+  }
+
+  let suppressKey = null; // 드래그 직후 생기는 클릭은 앱을 열지 않는다
+
+  function startIconDrag(key, e) {
+    const el = iconEls.get(key);
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const ox = el.offsetLeft;
+    const oy = el.offsetTop;
+    let moved = false;
+    el.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      if (!moved) {
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+        moved = true;
+        el.classList.add('dragging');
+      }
+      el.style.left = clamp(ox + ev.clientX - sx, 0, window.innerWidth - el.offsetWidth) + 'px';
+      el.style.top = clamp(oy + ev.clientY - sy, 0, window.innerHeight - TASK_H - el.offsetHeight) + 'px';
+    };
+    const up = () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      el.classList.remove('dragging');
+      if (!moved) return;
+      suppressKey = key;
+      setTimeout(() => { if (suppressKey === key) suppressKey = null; }, 300);
+      const c = (el.offsetLeft - PAD) / CELL_W;
+      const r = (el.offsetTop - PAD) / CELL_H;
+      const [nc, nr] = nearestFree(c, r, key);
+      placeIcon(key, nc, nr);
+      saveLayout();
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
   }
 
   /* ---------- 창 관리 ---------- */
@@ -83,6 +192,8 @@
     });
   }
 
+  const GRIP_DIRS = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+
   function createWin(key, title, opt) {
     const el = document.createElement('section');
     el.className = 'dm-win';
@@ -91,9 +202,7 @@
       + '<span class="dm-win-ctl"><button type="button" class="dm-win-btn" data-act="min" aria-label="최소화">_</button>'
       + '<button type="button" class="dm-win-btn" data-act="close" aria-label="닫기">×</button></span></header>'
       + '<div class="dm-win-body"></div>'
-      + '<span class="dm-grip dm-grip-e" data-dir="e"></span>'
-      + '<span class="dm-grip dm-grip-s" data-dir="s"></span>'
-      + '<span class="dm-grip dm-grip-se" data-dir="se"></span>';
+      + GRIP_DIRS.map((d) => `<span class="dm-grip dm-grip-${d}" data-dir="${d}"></span>`).join('');
     el.querySelector('.dm-win-title').textContent = title;
     const body = el.querySelector('.dm-win-body');
     if (opt.src) {
@@ -105,8 +214,8 @@
       body.appendChild(opt.node);
     }
     const n = wins.size;
-    const w = Math.max(320, Math.min(960, window.innerWidth - 80));
-    const h = Math.max(200, Math.min(620, window.innerHeight - 120));
+    const w = Math.max(MIN_W, Math.min(960, window.innerWidth - 80));
+    const h = Math.max(MIN_H, Math.min(620, window.innerHeight - 120));
     el.style.width = w + 'px';
     el.style.height = h + 'px';
     el.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, 96 + (n % 8) * 28)) + 'px';
@@ -241,21 +350,32 @@
     bar.addEventListener('pointercancel', up);
   }
 
+  // 손잡이 방향(n, s, e, w 조합)에 따라 가장자리를 움직인다. 최소 크기와 화면 밖은 넘지 않는다.
   function startResize(w, grip, e) {
     const el = w.el;
     const dir = grip.dataset.dir;
     const sx = e.clientX;
     const sy = e.clientY;
-    const sw = el.offsetWidth;
-    const sh = el.offsetHeight;
+    const L = el.offsetLeft;
+    const T = el.offsetTop;
+    const W = el.offsetWidth;
+    const H = el.offsetHeight;
     grip.setPointerCapture(e.pointerId);
     const move = (ev) => {
-      if (dir.includes('e')) {
-        el.style.width = Math.max(320, Math.min(window.innerWidth - el.offsetLeft, sw + ev.clientX - sx)) + 'px';
-      }
-      if (dir.includes('s')) {
-        el.style.height = Math.max(200, Math.min(window.innerHeight - TASK_H - el.offsetTop, sh + ev.clientY - sy)) + 'px';
-      }
+      const dx = ev.clientX - sx;
+      const dy = ev.clientY - sy;
+      let l = L;
+      let t = T;
+      let wd = W;
+      let ht = H;
+      if (dir.includes('e')) wd = clamp(W + dx, MIN_W, window.innerWidth - L);
+      if (dir.includes('w')) { l = clamp(L + dx, 0, L + W - MIN_W); wd = L + W - l; }
+      if (dir.includes('s')) ht = clamp(H + dy, MIN_H, window.innerHeight - TASK_H - T);
+      if (dir.includes('n')) { t = clamp(T + dy, 0, T + H - MIN_H); ht = T + H - t; }
+      el.style.left = l + 'px';
+      el.style.top = t + 'px';
+      el.style.width = wd + 'px';
+      el.style.height = ht + 'px';
       w.snap = null; // 직접 크기를 바꾸면 붙이기 상태를 푼다
     };
     const up = () => {
@@ -270,6 +390,8 @@
 
   /* ---------- 이벤트 ---------- */
   desk.addEventListener('pointerdown', (e) => {
+    const icon = e.target.closest('.dm-icon');
+    if (icon) { startIconDrag(icon.dataset.key, e); return; }
     const winEl = e.target.closest('.dm-win');
     if (!winEl) return;
     const key = keyOf(winEl);
@@ -292,7 +414,10 @@
       return;
     }
     const icon = e.target.closest('.dm-icon');
-    if (icon) open(ITEMS[Number(icon.dataset.i)]);
+    if (icon) {
+      if (suppressKey === icon.dataset.key) { suppressKey = null; return; }
+      open(ITEMS[Number(icon.dataset.i)]);
+    }
   });
 
   running.addEventListener('click', (e) => {
@@ -326,9 +451,13 @@
 
   /* ---------- 초기화 ---------- */
   iconsEl.innerHTML = ITEMS.map((it, i) =>
-    `<button type="button" class="dm-icon" data-i="${i}" title="${it.sub}">`
+    `<button type="button" class="dm-icon" data-i="${i}" data-key="${it.key}" title="${it.sub}">`
     + `<span class="dm-ico-img">${iconImg(it)}</span>`
     + `<span class="dm-ico-label">${it.label}${it.kind === 'ext' ? ' ↗' : ''}</span></button>`).join('');
+  iconsEl.querySelectorAll('.dm-icon').forEach((el, i) => iconEls.set(ITEMS[i].key, el));
+  arrangeIcons();
+  window.addEventListener('resize', arrangeIcons);
+
   menu.innerHTML = ITEMS.map((it, i) =>
     `<button type="button" class="dm-menu-item" data-i="${i}">${it.label}${it.kind === 'ext' ? ' ↗' : ''}</button>`).join('')
     + '<button type="button" class="dm-menu-item dm-menu-site" data-site="1">일반 사이트로 보기</button>';
