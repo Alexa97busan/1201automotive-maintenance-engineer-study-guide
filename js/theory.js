@@ -38,7 +38,7 @@
               ${c.section_ids.map((sid) => {
                 const sec = theory.sections[sid];
                 const pdfHref = sec ? `#/pdf/${sec.start_page}` : `#/theory/${esc(sid)}`;
-                return `<li><a href="${pdfHref}">${esc(sid)} ${esc(sec ? sec.title : '')}</a></li>`;
+                return `<li><a href="${pdfHref}"${sec ? ` data-theory-win="${esc(sid)} ${esc(sec.title)}"` : ''}>${esc(sid)} ${esc(sec ? sec.title : '')}</a></li>`;
               }).join('')}
             </ul>
           </div>`).join('')}
@@ -80,7 +80,7 @@
         <a class="btn sm" href="#/theory">← 단원 목록</a>
         <span class="chip gold">${esc(sid)}</span>
         <span class="mono muted">p.${sec.start_page}–${sec.end_page}</span>
-        <a class="btn sm" href="#/pdf/${sec.start_page}">원본 PDF p.${sec.start_page}</a>
+        <a class="btn sm" href="#/pdf/${sec.start_page}" data-theory-win="원본 PDF p.${sec.start_page}">원본 PDF p.${sec.start_page}</a>
       </div>
       <div class="page-title"><span class="label">${esc(chap ? chap.title : '')}</span>${esc(sec.title)}</div>
       <div class="card">
