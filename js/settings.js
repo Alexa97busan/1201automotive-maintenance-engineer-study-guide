@@ -4,7 +4,7 @@
 (function () {
   const KEY = 'study-theme-v1';
   const root = document.documentElement;
-  const DEFAULTS = { theme: 'matrix', palette: 'green', crt: true, curve: false, rain: true, mode: 'site', wall: 'rain' };
+  const DEFAULTS = { theme: 'matrix', palette: 'green', crt: true, curve: false, rain: true, mode: 'site' };
   /* 데스크탑 창 안에 띄운 앱(?embed=1)은 설정만 따르고 데스크탑 모드·설정 바는 쓰지 않는다 */
   const EMBED = new URLSearchParams(location.search).has('embed');
   root.classList.toggle('embed', EMBED);
@@ -61,15 +61,13 @@
     root.classList.toggle('fx-curve', !isMac && s.curve);
     const desk = !EMBED && s.mode === 'desktop';
     root.classList.toggle('mode-desktop', desk);
-    root.setAttribute('data-wall', s.wall);
-    root.classList.toggle('no-rain', EMBED || isMac || (desk ? s.wall !== 'rain' : !s.rain));
+    root.classList.toggle('no-rain', EMBED || isMac || !s.rain);
     if (!isMac && s.curve) ensureCurveMap();
 
     document.querySelectorAll('[data-matrix-only]').forEach((el) => { el.classList.toggle('hidden', isMac); });
     document.getElementById('set-theme').value = isMac ? 'mac' : 'matrix';
     document.getElementById('set-palette').value = s.palette;
     document.getElementById('set-mode').value = s.mode === 'desktop' ? 'desktop' : 'site';
-    document.getElementById('set-wall').value = s.wall;
     document.getElementById('set-crt').checked = !!s.crt;
     document.getElementById('set-curve').checked = !!s.curve;
     document.getElementById('set-rain').checked = !!s.rain;
@@ -85,7 +83,6 @@
     document.getElementById('set-theme').addEventListener('change', (e) => set({ theme: e.target.value }));
     document.getElementById('set-palette').addEventListener('change', (e) => set({ palette: e.target.value }));
     document.getElementById('set-mode').addEventListener('change', (e) => set({ mode: e.target.value }));
-    document.getElementById('set-wall').addEventListener('change', (e) => set({ wall: e.target.value }));
     document.getElementById('set-crt').addEventListener('change', (e) => set({ crt: e.target.checked }));
     document.getElementById('set-curve').addEventListener('change', (e) => set({ curve: e.target.checked }));
     document.getElementById('set-rain').addEventListener('change', (e) => set({ rain: e.target.checked }));

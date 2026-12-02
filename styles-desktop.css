@@ -1,11 +1,6 @@
 /* 데스크탑 모드 (js/desktop-mode.js). html.mode-desktop 일 때만 보인다. 색은 테마별로 아래에서 나눈다. */
-.dm-wall, .dm-desk, .dm-taskbar { display: none; }
-html:not(.mode-desktop) .dm-only { display: none; }
+.dm-desk, .dm-taskbar { display: none; }
 
-/* 배경화면: data-wall = rain(매트릭스 비, 레인 캔버스가 보인다) / black / city */
-html.mode-desktop .dm-wall { display: block; position: fixed; inset: 0; z-index: 0; background: #000 url('assets/desk/wallpaper.jpg') center / cover no-repeat; }
-html.mode-desktop[data-wall="black"] .dm-wall { background: #000; }
-html.mode-desktop[data-wall="rain"] .dm-wall { background: transparent; }
 html.mode-desktop #shell, html.mode-desktop .hdr, html.mode-desktop .settings { display: none; }
 
 /* 창 안에 띄운 앱: 머리말과 설정 바를 숨긴다 */
@@ -53,7 +48,6 @@ html.mode-desktop .dm-clock { margin-left: auto; white-space: nowrap; }
 }
 
 /* 매트릭스 */
-html[data-theme="matrix"].mode-desktop[data-wall="city"] .dm-wall { opacity: 0.6; }
 html[data-theme="matrix"] .dm-icon { color: var(--matrix-bloom); }
 html[data-theme="matrix"] .dm-ico-img { border: var(--hairline); background: var(--matrix-obsidian); }
 html[data-theme="matrix"] .dm-ico-label { background: rgba(0, 0, 0, 0.6); color: var(--matrix-bloom); }
@@ -70,8 +64,6 @@ html[data-theme="matrix"].mode-desktop .dm-menu-item:hover, html[data-theme="mat
 html[data-theme="matrix"].mode-desktop .dm-task-btn.on { background: var(--matrix-phosphor); color: var(--matrix-void); }
 
 /* 올드맥 흑백 픽셀 */
-html[data-theme="mac"].mode-desktop[data-wall="rain"] .dm-wall { display: block; background: #FFFFFF radial-gradient(#000000 0.6px, transparent 0.7px) 0 0 / 4px 4px; }
-html[data-theme="mac"].mode-desktop[data-wall="city"] .dm-wall { filter: grayscale(1) contrast(1.6); }
 html[data-theme="mac"] .dm-icon { color: #000000; font-family: var(--font-pixel); }
 html[data-theme="mac"] .dm-icon:hover, html[data-theme="mac"] .dm-icon:focus-visible { background: #000000; color: #FFFFFF; border-color: #000000; }
 html[data-theme="mac"] .dm-ico-img { border: 2px solid #000000; background: #FFFFFF; }

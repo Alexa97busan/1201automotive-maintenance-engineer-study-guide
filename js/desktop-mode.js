@@ -1,15 +1,10 @@
-/* 데스크탑 모드: 배경화면 + 바탕화면 아이콘 + 창(드래그·최소화·닫기) + 하단 작업표시줄.
+/* 데스크탑 모드: 바탕화면 아이콘 + 창(드래그·최소화·닫기) + 하단 작업표시줄.
  * 아이콘을 누르면 앱이 창 안에 열린다. 앱은 같은 사이트를 ?embed=1 로 iframe에 띄운다.
- * 설정(study-theme-v1): mode(모드), wall(배경화면). 학습 기록은 같은 저장소를 공유한다 (state.js 가 다른 창의 저장을 반영).
+ * 설정(study-theme-v1): mode(모드). 학습 기록은 같은 저장소를 공유한다 (state.js 가 다른 창의 저장을 반영).
  */
 (function () {
   if (document.documentElement.classList.contains('embed')) return;
   const root = document.documentElement;
-
-  const wall = document.createElement('div');
-  wall.className = 'dm-wall';
-  wall.setAttribute('aria-hidden', 'true');
-  document.body.prepend(wall);
 
   const taskbar = document.getElementById('dmTaskbar');
   const desk = document.createElement('div');
@@ -46,12 +41,11 @@
   function panelHTML() {
     return `
       <label class="dm-row">화면 모드<select data-k="mode"><option value="site">일반 사이트</option><option value="desktop">데스크탑 모드</option></select></label>
-      <label class="dm-row">배경화면<select data-k="wall"><option value="rain">매트릭스 비</option><option value="black">검정 화면</option><option value="city">매트릭스 도시</option></select></label>
       <label class="dm-row">테마<select data-k="theme"><option value="mac">올드맥 흑백 픽셀</option><option value="matrix">매트릭스</option></select></label>
       <label class="dm-row">색<select data-k="palette"><option value="green">포스포르 그린</option><option value="cyan">자이언 시안</option><option value="amber">앰버 경고</option><option value="steel">리얼 월드 스틸</option><option value="construct">컨스트럭트 화이트</option></select></label>
       <label class="dm-row dm-check"><input type="checkbox" data-k="crt"> CRT 스캔라인</label>
       <label class="dm-row dm-check"><input type="checkbox" data-k="curve"> 곡률(볼록 화면)</label>
-      <label class="dm-row dm-check"><input type="checkbox" data-k="rain"> 디지털 레인 (일반 사이트에서만)</label>`;
+      <label class="dm-row dm-check"><input type="checkbox" data-k="rain"> 디지털 레인</label>`;
   }
 
   function settingsPanel() {
