@@ -34,6 +34,17 @@
     return `#/pdf/${sectionPage[sid] || 1}`;
   }
 
+  // 이론 버튼: 데스크탑 모드 창 안에서는 바탕화면에 새 창으로, 그 밖에서는 새 탭으로 연다
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-theory-win]');
+    if (!a) return;
+    e.preventDefault();
+    const href = a.getAttribute('href');
+    const desk = window.parent !== window && window.parent.DESKTOP;
+    if (desk) window.parent.DESKTOP.openRoute(href, a.dataset.theoryWin);
+    else window.open(href, '_blank', 'noopener');
+  });
+
   function pdfLink(q) {
     return q.pdf_qpage ? `#/pdf/${q.pdf_qpage}` : '#/pdf';
   }
@@ -196,7 +207,7 @@
       <div>내 답: <strong>${sel}</strong> · 정답: <span class="chip gold">${q.answer}</span> ${esc(q.choices[Number(q.answer) - 1])}</div>
       <div class="explain"><p>${esc(q.explanation)}</p></div>
       <div class="row" style="margin-top:8px">
-        ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
+        ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}" data-theory-win="이론 ${esc(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
         ${q.pdf_qpage ? `<a class="btn sm" href="${pdfLink(q)}">PDF 해설 p.${esc(q.pdf_qpage)}</a>` : ''}
       </div></div>`;
   }
@@ -250,7 +261,7 @@
             <button class="btn sm" data-pprev="1" ${practice.idx === 0 ? 'disabled' : ''}>◀ 이전</button>
             <button class="btn sm" data-pnext="1" ${practice.idx >= list.length - 1 ? 'disabled' : ''}>다음 ▶</button>
             <button class="btn sm ${cbt.bookmarks[q.id] ? 'on' : ''}" data-bookmark="${esc(q.id)}">${cbt.bookmarks[q.id] ? '북마크 해제' : '북마크'}</button>
-            ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
+            ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}" data-theory-win="이론 ${esc(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
             ${q.pdf_qpage ? `<a class="btn sm" href="${pdfLink(q)}">PDF p.${esc(q.pdf_qpage)}</a>` : ''}
           </div>
         </div>`;

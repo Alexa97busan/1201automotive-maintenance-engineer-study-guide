@@ -264,6 +264,21 @@
     createWin(it.key, it.label, { src: new URL('./?embed=1' + it.href, location.href).href });
   }
 
+  // 안쪽 앱(iframe)이 바탕화면에 새 창을 열 때 쓴다. 같은 경로의 창이 있으면 그 창을 앞으로 가져온다.
+  window.DESKTOP = {
+    openRoute(hash, title) {
+      const key = 'route:' + hash;
+      const src = new URL('./?embed=1' + hash, location.href).href;
+      if (wins.has(key)) {
+        const w = wins.get(key);
+        w.el.querySelector('iframe').src = src;
+        focus(key);
+        return;
+      }
+      createWin(key, title, { src });
+    },
+  };
+
   function renderRunning() {
     running.innerHTML = [...wins].map(([k, w]) =>
       `<button type="button" class="dm-task-btn${k === activeKey && !w.min ? ' on' : ''}" data-key="${k}">${w.title}</button>`).join('');
