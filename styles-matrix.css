@@ -109,13 +109,7 @@ html.fx-crt .crt {
     radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%);
 }
 /* §4 z-0: 디지털 레인 캔버스 */
-/* 레인은 미리 만든 흑백 반복 영상(assets/rain/rain.mp4). 하드웨어 디코딩이라 매 프레임 그리기보다 가볍다.
- * 팔레트 색은 영상(흑백)에 형광색 바탕을 곱해(multiply) 입히고, 화면에는 screen 으로 얹어 검은 부분은 비치게 한다. */
-#rain { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; opacity: 0.8; pointer-events: none; background: var(--matrix-phosphor); mix-blend-mode: screen; isolation: isolate; overflow: hidden; }
-#rain video { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
-/* 밝은 팔레트: 영상을 반전해 어두운 글자로, 화면에는 multiply 로 얹는다 */
-html[data-palette="paper"] #rain, html[data-palette="construct"] #rain { background: #FFFFFF; mix-blend-mode: multiply; opacity: 0.6; }
-html[data-palette="paper"] #rain video, html[data-palette="construct"] #rain video { filter: invert(1); }
+#rain { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; opacity: 0.6; pointer-events: none; }
 html.no-rain #rain { display: none; }
 /* §5.1.1 곡률: 전체 화면을 볼록한 CRT처럼 휘게 (SVG 필터, 설정에서 켠다) */
 html.fx-curve #shell { filter: url(#crt-curve); }
