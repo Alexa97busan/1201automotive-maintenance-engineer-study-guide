@@ -65,23 +65,12 @@
       + (h.t ? `<div class="hint-box tip"><div class="hint-title">원리·암기 팁</div><p>${esc(h.t)}</p></div>` : '');
   }
 
+  // 구글 AI 검색: 문제가 입력된 구글 AI 모드를 새 창(탭)으로 바로 연다. 일반 링크라 팝업 차단에 걸리지 않는다.
   function aiBtn(q) {
-    return `<a class="btn sm" href="#/ai/${esc(q.id)}" data-ai="${esc(q.id)}">구글 AI 검색</a>`;
-  }
-
-  // 구글 AI 검색: 버튼을 누르면 문제가 입력된 구글 AI 모드가 바로 새 창으로 열린다
-  document.addEventListener('click', (e) => {
-    const a = e.target.closest('a[data-ai]');
-    if (!a) return;
-    e.preventDefault();
-    const q = (questions || []).find((x) => x.id === a.dataset.ai);
-    if (!q) return;
     const text = '자동차정비산업기사 ' + q.question + '\n' + q.choices.map((c, i) => (i + 1) + '. ' + c).join('\n') + '\n정답과 보기별 해설을 알려줘';
     const url = 'https://www.google.com/search?udm=50&q=' + encodeURIComponent(text);
-    const w = Math.min(560, screen.availWidth - 40);
-    const h = Math.min(820, screen.availHeight - 40);
-    window.open(url, 'googleAI', `popup=yes,width=${w},height=${h},left=${Math.max(0, screen.availWidth - w - 20)},top=20`);
-  });
+    return `<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer">구글 AI 검색</a>`;
+  }
 
   function pdfLink(q) {
     return q.pdf_qpage ? `#/pdf/${q.pdf_qpage}` : '#/pdf';
