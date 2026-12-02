@@ -85,6 +85,8 @@
   const ICON_H = 116;
   const STEP = 4; // 겹치지 않는 빈 자리를 찾을 때 훑는 간격(px)
   const iconEls = new Map(); // key -> 아이콘 요소
+  const selected = new Set(); // 선택된 아이콘 key
+  let justDragged = false; // 드래그 직후의 click 은 앱을 열지 않는다
   let layout = {}; // key -> [x, y] 바탕화면 좌표(px, 아이콘 왼쪽 위)
 
   function maxX() { return Math.max(0, window.innerWidth - ICON_W); }
