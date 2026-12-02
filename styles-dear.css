@@ -239,7 +239,7 @@ html[data-theme="dear"] .dm-win-btn { background: var(--d-paper); color: var(--d
 html[data-theme="dear"] .dm-win-btn:hover { background: var(--d-pink); color: var(--d-ink); }
 html[data-theme="dear"].mode-desktop .dm-taskbar { background: var(--d-paper); border-top: 1px solid var(--d-ink); box-shadow: inset 0 2px 0 #FFFFFF; color: var(--d-ink); font-family: var(--font-pixel); }
 html[data-theme="dear"].mode-desktop .dm-start { background: var(--d-paper); color: var(--d-ink); border: 1px solid var(--d-ink); box-shadow: var(--d-bevel); padding: 2px 12px; font-weight: 700; }
-html[data-theme="dear"].mode-desktop .dm-start::before { content: "\2665  "; color: #E58FA9; }
+html[data-theme="dear"].mode-desktop .dm-start::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.45em; border-radius: 50%; background: #E58FA9; border: 1px solid var(--d-ink); vertical-align: -0.05em; }
 html[data-theme="dear"].mode-desktop .dm-menu-item, html[data-theme="dear"].mode-desktop .dm-task-btn { color: var(--d-ink); font-family: var(--font-pixel); }
 html[data-theme="dear"].mode-desktop .dm-task-btn { border: 1px solid var(--d-ink); box-shadow: var(--d-bevel); background: var(--d-paper); }
 html[data-theme="dear"].mode-desktop .dm-task-btn:hover { background: #F6D3DC; }
