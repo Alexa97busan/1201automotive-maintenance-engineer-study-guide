@@ -11,8 +11,8 @@
   --line1: 1px solid var(--d-ink);
   --shadow: 3px 3px 0 var(--d-ink);
   --shadow-sm: 2px 2px 0 var(--d-ink);
-  --font-pixel: 'Silkscreen', 'Courier New', monospace;
-  --font-body: 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --font-pixel: 'Orbit', 'Silkscreen', 'Courier New', monospace;
+  --font-body: 'Orbit', 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
   --matrix-void: var(--d-paper);      /* 공용 클래스(예: 강조 글자색)가 참조하는 값 */
   --matrix-bloom: var(--d-ink);
   --matrix-phosphor: var(--d-ink);

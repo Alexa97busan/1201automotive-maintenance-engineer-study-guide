@@ -414,6 +414,20 @@
       + `<span class="dm-th-name">${t[1]}</span><span class="dm-th-desc">${t[2]}</span></button>`).join('');
   }
 
+  // 아이콘 카드: [키, 이름, 설명, 미리보기 세트]
+  const ICONSETS = [
+    ['auto', '테마에 맞춤', '테마마다 알맞은 아이콘', ''],
+    ['dear', '디어 OS 컬러', '파스텔 컬러 도트', 'dear'],
+    ['new', '올드맥 흑백', '흰 바탕 검정 도트', 'new'],
+    ['matrix', '매트릭스', '검은 바탕 도트', 'matrix']
+  ];
+  function iconCards() {
+    return ICONSETS.map((s) => `<button type="button" class="dm-ic-card" data-icons-pick="${s[0]}" aria-pressed="false">`
+      + `<span class="dm-ic-prev ${s[3] ? 'set-' + s[3] : 'set-auto'}">`
+      + (s[3] ? ['01', '07', '12'].map((n) => `<img src="assets/desk-icons/${s[3]}-${n}.png" alt="" draggable="false">`).join('') : '<em>자동</em>')
+      + `</span><span class="dm-th-name">${s[1]}</span><span class="dm-th-desc">${s[2]}</span></button>`).join('');
+  }
+
   function panelHTML() {
     return `
       <div class="dm-sec">테마 <small>눌러서 바로 바꿔 보세요</small></div>
@@ -423,7 +437,8 @@
         <div class="dm-pal">${palButtons()}</div>
       </div>
       <div class="dm-sec">보기</div>
-      <label class="dm-row">아이콘<select data-k="icons"><option value="auto">테마에 맞춤</option><option value="new">올드맥 픽셀</option><option value="matrix">매트릭스 픽셀</option><option value="dear">디어 OS 컬러 픽셀</option></select></label>
+      <div class="dm-sec">아이콘 <small>눌러서 바로 바꿔 보세요</small></div>
+      <div class="dm-ic-grid">${iconCards()}</div>
       <label class="dm-row">글자 크기<span class="dm-fs"><input type="range" data-k="fs" min="80" max="130" step="5"><output data-fs-out>100%</output></span></label>
       <div data-fx-box>
         <label class="dm-row dm-check"><input type="checkbox" data-k="crt"> CRT 스캔라인</label>
@@ -447,6 +462,8 @@
     node.addEventListener('click', (e) => {
       const b = e.target.closest('[data-pal]');
       if (b && window.THEME) window.THEME.set({ palette: b.dataset.pal });
+      const ic = e.target.closest('[data-icons-pick]');
+      if (ic && window.THEME) window.THEME.set({ icons: ic.dataset.iconsPick });
       const t = e.target.closest('[data-theme-pick]');
       if (t && window.THEME) window.THEME.set({ theme: t.dataset.themePick });
     });
@@ -465,6 +482,7 @@
       const v = s[c.dataset.k];
       if (c.type === 'checkbox') c.checked = !!v; else c.value = v;
     });
+    document.querySelectorAll('.dm-panel [data-icons-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iconsPick === (s.icons || 'auto'))));
     document.querySelectorAll('.dm-panel [data-theme-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themePick === s.theme)));
     document.querySelectorAll('.dm-panel [data-pal-box], .dm-panel [data-fx-box]').forEach((b) => { b.style.display = s.theme === 'matrix' ? '' : 'none'; });
     document.querySelectorAll('.dm-panel [data-pal]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pal === s.palette)));

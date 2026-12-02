@@ -8,8 +8,8 @@
   --line1: 1px solid #000000;
   --shadow: 3px 3px 0 #000000;
   --shadow-sm: 2px 2px 0 #000000;
-  --font-pixel: 'Silkscreen', 'Courier New', monospace;
-  --font-body: 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --font-pixel: 'Silkscreen', 'Orbit', 'Courier New', monospace;
+  --font-body: 'Orbit', 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
   --matrix-void: #FFFFFF;      /* 공용 클래스(예: 강조 글자색)가 참조하는 값 */
   --matrix-bloom: #000000;
   --matrix-phosphor: #000000;

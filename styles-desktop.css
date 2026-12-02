@@ -1,3 +1,4 @@
+@font-face { font-family: 'Orbit'; src: url('assets/fonts/Orbit-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }  /* 올드맥·디어 OS 테마의 한글 글꼴 (OFL, assets/fonts/OFL.txt) */
 /* 데스크탑 모드 (js/desktop-mode.js). html.mode-desktop 일 때만 보인다. 색은 테마별로 아래에서 나눈다. */
 .dm-desk, .dm-taskbar { display: none; }
 
@@ -213,3 +214,17 @@ html[data-icons="dear"] .dm-ico-img, html[data-theme="dear"][data-icons="auto"] 
 .dm-th-prev.p-matrix b { background: #040A06; border: 1px solid #00FF41; box-shadow: 0 0 8px rgba(0, 255, 65, .45); }
 .dm-th-prev.p-matrix i { background: rgba(0, 255, 65, .25); border-bottom: 1px solid #00FF41; }
 .dm-th-prev.p-matrix u { background: #00FF41; }
+
+/* 아이콘 세트 고르기 카드 */
+.dm-ic-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.dm-ic-card { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; font: inherit; color: inherit; text-align: left; background: transparent; border: 2px solid transparent; cursor: pointer; }
+.dm-ic-card:hover, .dm-ic-card:focus-visible { border-color: currentColor; outline: none; }
+.dm-ic-card[aria-pressed="true"] { border-color: currentColor; background: rgba(128, 128, 128, 0.22); }
+.dm-ic-card[aria-pressed="true"] .dm-th-name::after { content: "  ✓"; }
+.dm-ic-prev { display: flex; align-items: center; justify-content: center; gap: 4px; height: 52px; border: 1px solid #666; }
+.dm-ic-prev img { width: 28px; height: 28px; image-rendering: pixelated; }
+.dm-ic-prev.set-dear { background: #9DB9E8; }
+.dm-ic-prev.set-new { background: #fff; }
+.dm-ic-prev.set-matrix { background: #000; }
+.dm-ic-prev.set-auto { background: repeating-linear-gradient(45deg, rgba(128,128,128,.25) 0 6px, transparent 6px 12px); }
+.dm-ic-prev em { font-style: normal; font-weight: 700; }
