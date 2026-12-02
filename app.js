@@ -24,6 +24,8 @@
       flagged: {},      // { [qId]: true }
       omrFilter: 'all', // 'all' | 'unanswered' | 'flagged'
       pdfPage: 1,
+      pdfQ: null,       // 지금 오른쪽 패널이 보여주고 있는 문항 id
+      pdfMode: 'pdf',   // 'pdf' = 문제 페이지, 'explain' = 정답·해설 페이지
       secondsLeft: 3600,
       timerId: null,
     },
@@ -640,6 +642,8 @@
     };
     saveProgress();
     state.exam.submitted = true;
+    state.exam.pdfMode = 'explain';
+    state.exam.pdfQ = null;
     render();
   }
 
@@ -678,22 +682,18 @@
       })
       .join('');
 
-    // 정답/오답을 고른 그 자리에서 바로 해설이 보이도록 카드 안에 붙인다.
+    // 채점 결과는 카드 안에 배지만 남긴다. 해설 본문은 오른쪽 패널(renderQuestionPdfPanel)로 옮겼다.
     const verdictHtml = solved
       ? ((selected === q.answer)
-          ? `<div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
-               <div class="flex items-center gap-2 mb-1">
-                 <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">✓ 정답</span>
-                 <span class="text-xs font-bold text-emerald-800">${CIRCLED[q.answer - 1]} 번이 정답입니다</span>
-               </div>
-               <p class="text-sm text-slate-800 leading-relaxed">${esc(q.explanation)}</p>
+          ? `<div class="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-2.5">
+               <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">✓ 정답</span>
+               <span class="text-xs font-bold text-emerald-800">${CIRCLED[q.answer - 1]} 번이 정답입니다</span>
+               <span class="text-xs text-emerald-700">해설은 오른쪽 →</span>
              </div>`
-          : `<div class="mt-4 rounded-xl border border-rose-200 bg-rose-50/60 px-4 py-3">
-               <div class="flex flex-wrap items-center gap-2 mb-1">
-                 <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-xs font-bold">✕ 오답</span>
-                 <span class="text-xs font-bold text-rose-800">내 답 ${CIRCLED[selected - 1]} · 정답 ${CIRCLED[q.answer - 1]}</span>
-               </div>
-               <p class="text-sm text-slate-800 leading-relaxed">${esc(q.explanation)}</p>
+          : `<div class="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/60 px-4 py-2.5">
+               <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-xs font-bold">✕ 오답</span>
+               <span class="text-xs font-bold text-rose-800">내 답 ${CIRCLED[selected - 1]} · 정답 ${CIRCLED[q.answer - 1]}</span>
+               <span class="text-xs text-rose-700">해설은 오른쪽 →</span>
              </div>`)
       : '';
 
@@ -704,13 +704,9 @@
       ? `<div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
            <span class="text-xs font-bold text-slate-600">📖 §${esc(q.section_id)} ${esc(secTitle)} · PDF ${esc(pdfPage)}쪽${esc(rangeLabel)}</span>
            <div class="flex items-center gap-2">
-             <button type="button" data-q-pdf="${esc(q.id)}"
-               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
-               오른쪽 PDF로 보기
-             </button>
              <button type="button" data-open-theory="${esc(q.section_id)}" data-open-theory-page="${esc(pdfPage)}"
                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
-               크게 보기
+               이론에서 크게 보기
              </button>
              <a href="book.pdf#page=${esc(pdfPage)}" target="_blank" rel="noopener"
                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
@@ -748,26 +744,72 @@
     `;
   }
 
-  // 우측 PDF 패널: 문항의 원본 PDF 페이지를 그대로 띄운다.
+  // ---------- 우측 패널: 평소엔 원본 PDF, 클릭·채점 후엔 해설(정답·해설 페이지) ----------
+  function isSolvedInCurrentView(q) {
+    if (!q) return false;
+    if (state.activeTab === 'practice') return !!state.practice.sessionAnswers[q.id];
+    if (state.activeTab === 'exam') return !!state.exam.submitted;
+    return false;
+  }
+
+  function pdfPagesOf(q) {
+    const secObj = q ? state.theory.sections[q.section_id] : null;
+    const theory = (q && q.ref_page) || (secObj ? secObj.start_page : 1);
+    return {
+      theory,
+      question: (q && q.pdf_qpage) || theory,
+      explanation: (q && q.pdf_epage) || theory,
+    };
+  }
+
+  function panelPageFor(q, mode, pageOverride) {
+    const pages = pdfPagesOf(q);
+    const want = mode === 'explain' ? pages.explanation : pages.question;
+    // 기억한 페이지는 같은 문항·같은 모드일 때만 쓴다
+    const remembered =
+      state.exam.pdfQ === (q && q.id) && state.exam.pdfMode === mode ? Number(state.exam.pdfPage) : 0;
+    return Math.max(1, Math.min(528, Number(pageOverride) || remembered || want));
+  }
+
+  // 오른쪽 패널에서 보여줄 모드('pdf' | 'explain')와 페이지를 정한다.
+  // 문항이 바뀌면 그 문항이 선택된 상태면 해설, 아니면 문제 페이지부터 보여준다.
+  function preparePanel(q) {
+    if (!q) return;
+    const solved = isSolvedInCurrentView(q);
+    const sameQ = state.exam.pdfQ === q.id;
+    const keepMode = sameQ && (state.exam.pdfMode === 'pdf' || state.exam.pdfMode === 'explain');
+    state.exam.pdfQ = q.id;
+    if (!keepMode) {
+      state.exam.pdfMode = solved ? 'explain' : 'pdf';
+      state.exam.pdfPage = 0; // 새 문항·새 모드는 그 모드의 기본 페이지부터
+    }
+  }
+
   // PDF 패널의 페이지를 다시 그리지 않고 iframe만 갱신한다(깜빡임 방지).
   function setExamPdfPage(q, page) {
     if (!q) return;
-    const secObj = state.theory.sections[q.section_id];
-    const target = q.ref_page || (secObj ? secObj.start_page : 1);
-    const p = Math.max(1, Math.min(528, Number(page) || target));
+    const pages = pdfPagesOf(q);
+    const p = Math.max(1, Math.min(528, Number(page) || pages.theory));
     state.exam.pdfQ = q.id;
     state.exam.pdfPage = p;
     const iframe = document.getElementById('exam-pdf-iframe');
     if (iframe) iframe.src = `book.pdf#page=${p}&zoom=page-fit`;
     const badge = document.getElementById('exam-pdf-badge');
     if (badge) badge.textContent = `PDF ${p}쪽`;
+    const input = document.getElementById('exam-pdf-input');
+    if (input) input.value = String(p);
+    const modeBtns = document.querySelectorAll('[data-pdf-mode]');
+    modeBtns.forEach((btn) => {
+      const on = btn.dataset.pdfMode === state.exam.pdfMode;
+      btn.className = on
+        ? 'px-2.5 py-1 rounded-lg text-xs font-bold transition bg-slate-900 text-white'
+        : 'px-2.5 py-1 rounded-lg text-xs font-bold transition bg-slate-100 text-slate-600 hover:bg-slate-200';
+    });
     const secBadge = document.getElementById('exam-pdf-section');
     if (secBadge) {
       const hit = secsOfChapter(q.section_id).find((x) => p >= x.start_page && p < x.end_page);
       if (hit) secBadge.textContent = `§${hit.section_id} ${hit.title}`;
     }
-    const input = document.getElementById('exam-pdf-input');
-    if (input) input.value = String(p);
   }
 
   function secsOfChapter(sectionId) {
@@ -787,30 +829,58 @@
     }
   }
 
+  // 오른쪽 패널: [문제 PDF] [해설 PDF] 전환 + 페이지 이동.
+  // 문항을 풀면(정답·오답 모두) 자동으로 '해설 PDF'로 넘어가고, 그 자리에서 채점 결과와
+  // 원본 해설 페이지를 동시에 볼 수 있다.
   function renderQuestionPdfPanel(q) {
     if (!q) return '';
     const secObj = state.theory.sections[q.section_id];
-    const target = q.ref_page || (secObj ? secObj.start_page : 1);
-    // 문항이 바뀌면 그 문항의 페이지로 자동 이동한다 (사용자가 넘긴 페이지는 그 문항에만 유지)
-    const p = Math.max(1, Math.min(528,
-      (state.exam.pdfQ === q.id ? Number(state.exam.pdfPage) : 0) || target));
-    const isCurrent = p === target;
+    const pages = pdfPagesOf(q);
+    const solved = isSolvedInCurrentView(q);
+    const mode = state.exam.pdfMode === 'explain' ? 'explain' : 'pdf';
+    const p = panelPageFor(q, solved ? mode : 'pdf');
+    const badgeText = mode === 'explain' ? '해설' : '문제';
+    const explainLocked = !solved; // 모의고사 제출 전에는 해설 잠금
+    const modeBtn = (m, label, hint) => {
+      const on = mode === m;
+      const locked = m === 'explain' && explainLocked;
+      return `<button type="button" data-pdf-mode="${m}" title="${esc(locked ? '답을 고르거나 채점하면 해설이 열립니다' : hint)}"
+        class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+          locked
+            ? 'bg-slate-50 text-slate-400 cursor-not-allowed'
+            : on ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        }">${label}${locked ? ' 🔒' : ''}</button>`;
+    };
+
+    const verdict = solved
+      ? (q.answer === (state.activeTab === 'practice' ? state.practice.sessionAnswers[q.id] : state.exam.answers[q.id]) ?
+          `<span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">✓ 정답</span>`
+          : `<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-xs font-bold">✕ 오답</span>`)
+      : '';
+
+    const explanationHtml = solved
+      ? `<div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-1.5">
+           <div class="flex flex-wrap items-center gap-2">
+             ${verdict}
+             <span class="text-xs font-bold text-slate-800">정답 ${CIRCLED[q.answer - 1]}</span>
+             <span class="text-[11px] font-semibold text-slate-500">PDF ${pages.explanation}쪽 해설</span>
+           </div>
+           <p class="text-sm text-slate-800 leading-relaxed">${esc(q.explanation)}</p>
+         </div>`
+      : `<p class="text-xs text-slate-500 leading-relaxed px-1">
+           문제를 읽고 왼쪽에서 답을 고르면, 이 자리에 해설과 정답이 바로 표시됩니다.
+         </p>`;
+
     return `
       <div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="exam-pdf-badge" class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-xs font-bold">PDF ${p}쪽</span>
-            <span id="exam-pdf-section" class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold">§${esc(q.section_id)} ${esc(secObj ? secObj.title : '')}</span>
-            <button type="button" data-sec-nav="-1"
-              class="px-2 py-0.5 rounded border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:bg-slate-50">◀ 단원</button>
-            <button type="button" data-sec-nav="1"
-              class="px-2 py-0.5 rounded border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:bg-slate-50">단원 ▶</button>
-            <button type="button" data-exam-pdf-page="${target}"
-              class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-                isCurrent ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }">
-              이 문제 위치${isCurrent ? '' : ` (${target}p)로`}
-            </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="exam-pdf-badge" class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-xs font-bold">${badgeText} ${p}쪽</span>
+            ${modeBtn('pdf', `문제 PDF ${pages.question}p`, '교재의 모의고사 문제 페이지')}
+            ${modeBtn('explain', `해설 PDF ${pages.explanation}p`, '교재의 정답·해설 페이지')}
+            <button type="button" data-pdf-mode="${mode === 'explain' ? 'pdf' : 'explain'}"
+              class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">
+              ${mode === 'explain' ? '문제로' : '해설로'} →</button>
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" data-exam-pdf-page="${Math.max(1, p - 1)}"
@@ -823,7 +893,17 @@
               class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600">이동</button>
           </div>
         </div>
-        <iframe id="exam-pdf-iframe" src="book.pdf#page=${p}&zoom=page-fit" class="w-full h-[78vh] min-h-[520px] rounded-xl border border-slate-200 bg-white" title="원본 PDF ${p}쪽"></iframe>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="exam-pdf-section" class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold">§${esc(q.section_id)} ${esc(secObj ? secObj.title : '')}</span>
+          <button type="button" data-sec-nav="-1"
+            class="px-2 py-0.5 rounded border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:bg-slate-50">◀ 단원</button>
+          <button type="button" data-sec-nav="1"
+            class="px-2 py-0.5 rounded border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:bg-slate-50">단원 ▶</button>
+          <button type="button" data-exam-pdf-page="${pages.theory}"
+            class="px-2 py-0.5 rounded border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:bg-slate-50">이론 ${pages.theory}p</button>
+        </div>
+        ${explanationHtml}
+        <iframe id="exam-pdf-iframe" src="book.pdf#page=${p}&zoom=page-fit" class="w-full h-[76vh] min-h-[500px] rounded-xl border border-slate-200 bg-white" title="원본 PDF ${p}쪽"></iframe>
       </div>
     `;
   }
@@ -856,6 +936,7 @@
 
     const qs = getExamQuestions(state.exam.examNo);
     const curQ = qs[state.exam.currentIdx] || qs[0];
+    preparePanel(curQ);
     const answeredCount = Object.keys(state.exam.answers).length;
     const isFlagged = !!state.exam.flagged[curQ.id];
 
@@ -1017,6 +1098,7 @@
 
     const list = state.practice.list;
     const curQ = list[state.practice.currentIdx];
+    preparePanel(curQ);
 
     return `
       <div class="max-w-7xl mx-auto space-y-5">
@@ -1569,28 +1651,52 @@
         render();
         return;
       }
+      if (target.dataset.pdfMode) {
+        const want = target.dataset.pdfMode;
+        const curQ3 = state.activeTab === 'practice'
+          ? state.practice.list[state.practice.currentIdx]
+          : getExamQuestions(state.exam.examNo)[state.exam.currentIdx];
+        if (!curQ3) return;
+        if (want === 'explain' && !isSolvedInCurrentView(curQ3)) {
+          // 아직 안 푼 문항: 해설 페이지는 답을 고른 뒤에만 보여준다
+          state.exam.pdfMode = 'pdf';
+          setExamPdfPage(curQ3, pdfPagesOf(curQ3).question);
+          return;
+        }
+        state.exam.pdfMode = want === 'explain' ? 'explain' : 'pdf';
+        state.exam.pdfQ = curQ3.id;
+        state.exam.pdfPage = 0;
+        setExamPdfPage(curQ3, want === 'explain' ? pdfPagesOf(curQ3).explanation : pdfPagesOf(curQ3).question);
+        const panel = document.getElementById('exam-pdf-badge');
+        const curMode = want === 'explain' ? '해설' : '문제';
+        if (panel) panel.textContent = `${curMode} ${want === 'explain' ? pdfPagesOf(curQ3).explanation : pdfPagesOf(curQ3).question}쪽`;
+        return;
+      }
       if (target.dataset.choice && target.dataset.qId) {
         const qId = target.dataset.qId;
         const choice = Number(target.dataset.choice);
         if (state.activeTab === 'exam') {
           if (state.exam.submitted) return;
           state.exam.answers[qId] = choice;
+          // 모의고사는 제출 전에 정답을 알려 주지 않는다 → 패널은 문제 PDF 그대로
           render();
         } else if (state.activeTab === 'practice') {
           if (state.practice.sessionAnswers[qId]) return;
           state.practice.sessionAnswers[qId] = choice;
           const q = state.questions.find((x) => x.id === qId);
           if (q) recordAttempt(q, choice);
+          state.exam.pdfMode = 'explain';
+          state.exam.pdfQ = qId;
           render();
-          if (q) setExamPdfPage(q, q.ref_page || 0);
         }
         return;
       }
       if (target.dataset.qPdf) {
         const q = state.questions.find((x) => x.id === target.dataset.qPdf);
         if (q) {
-          const secObj = state.theory.sections[q.section_id];
-          setExamPdfPage(q, q.ref_page || (secObj ? secObj.start_page : 1));
+          state.exam.pdfMode = 'pdf';
+          state.exam.pdfQ = q.id;
+          setExamPdfPage(q, pdfPagesOf(q).theory);
         }
         return;
       }
