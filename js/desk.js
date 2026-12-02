@@ -43,5 +43,5 @@
     if (!clockTimer) clockTimer = setInterval(tick, 15000);
   }
 
-  window.DESK = { render };
+  window.DESK = { render, apps: APPS };
 })();

@@ -4,7 +4,7 @@
 (function () {
   const KEY = 'study-theme-v1';
   const root = document.documentElement;
-  const DEFAULTS = { theme: 'matrix', palette: 'green', crt: true, curve: false, rain: true };
+  const DEFAULTS = { theme: 'matrix', palette: 'green', crt: true, curve: false, rain: true, mode: 'site' };
 
   function load() {
     try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return Object.assign({}, DEFAULTS); }
@@ -57,11 +57,13 @@
     root.classList.toggle('fx-crt', !isMac && s.crt);
     root.classList.toggle('fx-curve', !isMac && s.curve);
     root.classList.toggle('no-rain', isMac || !s.rain);
+    root.classList.toggle('mode-desktop', s.mode === 'desktop');
     if (!isMac && s.curve) ensureCurveMap();
 
     document.querySelectorAll('[data-matrix-only]').forEach((el) => { el.classList.toggle('hidden', isMac); });
     document.getElementById('set-theme').value = isMac ? 'mac' : 'matrix';
     document.getElementById('set-palette').value = s.palette;
+    document.getElementById('set-mode').value = s.mode === 'desktop' ? 'desktop' : 'site';
     document.getElementById('set-crt').checked = !!s.crt;
     document.getElementById('set-curve').checked = !!s.curve;
     document.getElementById('set-rain').checked = !!s.rain;
@@ -76,6 +78,7 @@
     };
     document.getElementById('set-theme').addEventListener('change', (e) => set({ theme: e.target.value }));
     document.getElementById('set-palette').addEventListener('change', (e) => set({ palette: e.target.value }));
+    document.getElementById('set-mode').addEventListener('change', (e) => set({ mode: e.target.value }));
     document.getElementById('set-crt').addEventListener('change', (e) => set({ crt: e.target.checked }));
     document.getElementById('set-curve').addEventListener('change', (e) => set({ curve: e.target.checked }));
     document.getElementById('set-rain').addEventListener('change', (e) => set({ rain: e.target.checked }));
@@ -83,5 +86,5 @@
 
   bind();
   apply(load());
-  window.THEME = { load, get: load };
+  window.THEME = { load, get: load, set: (patch) => { const s = Object.assign(load(), patch); save(s); apply(s); } };
 })();
