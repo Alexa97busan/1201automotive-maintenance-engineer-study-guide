@@ -200,10 +200,24 @@ html[data-theme="win"][data-icons="auto"] :is(.dm-px-new, .dm-px-matrix, .dm-px-
 html[data-icons="win"] .dm-px-win, html[data-theme="win"][data-icons="auto"] .dm-px-win { display: block; filter: none; mix-blend-mode: normal; }
 html[data-icons="win"] .dm-ico-img, html[data-theme="win"][data-icons="auto"] .dm-ico-img { background: transparent; border: 0; box-shadow: none; }
 
+/* 자연 아이콘: 자연 테마(자동)이거나 아이콘 세트에서 직접 골랐을 때 */
+.dm-px-nature { display: none; }
+html[data-icons="nature"] :is(.dm-px-new, .dm-px-matrix, .dm-px-dear, .dm-px-win),
+html[data-theme="nature"][data-icons="auto"] :is(.dm-px-new, .dm-px-matrix, .dm-px-dear, .dm-px-win) { display: none; }
+html[data-icons="nature"] .dm-px-nature, html[data-theme="nature"][data-icons="auto"] .dm-px-nature { display: block; filter: none; mix-blend-mode: normal; }
+html[data-icons="nature"] .dm-ico-img, html[data-theme="nature"][data-icons="auto"] .dm-ico-img { background: transparent; border: 0; box-shadow: none; }
+
+/* 라이브 배경(자연 테마만 styles-nature.css 에서 켬)과 재생/멈춤 버튼 */
+#live-bg { display: none; }
+.dm-live-btn { display: none; }
+html[data-theme="nature"].mode-desktop .dm-live-btn { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; border-radius: 999px; background: rgba(255,255,255,.12); color: #EAF5DC; border: 1px solid rgba(190,230,150,.45); }
+html[data-theme="nature"].mode-desktop .dm-live-btn:hover { background: rgba(255,255,255,.22); }
+html[data-theme="nature"].mode-desktop .dm-live-btn[aria-pressed="true"] { background: #B5DB8A; color: #1F3A24; }
+
 /* 테마 고르기 카드 */
 .dm-sec { font-weight: 700; margin-top: 2px; }
 .dm-sec small { font-weight: 400; opacity: 0.7; margin-left: 6px; }
-.dm-th-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.dm-th-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
 .dm-th-card { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; font: inherit; color: inherit; text-align: left; background: transparent; border: 2px solid transparent; cursor: pointer; }
 .dm-th-card:hover, .dm-th-card:focus-visible { border-color: currentColor; outline: none; }
 .dm-th-card[aria-pressed="true"] { border-color: currentColor; background: rgba(128, 128, 128, 0.22); }
@@ -218,6 +232,10 @@ html[data-icons="win"] .dm-ico-img, html[data-theme="win"][data-icons="auto"] .d
 .dm-th-prev.p-dear b { background: #EFE9DF; border: 1px solid #26305C; box-shadow: 2px 2px 0 rgba(38, 48, 92, .35); }
 .dm-th-prev.p-dear i { background: #1E3FAE; }
 .dm-th-prev.p-dear u { background: #EBA9BD; }
+.dm-th-prev.p-nature { background: #2E5A22 url("assets/nature/nature-bg.webp") center / cover; }
+.dm-th-prev.p-nature b { background: #F4F6EC; border-radius: 6px; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+.dm-th-prev.p-nature i { background: linear-gradient(90deg, #2F6B3A, #5E9B4A); border-radius: 6px 6px 0 0; }
+.dm-th-prev.p-nature u { background: #B5DB8A; border-radius: 3px; }
 .dm-th-prev.p-win { background: #008585; }
 .dm-th-prev.p-win b { background: #C0C0C0; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #000, 2px 2px 0 rgba(0,0,0,.25); }
 .dm-th-prev.p-win i { background: linear-gradient(90deg, #000080, #1084D0); }
@@ -239,6 +257,7 @@ html[data-icons="win"] .dm-ico-img, html[data-theme="win"][data-icons="auto"] .d
 .dm-ic-card[aria-pressed="true"] .dm-th-name::after { content: "  ✓"; }
 .dm-ic-prev { display: flex; align-items: center; justify-content: center; gap: 4px; height: 52px; border: 1px solid #666; }
 .dm-ic-prev img { width: 28px; height: 28px; image-rendering: pixelated; }
+.dm-ic-prev.set-nature { background: #3C6E2E; }
 .dm-ic-prev.set-win { background: #008585; }
 .dm-ic-prev.set-dear { background: #9DB9E8; }
 .dm-ic-prev.set-new { background: #fff; }

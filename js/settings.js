@@ -58,7 +58,7 @@
   }
 
   function apply(s) {
-    const theme = ['mac', 'dear', 'win'].includes(s.theme) ? s.theme : 'matrix';
+    const theme = ['mac', 'dear', 'win', 'nature'].includes(s.theme) ? s.theme : 'matrix';
     const isMac = theme !== 'matrix';  // 매트릭스가 아닌 테마(올드맥·디어 OS)는 레인·CRT·팔레트를 쓰지 않는다
     root.setAttribute('data-theme', theme);
     root.setAttribute('data-palette', s.palette);
@@ -66,11 +66,12 @@
     document.getElementById('css-mac').disabled = theme !== 'mac';
     document.getElementById('css-dear').disabled = theme !== 'dear';
     document.getElementById('css-win').disabled = theme !== 'win';
+    document.getElementById('css-nature').disabled = theme !== 'nature';
     root.classList.toggle('fx-crt', !isMac && s.crt);
     root.classList.toggle('fx-curve', !isMac && s.curve);
     const desk = !EMBED && s.mode === 'desktop';
     root.classList.toggle('mode-desktop', desk);
-    root.setAttribute('data-icons', ['new', 'matrix', 'dear', 'win'].includes(s.icons) ? s.icons : 'auto');
+    root.setAttribute('data-icons', ['new', 'matrix', 'dear', 'win', 'nature'].includes(s.icons) ? s.icons : 'auto');
     root.style.setProperty('--ui-scale', String(Math.min(130, Math.max(80, Number(s.fs) || 100)) / 100));
     root.classList.toggle('no-rain', EMBED || isMac || !s.rain);
     if (!isMac && s.curve) ensureCurveMap();

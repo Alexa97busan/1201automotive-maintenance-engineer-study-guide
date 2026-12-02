@@ -78,7 +78,8 @@
     return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png" alt="" />`
       + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png" alt="" />`
       + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png" alt="" />`
-      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png" alt="" />`;
+      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png" alt="" />`
+      + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png" alt="" />`;
   }
 
   function clamp(v, lo, hi) {
@@ -409,6 +410,7 @@
   // 테마 카드: [키, 이름, 설명]
   const THEMES = [
     ['dear', '디어 OS', '하늘색 · 크림 창 · 분홍 포인트'],
+    ['nature', '자연', '바람에 흔들리는 숲 · 라이브 배경'],
     ['win', '윈도 95', '청록 바탕 · 회색 입체 창'],
     ['mac', '올드맥', '흑백 1비트 도트'],
     ['matrix', '매트릭스', '검은 화면 · 형광 글자']
@@ -422,6 +424,7 @@
   // 아이콘 카드: [키, 이름, 설명, 미리보기 세트]
   const ICONSETS = [
     ['auto', '테마에 맞춤', '테마마다 알맞은 아이콘', ''],
+    ['nature', '자연', '잎·새싹 도트', 'nature'],
     ['win', '윈도 95', '16색 클래식 도트', 'win'],
     ['dear', '디어 OS 컬러', '파스텔 컬러 도트', 'dear'],
     ['new', '올드맥 흑백', '흰 바탕 검정 도트', 'new'],
