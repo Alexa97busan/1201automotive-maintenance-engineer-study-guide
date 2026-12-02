@@ -4,6 +4,7 @@
   const DRAFT_KEY = 'study-unified-exam-draft';
   let questions = null;
   let chapterTitles = {};
+  let sectionPage = {};
   let timer = null;
   let practice = { chapter: 'all', mode: 'all', idx: 0 };
 
@@ -13,17 +14,24 @@
 
   async function ensureData() {
     if (questions) return questions;
-    const [qs, idx] = await Promise.all([
+    const [qs, idx, th] = await Promise.all([
       fetch('data/questions.json').then((r) => r.json()),
       fetch('data/theory/theory_index.json').then((r) => r.json()),
+      fetch('data/theory/theory.json').then((r) => r.json()),
     ]);
     questions = qs;
     idx.chapters.forEach((c) => { chapterTitles[c.chapter_id] = c.title; });
+    Object.keys(th.sections).forEach((sid) => { sectionPage[sid] = th.sections[sid].start_page; });
     return questions;
   }
 
   function examQs(no) {
     return questions.filter((q) => String(q.exam_no) === String(no)).sort((a, b) => Number(a.q_no) - Number(b.q_no));
+  }
+
+  // 이론 절 링크 → 원본 PDF 해당 쪽 (절 시작 쪽 = PDF 쪽 번호)
+  function theoryPdfHref(sid) {
+    return `#/pdf/${sectionPage[sid] || 1}`;
   }
 
   function pdfLink(q) {
@@ -188,7 +196,7 @@
       <div>내 답: <strong>${sel}</strong> · 정답: <span class="chip gold">${q.answer}</span> ${esc(q.choices[Number(q.answer) - 1])}</div>
       <div class="explain"><p>${esc(q.explanation)}</p></div>
       <div class="row" style="margin-top:8px">
-        ${q.section_id ? `<a class="btn sm" href="#/theory/${esc(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
+        ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
         ${q.pdf_qpage ? `<a class="btn sm" href="${pdfLink(q)}">PDF 해설 p.${esc(q.pdf_qpage)}</a>` : ''}
       </div></div>`;
   }
@@ -242,7 +250,7 @@
             <button class="btn sm" data-pprev ${practice.idx === 0 ? 'disabled' : ''}>◀ 이전</button>
             <button class="btn sm" data-pnext ${practice.idx >= list.length - 1 ? 'disabled' : ''}>다음 ▶</button>
             <button class="btn sm ${cbt.bookmarks[q.id] ? 'on' : ''}" data-bookmark="${esc(q.id)}">${cbt.bookmarks[q.id] ? '북마크 해제' : '북마크'}</button>
-            ${q.section_id ? `<a class="btn sm" href="#/theory/${esc(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
+            ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
             ${q.pdf_qpage ? `<a class="btn sm" href="${pdfLink(q)}">PDF p.${esc(q.pdf_qpage)}</a>` : ''}
           </div>
         </div>`;
@@ -320,6 +328,7 @@
     },
     chapterTitles: () => chapterTitles,
     pdfLink,
+    theoryPdfHref,
     esc,
   };
 })();

@@ -76,6 +76,7 @@
         <a class="btn sm" href="#/theory">← 단원 목록</a>
         <span class="chip gold">${esc(sid)}</span>
         <span class="mono muted">p.${sec.start_page}–${sec.end_page}</span>
+        <a class="btn sm" href="#/pdf/${sec.start_page}">원본 PDF p.${sec.start_page}</a>
       </div>
       <div class="page-title"><span class="label">${esc(chap ? chap.title : '')}</span>${esc(sec.title)}</div>
       <div class="card">
