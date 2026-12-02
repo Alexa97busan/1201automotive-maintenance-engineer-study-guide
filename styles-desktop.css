@@ -75,6 +75,13 @@ html.mode-desktop .dm-clock { margin-left: auto; white-space: nowrap; }
 html[data-theme="matrix"] .dm-icon { color: var(--matrix-bloom); }
 html[data-theme="matrix"] .dm-px-new { display: none; }
 html[data-theme="matrix"] .dm-px-matrix { display: block; }
+/* 아이콘 색을 팔레트에 맞춘다: 초록 원본을 흑백으로 바꾼 뒤 현재 테마색(--matrix-phosphor)으로 곱한다 */
+html[data-theme="matrix"] .dm-ico-img { background: var(--matrix-phosphor); isolation: isolate; }
+html[data-theme="matrix"] .dm-px-matrix { filter: grayscale(1) brightness(1.5); mix-blend-mode: multiply; }
+html[data-theme="matrix"][data-palette="construct"] .dm-ico-img { background: var(--matrix-void); }
+html[data-theme="matrix"][data-palette="construct"] .dm-px-matrix { filter: grayscale(1) brightness(1.5) invert(1); }
+/* 올드맥은 흑백 테마이므로 컬러 아이콘을 흑백으로 */
+html[data-theme="mac"] .dm-px-new { filter: grayscale(1) contrast(1.6); }
 html[data-theme="matrix"] .dm-ico-label { background: rgba(0, 0, 0, 0.6); color: var(--matrix-bloom); }
 html[data-theme="matrix"] .dm-grip { color: var(--matrix-phosphor); }
 html[data-theme="matrix"] .dm-icon.sel { background: rgba(var(--ph-rgb), 0.25); border-color: var(--matrix-phosphor); }
