@@ -300,11 +300,32 @@ def main():
             # Section start marker
             sm = SEC_MARKER_RE.search(raw)
             if sm:
-                flush_sec(page_num)
                 c_num = sm.group(1).replace(" ", "")
                 s_num = sm.group(2).replace(" ", "")
                 sec_id = f"{c_num}-{s_num}"
                 title = MARKER_RE.sub("", raw).strip().replace("\n", " ")
+                # 마커만 있는 줄이면 제목이 직전 블록 끝에 있다(p.141 말미
+                # "ABS에서 확장된 기능들 —" / "ESC·TCS·…·DBC" / "4-8")
+                if not title:
+                    src = None
+                    if cur_block is not None and cur_block["lines"]:
+                        src = cur_block["lines"]
+                    elif cur_sec is not None and cur_sec["blocks"]:
+                        src = cur_sec["blocks"][-1]["lines"]
+                    if src:
+                        if src[-1].strip() == sec_id:
+                            src.pop()
+                        tail = []
+                        dashed = lambda t: "—" in t or t.endswith("-")
+                        while src and len(tail) < 3:
+                            last = src[-1]
+                            prev = src[-2] if len(src) > 1 else ""
+                            if not (dashed(last) or (not tail and dashed(prev))):
+                                break
+                            tail.insert(0, src.pop())
+                        title = " ".join(tail)
+                    title = re.sub(r"\s*" + re.escape(sec_id) + r"\s*$", "", title).strip()
+                flush_sec(page_num)
                 cur_sec = {
                     "section_id": sec_id,
                     "chapter_id": c_num,
