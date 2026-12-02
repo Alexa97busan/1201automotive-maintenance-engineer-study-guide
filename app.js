@@ -1003,6 +1003,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-sm text-slate-900">제${state.exam.examNo}회 모의고사</span>
             <span class="text-xs text-slate-500">응답 ${answeredCount} / ${qs.length}</span>
+            <span class="hidden sm:inline text-[11px] text-slate-400">단축키 1~4 답 · ←/→ 문항</span>
           </div>
           <div class="flex items-center gap-3">
             <div class="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">
@@ -1059,6 +1060,79 @@
         </div>
       </div>
     `;
+  }
+
+  // ---------- 정답 선택 (클릭·숫자키 공용) ----------
+  function currentQuestion() {
+    if (state.activeTab === 'practice') return state.practice.list[state.practice.currentIdx] || null;
+    if (state.activeTab === 'exam' && state.exam.started) {
+      return getExamQuestions(state.exam.examNo)[state.exam.currentIdx] || null;
+    }
+    return null;
+  }
+
+  function answerChoice(qId, choice) {
+    if (!(choice >= 1 && choice <= 4)) return false;
+    const q = state.questions.find((x) => x.id === qId);
+    if (!q) return false;
+    if (state.activeTab === 'exam') {
+      if (!state.exam.started || state.exam.submitted) return false;
+      state.exam.answers[qId] = choice;
+      // 모의고사는 제출 전에 정답을 알려 주지 않는다 → 패널은 문제 PDF 그대로
+      render();
+      return true;
+    }
+    if (state.activeTab === 'practice') {
+      if (state.practice.sessionAnswers[qId]) return false; // 이미 푼 문항은 다시 채점하지 않는다
+      state.practice.sessionAnswers[qId] = choice;
+      recordAttempt(q, choice);
+      state.exam.pdfMode = 'explain';
+      state.exam.pdfQ = qId;
+      render();
+      return true;
+    }
+    return false;
+  }
+
+  function goAdjacentQuestion(delta) {
+    if (state.activeTab === 'practice') {
+      const next = state.practice.currentIdx + delta;
+      if (next < 0 || next >= state.practice.list.length) return false;
+      state.practice.currentIdx = next;
+      render();
+      return true;
+    }
+    if (state.activeTab === 'exam' && state.exam.started) {
+      const qs = getExamQuestions(state.exam.examNo);
+      const next = state.exam.currentIdx + delta;
+      if (next < 0 || next >= qs.length) return false;
+      state.exam.currentIdx = next;
+      render();
+      return true;
+    }
+    return false;
+  }
+
+  // 키보드: 1~4 답 고르기, ←/→ 문항 이동. 입력창에 포커스가 있으면 건드리지 않는다.
+  function handleShortcutKey(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const el = document.activeElement;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+    if (!document.getElementById('image-modal')?.classList.contains('hidden')) return;
+    if (state.drawerSectionId) return;
+
+    if (/^[1-4]$/.test(e.key)) {
+      const q = currentQuestion();
+      if (q && answerChoice(q.id, Number(e.key))) e.preventDefault();
+      return;
+    }
+    if (e.key === 'ArrowLeft' && !e.shiftKey && !e.altKey) {
+      if (goAdjacentQuestion(-1)) e.preventDefault();
+      return;
+    }
+    if (e.key === 'ArrowRight' && !e.shiftKey && !e.altKey) {
+      if (goAdjacentQuestion(1)) e.preventDefault();
+    }
   }
 
   // ---------- Render: Practice (Chapter / Wrong / Bookmark) ----------
@@ -1558,7 +1632,9 @@
       if (e.key === 'Escape') {
         closeTheoryDrawer();
         closeImageModal();
+        return;
       }
+      handleShortcutKey(e);
     });
 
     // Backup file input
@@ -1673,22 +1749,7 @@
         return;
       }
       if (target.dataset.choice && target.dataset.qId) {
-        const qId = target.dataset.qId;
-        const choice = Number(target.dataset.choice);
-        if (state.activeTab === 'exam') {
-          if (state.exam.submitted) return;
-          state.exam.answers[qId] = choice;
-          // 모의고사는 제출 전에 정답을 알려 주지 않는다 → 패널은 문제 PDF 그대로
-          render();
-        } else if (state.activeTab === 'practice') {
-          if (state.practice.sessionAnswers[qId]) return;
-          state.practice.sessionAnswers[qId] = choice;
-          const q = state.questions.find((x) => x.id === qId);
-          if (q) recordAttempt(q, choice);
-          state.exam.pdfMode = 'explain';
-          state.exam.pdfQ = qId;
-          render();
-        }
+        answerChoice(target.dataset.qId, Number(target.dataset.choice));
         return;
       }
       if (target.dataset.qPdf) {
