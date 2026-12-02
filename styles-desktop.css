@@ -32,6 +32,7 @@ html.mode-desktop .dm-icons { position: absolute; inset: 0; pointer-events: none
 .dm-win-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dm-win-ctl { display: flex; gap: 4px; position: relative; z-index: 3; }
 .dm-win-btn { width: 26px; height: 22px; padding: 0; font: inherit; line-height: 1; cursor: pointer; }
+.dm-win-btn:disabled { opacity: 0.35; cursor: default; }
 .dm-win-body { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 .dm-win-body iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
 .dm-panel { position: absolute; inset: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: auto; box-sizing: border-box; font-size: 14px; }

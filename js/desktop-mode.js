@@ -387,11 +387,14 @@
     el.className = 'dm-win';
     el.setAttribute('aria-label', title);
     el.innerHTML = '<header class="dm-win-bar"><span class="dm-win-title"></span>'
-      + '<span class="dm-win-ctl"><button type="button" class="dm-win-btn" data-act="min" aria-label="최소화">_</button>'
+      + '<span class="dm-win-ctl"><button type="button" class="dm-win-btn" data-act="back" aria-label="뒤로">◀</button>'
+      + '<button type="button" class="dm-win-btn" data-act="forward" aria-label="앞으로">▶</button>'
+      + '<button type="button" class="dm-win-btn" data-act="min" aria-label="최소화">_</button>'
       + '<button type="button" class="dm-win-btn" data-act="close" aria-label="닫기">×</button></span></header>'
       + '<div class="dm-win-body"></div>'
       + GRIP_DIRS.map((d) => `<span class="dm-grip dm-grip-${d}" data-dir="${d}"></span>`).join('');
     el.querySelector('.dm-win-title').textContent = title;
+    if (!opt.src) el.querySelectorAll('[data-act="back"], [data-act="forward"]').forEach((b) => { b.disabled = true; });
     const body = el.querySelector('.dm-win-body');
     if (opt.src) {
       const f = document.createElement('iframe');
@@ -628,6 +631,14 @@
   desk.addEventListener('click', (e) => {
     const btn = e.target.closest('.dm-win-btn');
     if (btn) {
+      if (btn.dataset.act === 'back' || btn.dataset.act === 'forward') {
+        // 창 안 앱(iframe)의 페이지 기록을 한 칸 뒤로/앞으로
+        const f = btn.closest('.dm-win').querySelector('iframe');
+        if (f && f.contentWindow) {
+          if (btn.dataset.act === 'back') f.contentWindow.history.back(); else f.contentWindow.history.forward();
+        }
+        return;
+      }
       const key = keyOf(btn.closest('.dm-win'));
       if (key === null) return;
       if (btn.dataset.act === 'close') close(key); else minimize(key);
