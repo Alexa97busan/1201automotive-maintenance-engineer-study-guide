@@ -29,7 +29,9 @@ body {
   font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.6;
-  -webkit-font-smoothing: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 .crt, #rain { display: none !important; }
 html.fx-curve #shell { filter: none; }
@@ -251,3 +253,24 @@ html[data-theme="dear"]:is([data-icons="new"], [data-icons="matrix"]) .dm-ico-im
 html[data-theme="dear"] .dm-px-new, html[data-theme="dear"] .dm-px-matrix { mix-blend-mode: multiply; }
 html[data-theme="dear"][data-icons="matrix"] .dm-px-matrix { filter: grayscale(1) brightness(1.5); }
 html[data-theme="dear"] .dm-folder-svg { color: var(--d-pink); }
+
+/* 가독성: 작은 글자를 키우고 자간을 줄이며 부드럽게 (한글은 대문자 변환·넓은 자간이 오히려 읽기 어렵다) */
+body { font-size: 16px; line-height: 1.7; letter-spacing: 0; }
+.label { font-size: 13px; letter-spacing: 0.02em; }
+.page-title .label { font-size: 12px; letter-spacing: 0.02em; }
+.nav a { font-size: 13px; letter-spacing: 0; }
+.btn { font-size: 13px; letter-spacing: 0; }
+.btn.sm { font-size: 12px; }
+.chip { font-size: 12px; letter-spacing: 0; }
+.block-head { font-size: 12px; letter-spacing: 0; }
+th { font-size: 13px; }
+.card h3, .card-title-row h3 { font-size: 15px; letter-spacing: 0.01em; }
+.q-stem { font-size: 17px; }
+.choice { line-height: 1.6; }
+html[data-theme="dear"] .dm-ico-label { font-size: calc(13px * var(--ui-scale)); letter-spacing: 0; }
+html[data-theme="dear"] .dm-win-title { font-size: 14px; }
+html[data-theme="dear"] .dm-ctx { font-size: calc(14px * var(--ui-scale)); }
+html[data-theme="dear"].mode-desktop .dm-menu-item { font-size: 14px; }
+html[data-theme="dear"].mode-desktop .dm-task-btn, html[data-theme="dear"].mode-desktop .dm-start { font-size: calc(13px * var(--ui-scale)); }
+html[data-theme="dear"] .dm-th-desc, html[data-theme="dear"] .dm-pal-btn { font-size: 0.9em; }
+.choice.no-ok { text-decoration: none; opacity: 0.72; }
