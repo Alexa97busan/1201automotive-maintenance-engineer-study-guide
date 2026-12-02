@@ -136,6 +136,8 @@
 
   /* ---------- 라우터 ---------- */
   async function route() {
+    /* 데스크탑 모드에서는 창(iframe)이 화면을 맡으므로 본문을 그리지 않는다 */
+    if (document.documentElement.classList.contains('mode-desktop')) return;
     const hash = (location.hash || '#/home').replace(/^#\/?/, '');
     const [name, a, b] = hash.split('/');
     const view = document.getElementById('view');
@@ -168,6 +170,12 @@
     STUDY.load();
     if (!location.hash) location.hash = '#/home';
     window.addEventListener('hashchange', route);
+    /* 데스크탑 모드를 켜거나 끌 때 본문을 다시 그린다 */
+    let deskMode = document.documentElement.classList.contains('mode-desktop');
+    document.addEventListener('themechange', () => {
+      const on = document.documentElement.classList.contains('mode-desktop');
+      if (on !== deskMode) { deskMode = on; route(); }
+    });
     route();
   }
 

@@ -138,6 +138,11 @@
     return Math.floor(Date.now() / 86400000);
   }
 
+  /* 같은 기기의 다른 창(데스크탑 모드의 iframe)이 저장하면 그 내용을 다시 읽는다 */
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY && e.newValue) { state = null; load(); }
+  });
+
   window.STUDY = {
     load, save, toast, normalizeCbt, normSrs, SRS_IV, todayEpochDay,
     exportBackup, importBackup,

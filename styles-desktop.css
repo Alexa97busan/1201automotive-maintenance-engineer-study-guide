@@ -1,41 +1,90 @@
 /* 데스크탑 모드 (js/desktop-mode.js). html.mode-desktop 일 때만 보인다. 색은 테마별로 아래에서 나눈다. */
-.dm-wall, .dm-taskbar, .dm-bar { display: none; }
+.dm-wall, .dm-desk, .dm-taskbar { display: none; }
+html:not(.mode-desktop) .dm-only { display: none; }
 
+/* 배경화면: data-wall = rain(매트릭스 비, 레인 캔버스가 보인다) / black / city */
 html.mode-desktop .dm-wall { display: block; position: fixed; inset: 0; z-index: 0; background: #000 url('assets/desk/wallpaper.jpg') center / cover no-repeat; }
-html.mode-desktop .hdr { display: none; }
-html.mode-desktop #shell { position: relative; z-index: 1; min-height: 100vh; padding-bottom: 56px; }
-html.mode-desktop .dm-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1040px; margin: 12px auto 0; padding: 6px 10px; font-size: 13px; }
-html.mode-desktop.dm-on-desk .dm-bar { display: none; }
+html.mode-desktop[data-wall="black"] .dm-wall { background: #000; }
+html.mode-desktop[data-wall="rain"] .dm-wall { background: transparent; }
+html.mode-desktop #shell, html.mode-desktop .hdr, html.mode-desktop .settings { display: none; }
+
+/* 창 안에 띄운 앱: 머리말과 설정 바를 숨긴다 */
+html.embed .hdr, html.embed .settings { display: none; }
+html.embed #shell { padding-top: 0; }
+
+/* 바탕화면 레이어 */
+html.mode-desktop .dm-desk { display: block; position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+html.mode-desktop .dm-icons { position: absolute; top: 12px; left: 12px; display: grid; grid-template-columns: 96px; gap: 8px; pointer-events: auto; }
+.dm-icon { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px; padding: 6px 4px; background: transparent; border: 1px solid transparent; font: inherit; cursor: pointer; }
+.dm-icon:hover, .dm-icon:focus-visible { border-color: currentColor; background: rgba(255, 255, 255, 0.08); outline: none; }
+.dm-ico-img { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; overflow: hidden; }
+.dm-ico-img img { width: 100%; height: 100%; object-fit: cover; }
+.dm-ico-glyph { font-size: 34px; line-height: 1; }
+.dm-ico-label { font-size: 12px; line-height: 1.3; text-align: center; padding: 1px 4px; }
+
+/* 창 */
+.dm-win { position: absolute; display: flex; flex-direction: column; min-width: 320px; min-height: 200px; pointer-events: auto; }
+.dm-win.min { display: none; }
+.dm-win-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 30px; padding: 0 6px 0 10px; cursor: grab; user-select: none; touch-action: none; font-size: 13px; }
+.dm-win-bar:active { cursor: grabbing; }
+.dm-win-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-win-ctl { display: flex; gap: 4px; }
+.dm-win-btn { width: 26px; height: 22px; padding: 0; font: inherit; line-height: 1; cursor: pointer; }
+.dm-win-body { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.dm-win-body iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.dm-panel { position: absolute; inset: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: auto; box-sizing: border-box; font-size: 14px; }
+.dm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dm-check { justify-content: flex-start; }
+
+/* 작업표시줄 */
 html.mode-desktop .dm-taskbar { display: flex; align-items: center; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; height: 44px; z-index: 30; padding: 0 8px; font-size: 12px; }
+html.mode-desktop .dm-start { font: inherit; font-weight: 700; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
 html.mode-desktop .dm-menu { position: absolute; left: 8px; bottom: 50px; display: flex; flex-direction: column; min-width: 230px; padding: 6px; }
 html.mode-desktop .dm-menu[hidden] { display: none; }
-html.mode-desktop .dm-quick { display: flex; gap: 4px; overflow: hidden; min-width: 0; }
+html.mode-desktop .dm-menu-item { display: block; width: 100%; text-align: left; padding: 6px 10px; font: inherit; background: transparent; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+html.mode-desktop .dm-menu-site { margin-top: 4px; }
+html.mode-desktop .dm-quick { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; }
+html.mode-desktop .dm-task-btn { font: inherit; font-size: 12px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; background: transparent; border: 1px solid transparent; cursor: pointer; }
 html.mode-desktop .dm-clock { margin-left: auto; white-space: nowrap; }
-html.mode-desktop .dm-start, html.mode-desktop .dm-menu-item, html.mode-desktop .dm-quick-btn, html.mode-desktop .dm-close { font: inherit; cursor: pointer; white-space: nowrap; }
-.dm-menu-item { display: block; text-align: left; width: 100%; padding: 6px 10px; background: transparent; border: 1px solid transparent; }
-.dm-menu-site { margin-top: 4px; }
-.dm-quick-btn { padding: 3px 8px; background: transparent; border: 1px solid transparent; }
-@media (max-width: 760px) { html.mode-desktop .dm-quick { display: none; } }
+
+@media (max-width: 760px) {
+  html.mode-desktop .dm-quick { display: none; }
+  html.mode-desktop .dm-win { left: 0 !important; top: 0 !important; width: 100vw !important; height: calc(100vh - 44px) !important; }
+}
 
 /* 매트릭스 */
-html[data-theme="matrix"].mode-desktop .dm-wall { opacity: 0.55; }
+html[data-theme="matrix"].mode-desktop[data-wall="city"] .dm-wall { opacity: 0.6; }
+html[data-theme="matrix"] .dm-icon { color: var(--matrix-bloom); }
+html[data-theme="matrix"] .dm-ico-img { border: var(--hairline); background: var(--matrix-obsidian); }
+html[data-theme="matrix"] .dm-ico-label { background: rgba(0, 0, 0, 0.6); color: var(--matrix-bloom); }
+html[data-theme="matrix"] .dm-icon:hover, html[data-theme="matrix"] .dm-icon:focus-visible { border-color: var(--matrix-phosphor); background: rgba(var(--ph-rgb), 0.12); }
+html[data-theme="matrix"] .dm-win { background: var(--matrix-void); border: 1px solid var(--matrix-phosphor); box-shadow: var(--glow); color: var(--matrix-bloom); }
+html[data-theme="matrix"] .dm-win-bar { background: rgba(var(--ph-rgb), 0.18); border-bottom: 1px solid var(--matrix-phosphor); color: var(--matrix-phosphor); }
+html[data-theme="matrix"] .dm-win-btn { background: transparent; color: var(--matrix-phosphor); border: 1px solid var(--matrix-phosphor); }
+html[data-theme="matrix"] .dm-win-btn:hover { background: var(--matrix-phosphor); color: var(--matrix-void); }
 html[data-theme="matrix"].mode-desktop .dm-taskbar { background: var(--matrix-void); border-top: 1px solid var(--matrix-phosphor); color: var(--matrix-phosphor); }
-html[data-theme="matrix"].mode-desktop .dm-start { background: var(--matrix-phosphor); color: var(--matrix-void); border: 1px solid var(--matrix-phosphor); padding: 4px 12px; font-weight: 700; }
+html[data-theme="matrix"].mode-desktop .dm-start { background: var(--matrix-phosphor); color: var(--matrix-void); border: 1px solid var(--matrix-phosphor); }
 html[data-theme="matrix"].mode-desktop .dm-menu { background: var(--matrix-void); border: 1px solid var(--matrix-phosphor); box-shadow: var(--glow); }
-html[data-theme="matrix"].mode-desktop .dm-menu-item, html[data-theme="matrix"].mode-desktop .dm-quick-btn { color: var(--matrix-bloom); }
-html[data-theme="matrix"].mode-desktop .dm-menu-item:hover, html[data-theme="matrix"].mode-desktop .dm-quick-btn:hover, html[data-theme="matrix"].mode-desktop .dm-quick-btn:focus-visible { border-color: var(--matrix-phosphor); background: rgba(var(--ph-rgb), 0.12); outline: none; }
-html[data-theme="matrix"].mode-desktop .dm-bar { background: var(--card); border: 1px solid rgba(var(--ph-rgb), 0.35); color: var(--matrix-emerald); }
-html[data-theme="matrix"].mode-desktop .dm-close { color: var(--matrix-phosphor); border: 1px solid var(--matrix-phosphor); background: transparent; padding: 2px 10px; text-decoration: none; }
+html[data-theme="matrix"].mode-desktop .dm-menu-item, html[data-theme="matrix"].mode-desktop .dm-task-btn { color: var(--matrix-bloom); }
+html[data-theme="matrix"].mode-desktop .dm-menu-item:hover, html[data-theme="matrix"].mode-desktop .dm-task-btn:hover { border-color: var(--matrix-phosphor); background: rgba(var(--ph-rgb), 0.12); }
+html[data-theme="matrix"].mode-desktop .dm-task-btn.on { background: var(--matrix-phosphor); color: var(--matrix-void); }
 
 /* 올드맥 흑백 픽셀 */
-html[data-theme="mac"].mode-desktop .dm-wall { background-color: #FFFFFF; filter: grayscale(1) contrast(1.6); }
+html[data-theme="mac"].mode-desktop[data-wall="rain"] .dm-wall { display: block; background: #FFFFFF radial-gradient(#000000 0.6px, transparent 0.7px) 0 0 / 4px 4px; }
+html[data-theme="mac"].mode-desktop[data-wall="city"] .dm-wall { filter: grayscale(1) contrast(1.6); }
+html[data-theme="mac"] .dm-icon { color: #000000; font-family: var(--font-pixel); }
+html[data-theme="mac"] .dm-icon:hover, html[data-theme="mac"] .dm-icon:focus-visible { background: #000000; color: #FFFFFF; border-color: #000000; }
+html[data-theme="mac"] .dm-ico-img { border: 2px solid #000000; background: #FFFFFF; }
+html[data-theme="mac"] .dm-ico-img img { filter: grayscale(1) contrast(1.6); }
+html[data-theme="mac"] .dm-ico-label { background: #FFFFFF; color: #000000; font-size: 11px; }
+html[data-theme="mac"] .dm-win { background: #FFFFFF; border: 2px solid #000000; box-shadow: 3px 3px 0 #000000; color: #000000; font-family: var(--font-pixel); }
+html[data-theme="mac"] .dm-win-bar { background: repeating-linear-gradient(0deg, #FFFFFF 0 2px, #000000 2px 3px); border-bottom: 2px solid #000000; }
+html[data-theme="mac"] .dm-win-title { background: #FFFFFF; padding: 0 6px; }
+html[data-theme="mac"] .dm-win-btn { background: #FFFFFF; color: #000000; border: 2px solid #000000; }
+html[data-theme="mac"] .dm-win-btn:hover { background: #000000; color: #FFFFFF; }
 html[data-theme="mac"].mode-desktop .dm-taskbar { background: #FFFFFF; border-top: 2px solid #000000; color: #000000; font-family: var(--font-pixel); }
 html[data-theme="mac"].mode-desktop .dm-start { background: #000000; color: #FFFFFF; border: 2px solid #000000; padding: 2px 10px; }
 html[data-theme="mac"].mode-desktop .dm-menu { background: #FFFFFF; border: 2px solid #000000; box-shadow: 3px 3px 0 #000000; font-family: var(--font-pixel); }
-html[data-theme="mac"].mode-desktop .dm-menu-item, html[data-theme="mac"].mode-desktop .dm-quick-btn { color: #000000; font-family: var(--font-pixel); }
-html[data-theme="mac"].mode-desktop .dm-menu-item:hover, html[data-theme="mac"].mode-desktop .dm-quick-btn:hover, html[data-theme="mac"].mode-desktop .dm-quick-btn:focus-visible { background: #000000; color: #FFFFFF; outline: none; }
-html[data-theme="mac"].mode-desktop .dm-bar { background: #FFFFFF; border: 2px solid #000000; box-shadow: 3px 3px 0 #000000; font-family: var(--font-pixel); }
-html[data-theme="mac"].mode-desktop .dm-close { color: #000000; border: 2px solid #000000; background: #FFFFFF; padding: 2px 8px; text-decoration: none; }
-
-/* 가상 PC 화면 안의 작업표시줄은 하단 작업표시줄과 중복되므로 데스크탑 모드에서 숨김 */
-html.mode-desktop .desk-task { display: none; }
+html[data-theme="mac"].mode-desktop .dm-menu-item, html[data-theme="mac"].mode-desktop .dm-task-btn { color: #000000; font-family: var(--font-pixel); }
+html[data-theme="mac"].mode-desktop .dm-menu-item:hover, html[data-theme="mac"].mode-desktop .dm-task-btn:hover { background: #000000; color: #FFFFFF; }
+html[data-theme="mac"].mode-desktop .dm-task-btn.on { background: #000000; color: #FFFFFF; border: 2px solid #000000; }
