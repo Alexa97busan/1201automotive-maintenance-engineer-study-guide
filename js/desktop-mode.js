@@ -499,6 +499,7 @@
       + '<span class="dm-win-ctl"><button type="button" class="dm-win-btn" data-act="back" aria-label="뒤로">◀</button>'
       + '<button type="button" class="dm-win-btn" data-act="forward" aria-label="앞으로">▶</button>'
       + '<button type="button" class="dm-win-btn" data-act="min" aria-label="최소화">_</button>'
+      + '<button type="button" class="dm-win-btn" data-act="max" aria-label="최대화" title="최대화 (제목줄 더블클릭)">□</button>'
       + '<button type="button" class="dm-win-btn" data-act="close" aria-label="닫기">×</button></span></header>'
       + '<div class="dm-win-body"></div>'
       + GRIP_DIRS.map((d) => `<span class="dm-grip dm-grip-${d}" data-dir="${d}"></span>`).join('');
@@ -595,6 +596,7 @@
   }
 
   function snapRect(zone) {
+    if (zone === 'max') return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight - TASK_H };
     const hw = Math.floor(window.innerWidth / 2);
     return {
       left: zone === 'left' ? 0 : hw,
@@ -610,12 +612,31 @@
     w.el.style.width = r.width + 'px';
     w.el.style.height = r.height + 'px';
     w.snap = null;
+    setMaxBtn(w);
+  }
+
+  // 최대화 버튼 모양: 최대화 상태에서는 '복원(❐)' 으로 바뀐다
+  function setMaxBtn(w) {
+    const b = w.el.querySelector('[data-act="max"]');
+    if (!b) return;
+    const on = w.snap === 'max';
+    b.textContent = on ? '❐' : '□';
+    b.setAttribute('aria-label', on ? '이전 크기로' : '최대화');
+    b.title = on ? '이전 크기로 (제목줄 더블클릭)' : '최대화 (제목줄 더블클릭)';
+  }
+
+  function toggleMax(key) {
+    const w = wins.get(key);
+    if (!w || w.min) return;
+    if (w.snap === 'max') applyRect(w, w.rect); else snapTo(w, 'max');
+    focus(key);
   }
 
   function snapTo(w, zone) {
     if (!w.snap) w.rect = { left: w.el.offsetLeft, top: w.el.offsetTop, width: w.el.offsetWidth, height: w.el.offsetHeight };
     applyRect(w, snapRect(zone));
     w.snap = zone;
+    setMaxBtn(w);
   }
 
   function showSnapPreview(zone) {
@@ -694,7 +715,7 @@
       el.style.top = t + 'px';
       el.style.width = wd + 'px';
       el.style.height = ht + 'px';
-      w.snap = null; // 직접 크기를 바꾸면 붙이기 상태를 푼다
+      w.snap = null; setMaxBtn(w); // 직접 크기를 바꾸면 붙이기·최대화 상태를 푼다
     };
     const up = () => {
       grip.removeEventListener('pointermove', move);
@@ -740,6 +761,14 @@
     startMarquee(e, e.ctrlKey || e.metaKey || e.shiftKey);
   });
 
+  // 제목줄 더블클릭: 최대화 ↔ 이전 크기
+  desk.addEventListener('dblclick', (e) => {
+    const bar = e.target.closest('.dm-win-bar');
+    if (!bar || e.target.closest('.dm-win-btn')) return;
+    const key = keyOf(bar.closest('.dm-win'));
+    if (key !== null) toggleMax(key);
+  });
+
   desk.addEventListener('click', (e) => {
     const btn = e.target.closest('.dm-win-btn');
     if (btn) {
@@ -747,7 +776,9 @@
       if (btn.dataset.act === 'forward') { navigate(1); return; }
       const key = keyOf(btn.closest('.dm-win'));
       if (key === null) return;
-      if (btn.dataset.act === 'close') close(key); else minimize(key);
+      if (btn.dataset.act === 'close') close(key);
+      else if (btn.dataset.act === 'max') toggleMax(key);
+      else minimize(key);
       return;
     }
     const icon = e.target.closest('.dm-icon');
