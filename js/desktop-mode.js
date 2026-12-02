@@ -338,6 +338,43 @@
   let z = 20;
   let activeKey = null;
 
+  /* 바탕화면 뒤로/앞으로: 창을 앞으로 가져온 순서를 기록한다. 크롬 기록과는 무관하다. */
+  const navHist = []; // 앞으로 가져온 창 key 순서
+  let navIdx = -1;
+  let navigating = false;
+
+  function pushNav(key) {
+    if (navigating || navHist[navIdx] === key) return;
+    navHist.splice(navIdx + 1);
+    navHist.push(key);
+    if (navHist.length > 50) navHist.shift();
+    navIdx = navHist.length - 1;
+  }
+
+  // dir 방향(-1 뒤, 1 앞)에서 지금도 열려 있는 창의 기록 위치 (없으면 -1)
+  function findNav(dir) {
+    for (let i = navIdx + dir; i >= 0 && i < navHist.length; i += dir) {
+      if (wins.has(navHist[i])) return i;
+    }
+    return -1;
+  }
+
+  function navigate(dir) {
+    const i = findNav(dir);
+    if (i < 0) return;
+    navIdx = i;
+    navigating = true;
+    focus(navHist[i]);
+    navigating = false;
+  }
+
+  function updateNavButtons() {
+    const canBack = findNav(-1) >= 0;
+    const canFwd = findNav(1) >= 0;
+    document.querySelectorAll('.dm-win [data-act="back"]').forEach((b) => { b.disabled = !canBack; });
+    document.querySelectorAll('.dm-win [data-act="forward"]').forEach((b) => { b.disabled = !canFwd; });
+  }
+
   function keyOf(el) {
     for (const [k, w] of wins) if (w.el === el) return k;
     return null;
@@ -394,7 +431,6 @@
       + '<div class="dm-win-body"></div>'
       + GRIP_DIRS.map((d) => `<span class="dm-grip dm-grip-${d}" data-dir="${d}"></span>`).join('');
     el.querySelector('.dm-win-title').textContent = title;
-    if (!opt.src) el.querySelectorAll('[data-act="back"], [data-act="forward"]').forEach((b) => { b.disabled = true; });
     const body = el.querySelector('.dm-win-body');
     if (opt.src) {
       const f = document.createElement('iframe');
@@ -419,11 +455,13 @@
   function focus(key) {
     const w = wins.get(key);
     if (!w) return;
+    pushNav(key);
     w.min = false;
     w.el.classList.remove('min');
     w.el.style.zIndex = ++z;
     activeKey = key;
     renderRunning();
+    updateNavButtons();
   }
 
   function minimize(key) {
@@ -442,6 +480,7 @@
     wins.delete(key);
     if (activeKey === key) activeKey = null;
     renderRunning();
+    updateNavButtons();
   }
 
   function closeAll() {
@@ -631,14 +670,8 @@
   desk.addEventListener('click', (e) => {
     const btn = e.target.closest('.dm-win-btn');
     if (btn) {
-      if (btn.dataset.act === 'back' || btn.dataset.act === 'forward') {
-        // 창 안 앱(iframe)의 페이지 기록을 한 칸 뒤로/앞으로
-        const f = btn.closest('.dm-win').querySelector('iframe');
-        if (f && f.contentWindow) {
-          if (btn.dataset.act === 'back') f.contentWindow.history.back(); else f.contentWindow.history.forward();
-        }
-        return;
-      }
+      if (btn.dataset.act === 'back') { navigate(-1); return; }
+      if (btn.dataset.act === 'forward') { navigate(1); return; }
       const key = keyOf(btn.closest('.dm-win'));
       if (key === null) return;
       if (btn.dataset.act === 'close') close(key); else minimize(key);
