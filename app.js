@@ -146,6 +146,16 @@
   }
 
   // ---------- Helpers ----------
+  function showDataError(err) {
+    const main = document.getElementById('app-main');
+    if (!main) return;
+    main.innerHTML = `
+      <div class="max-w-lg mx-auto rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-rose-900">
+        <h2 class="font-bold text-base mb-1">데이터 로드 실패</h2>
+        <p class="text-xs leading-relaxed">${esc((err && err.message) || String(err))}</p>
+      </div>`;
+  }
+
   function esc(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -317,6 +327,28 @@
         return b ? blockCard(b) : '';
       })
       .join('');
+  }
+
+  // 절 하나를 그리려면 그 장 데이터가 필요하다 → 로드 후 재렌더
+  async function ensureForRender() {
+    const needed = [];
+    if (state.activeTab === 'practice' || state.activeTab === 'theory') {
+      needed.push(state.theoryView.sectionId);
+    }
+    if (state.activeTab === 'practice' && state.practice.currentIdx >= 0) {
+      const q = state.questions[state.practice.currentIdx];
+      if (q && q.section_id) needed.push(q.section_id);
+    }
+    if (!needed.length) return false;
+    let loaded = false;
+    for (const sid of needed.filter(Boolean)) {
+      const sec = state.theory.sections[sid];
+      if (sec && sec._stub) {
+        await ensureSection(sid);
+        loaded = true;
+      }
+    }
+    return loaded;
   }
 
   // ---------- Navigation ----------
@@ -527,6 +559,8 @@
     const isBookmarked = !!state.progress.bookmarks[q.id];
     const secObj = state.theory.sections[q.section_id];
     const secTitle = secObj ? secObj.title : q.section_ref || '';
+    // stub이어도 제목은 인덱스에서 받아온 값이라 그대로 쓸 수 있다
+    // (blocks/images만 비어 있으므로 문항 카드 렌더에는 영향 없음)
 
     const choicesHtml = q.choices
       .map((choiceText, idx) => {
@@ -1163,6 +1197,38 @@
   function render() {
     const main = document.getElementById('app-main');
     if (!main) return;
+    // 이론 탭: 현재 장이 아직 안 받아졌으면 로딩 표시 + 백그라운드 로드
+    if (state.activeTab === 'theory') {
+      const kw = state.theoryView.search.trim();
+      if (kw && state.theory._index) {
+        const missing = state.theory.chapters
+          .map((c) => String(c.chapter_id))
+          .filter((id) => !state.theory._loaded.has(id));
+        if (missing.length) {
+          main.innerHTML = `
+            <div class="flex flex-col items-center justify-center py-24 text-slate-500">
+              <div class="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-3"></div>
+              <p class="text-sm font-medium">전체 이론을 검색하는 중… (${missing.length}장)</p>
+            </div>`;
+          Promise.all(missing.map((id) => loadChapter(id)))
+            .then(() => render())
+            .catch(showDataError);
+          return;
+        }
+      }
+      const cur = state.theory.sections[state.theoryView.sectionId];
+      if (cur && cur._stub) {
+        main.innerHTML = `
+          <div class="flex flex-col items-center justify-center py-24 text-slate-500">
+            <div class="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-3"></div>
+            <p class="text-sm font-medium">${esc(state.theoryView.sectionId.split('-')[0])}장 이론을 불러오는 중…</p>
+          </div>`;
+        ensureSection(state.theoryView.sectionId)
+          .then(() => render())
+          .catch(showDataError);
+        return;
+      }
+    }
     if (state.activeTab === 'home') main.innerHTML = renderHome();
     else if (state.activeTab === 'exam') main.innerHTML = renderExam();
     else if (state.activeTab === 'practice') main.innerHTML = renderPractice();
@@ -1342,8 +1408,12 @@
         return;
       }
       if (target.dataset.selectSec) {
-        state.theoryView.sectionId = target.dataset.selectSec;
+        const sid = target.dataset.selectSec;
+        state.theoryView.sectionId = sid;
         render();
+        ensureSection(sid).then((sec) => {
+          if (sec && !sec._stub) render();
+        }).catch(showDataError);
         return;
       }
       if (target.dataset.sumTab) {
@@ -1432,14 +1502,14 @@
     try {
       const [qRes, tRes, sRes] = await Promise.all([
         fetch('data/questions.json'),
-        fetch('data/theory.json'),
+        fetch('data/theory/theory_index.json'),
         fetch('data/summary.json'),
       ]);
       if (!qRes.ok || !tRes.ok || !sRes.ok) {
         throw new Error('데이터 파일을 불러올 수 없습니다.');
       }
       state.questions = await qRes.json();
-      state.theory = await tRes.json();
+      state.theory = await loadTheoryIndex(tRes);
       state.summary = await sRes.json();
       updateHeaderProgress();
       setTab('home');
@@ -1451,6 +1521,73 @@
         </div>
       `;
     }
+  }
+
+  // ---------- Theory: 장별 지연 로딩 ----------
+  const CHAPTER_CACHE = new Map(); // chapter_id -> Promise
+
+  async function loadTheoryIndex(res) {
+    const idx = await res.json();
+    const sections = {};
+    // 알려진 절(문항의 section_id)은 인덱스의 start_page로 최소 정보 선확보
+    // (질문 카드에서 절 제목을 바로 보여주기 위함)
+    for (const ch of idx.chapters) {
+      for (const sec of ch.sections) {
+        sections[sec.section_id] = {
+          section_id: sec.section_id,
+          chapter_id: ch.chapter_id,
+          title: sec.title,
+          start_page: sec.start_page,
+          end_page: sec.end_page,
+          blocks: [],
+          images: [],
+          flow: [],
+          _stub: true,
+        };
+      }
+    }
+    // build_*.py 는 section_ids 를, 인덱스는 sections 배열을 쓴다 → 둘 다 채운다
+    const chapters = idx.chapters.map((ch) => ({
+      ...ch,
+      section_ids: ch.sections.map((sec) => sec.section_id),
+    }));
+    return { chapters, sections, _loaded: new Set(), _index: idx };
+  }
+
+  // 장 하나를 받아 state.theory.sections를 실제 내용으로 채운다
+  function loadChapter(chapterId) {
+    if (!state.theory._index) return Promise.resolve();
+    if (state.theory._loaded.has(String(chapterId))) return Promise.resolve();
+    const key = String(chapterId);
+    if (!CHAPTER_CACHE.has(key)) {
+      const ch = state.theory.chapters.find((c) => String(c.chapter_id) === key);
+      const file = (ch && ch.file) || `data/theory/ch${key}.json`;
+      CHAPTER_CACHE.set(
+        key,
+        fetch(file)
+          .then((r) => {
+            if (!r.ok) throw new Error(`이론 데이터(ch${key})를 불러올 수 없습니다.`);
+            return r.json();
+          })
+          .then((d) => {
+            Object.assign(state.theory.sections, d.sections);
+            state.theory._loaded.add(key);
+          })
+          .catch((err) => {
+            CHAPTER_CACHE.delete(key);
+            throw err;
+          })
+      );
+    }
+    return CHAPTER_CACHE.get(key);
+  }
+
+  async function ensureSection(sectionId) {
+    const sec = state.theory.sections[sectionId];
+    if (!sec) return null;
+    if (!sec._stub) return sec;
+    await loadChapter(sec.chapter_id);
+    return state.theory.sections[sectionId] || null;
   }
 
   init();

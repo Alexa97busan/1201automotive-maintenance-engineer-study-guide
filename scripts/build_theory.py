@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Step 2: Parse all Theory chapters (0~10, p.9~449) into data/theory.json."""
+"""Step 2: Parse all Theory chapters (0~10, p.9~449) into data/theory/.
+
+Outputs:
+  data/theory/theory.json        full combined data (kept for compatibility)
+  data/theory/theory_index.json  chapter/section index (for lazy loading)
+  data/theory/ch<N>.json         one file per chapter (loaded on demand)
+"""
 
 import glob
 import json
@@ -12,6 +18,8 @@ CH_MARKER_RE = re.compile(r"⟦c\s*h\s*([\d\s]+)⟧")
 SEC_MARKER_RE = re.compile(r"⟦s\s*([\d\s]+)-\s*([\d\s]+)⟧")
 END_MARKER_RE = re.compile(r"⟦e\s*([\d\s]+)⟧")
 FOOTER_RE = re.compile(r"^자동차정비산업기사 이론·문제 총정리\s*·\s*\d+\s*$")
+
+OUT_DIR = "data/theory"
 
 BLOCK_TYPES = {
     "핵심 한눈에",
@@ -349,13 +357,58 @@ def main():
     if cur_sec is not None:
         flush_sec(449)
 
-    os.makedirs("data", exist_ok=True)
-    out_path = "data/theory.json"
+    os.makedirs(OUT_DIR, exist_ok=True)
+    out_path = os.path.join(OUT_DIR, "theory.json")
     with open(out_path, "w", encoding="utf-8") as f:
-        json.dump({"chapters": chapters, "sections": sections}, f, ensure_ascii=False, indent=2)
+        json.dump({"chapters": chapters, "sections": sections}, f, ensure_ascii=False)
 
-    size_kb = os.path.getsize(out_path) / 1024
-    print(f"Built {len(chapters)} chapters, {len(sections)} sections -> {out_path} ({size_kb:.1f} KB)")
+    # 장별 분할: 모바일 지연 로딩용 (앱은 필요한 장만 받는다)
+    total_kb = 0
+    for ch in chapters:
+        cid = ch["chapter_id"]
+        ch_secs = {sid: sections[sid] for sid in ch["section_ids"] if sid in sections}
+        ch_path = os.path.join(OUT_DIR, f"ch{cid}.json")
+        with open(ch_path, "w", encoding="utf-8") as f:
+            json.dump({"chapters": [ch], "sections": ch_secs}, f, ensure_ascii=False)
+        total_kb += os.path.getsize(ch_path) / 1024
+
+    index_path = os.path.join(OUT_DIR, "theory_index.json")
+    with open(index_path, "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "chapter_count": len(chapters),
+                "section_count": len(sections),
+                "chapters": [
+                    {
+                        "chapter_id": ch["chapter_id"],
+                        "title": ch["title"],
+                        "start_page": ch["start_page"],
+                        "file": f"data/theory/ch{ch['chapter_id']}.json",
+                        "sections": [
+                            {
+                                "section_id": sid,
+                                "title": sections[sid]["title"],
+                                "start_page": sections[sid]["start_page"],
+                                "end_page": sections[sid]["end_page"],
+                            }
+                            for sid in ch["section_ids"]
+                            if sid in sections
+                        ],
+                    }
+                    for ch in chapters
+                ],
+            },
+            f,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+
+    print(
+        f"Built {len(chapters)} chapters, {len(sections)} sections -> {out_path} "
+        f"({os.path.getsize(out_path)/1024:.1f} KB, compact)"
+    )
+    print(f"Split -> {OUT_DIR}/ch*.json ({len(chapters)} files, {total_kb:.1f} KB total)")
+    print(f"Index -> {index_path} ({os.path.getsize(index_path)/1024:.1f} KB)")
 
 
 if __name__ == "__main__":
