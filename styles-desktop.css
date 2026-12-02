@@ -207,8 +207,15 @@ html[data-theme="nature"][data-icons="auto"] :is(.dm-px-new, .dm-px-matrix, .dm-
 html[data-icons="nature"] .dm-px-nature, html[data-theme="nature"][data-icons="auto"] .dm-px-nature { display: block; filter: none; mix-blend-mode: normal; }
 html[data-icons="nature"] .dm-ico-img, html[data-theme="nature"][data-icons="auto"] .dm-ico-img { background: transparent; border: 0; box-shadow: none; }
 
-/* 라이브 배경(자연 테마만 styles-nature.css 에서 켬)과 재생/멈춤 버튼 */
-#live-bg { display: none; }
+/* 해안가 아이콘 */
+.dm-px-coast { display: none; }
+html[data-icons="coast"] :is(.dm-px-new, .dm-px-matrix, .dm-px-dear, .dm-px-win, .dm-px-nature),
+html[data-theme="coast"][data-icons="auto"] :is(.dm-px-new, .dm-px-matrix, .dm-px-dear, .dm-px-win, .dm-px-nature) { display: none; }
+html[data-icons="coast"] .dm-px-coast, html[data-theme="coast"][data-icons="auto"] .dm-px-coast { display: block; filter: none; mix-blend-mode: normal; }
+html[data-icons="coast"] .dm-ico-img, html[data-theme="coast"][data-icons="auto"] .dm-ico-img { background: transparent; border: 0; box-shadow: none; }
+
+/* 배경(자연=라이브, 해안가=사진; 각 테마 CSS 에서 켬)과 자연 테마 재생/멈춤 버튼 */
+#live-bg, #live-coast { display: none; }
 .dm-live-btn { display: none; }
 html[data-theme="nature"].mode-desktop .dm-live-btn { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; border-radius: 999px; background: rgba(255,255,255,.12); color: #EAF5DC; border: 1px solid rgba(190,230,150,.45); }
 html[data-theme="nature"].mode-desktop .dm-live-btn:hover { background: rgba(255,255,255,.22); }
@@ -232,6 +239,10 @@ html[data-theme="nature"].mode-desktop .dm-live-btn[aria-pressed="true"] { backg
 .dm-th-prev.p-dear b { background: #EFE9DF; border: 1px solid #26305C; box-shadow: 2px 2px 0 rgba(38, 48, 92, .35); }
 .dm-th-prev.p-dear i { background: #1E3FAE; }
 .dm-th-prev.p-dear u { background: #EBA9BD; }
+.dm-th-prev.p-coast { background: #8FB3D6 url("assets/coast/coast-photo.webp") center / cover; }
+.dm-th-prev.p-coast b { background: #F8F5EE; border-radius: 6px; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+.dm-th-prev.p-coast i { background: linear-gradient(90deg, #2D6FA8, #5FA8D6); border-radius: 6px 6px 0 0; }
+.dm-th-prev.p-coast u { background: #F4B393; border-radius: 3px; }
 .dm-th-prev.p-nature { background: #2E5A22 url("assets/nature/nature-bg.webp") center / cover; }
 .dm-th-prev.p-nature b { background: #F4F6EC; border-radius: 6px; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
 .dm-th-prev.p-nature i { background: linear-gradient(90deg, #2F6B3A, #5E9B4A); border-radius: 6px 6px 0 0; }
@@ -257,6 +268,7 @@ html[data-theme="nature"].mode-desktop .dm-live-btn[aria-pressed="true"] { backg
 .dm-ic-card[aria-pressed="true"] .dm-th-name::after { content: "  ✓"; }
 .dm-ic-prev { display: flex; align-items: center; justify-content: center; gap: 4px; height: 52px; border: 1px solid #666; }
 .dm-ic-prev img { width: 28px; height: 28px; image-rendering: pixelated; }
+.dm-ic-prev.set-coast { background: #4E8FC8; }
 .dm-ic-prev.set-nature { background: #3C6E2E; }
 .dm-ic-prev.set-win { background: #008585; }
 .dm-ic-prev.set-dear { background: #9DB9E8; }
