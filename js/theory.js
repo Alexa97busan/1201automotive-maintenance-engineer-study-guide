@@ -35,7 +35,11 @@
             <h3>${esc(c.title)}</h3>
             <div class="stat-sub">${c.section_ids.length}개 절</div>
             <ul class="list" style="margin-top:8px">
-              ${c.section_ids.map((sid) => `<li><a href="#/theory/${esc(sid)}">${esc(sid)} ${esc(theory.sections[sid] ? theory.sections[sid].title : '')}</a></li>`).join('')}
+              ${c.section_ids.map((sid) => {
+                const sec = theory.sections[sid];
+                const pdfHref = sec ? `#/pdf/${sec.start_page}` : `#/theory/${esc(sid)}`;
+                return `<li><a href="${pdfHref}">${esc(sid)} ${esc(sec ? sec.title : '')}</a> <a class="stat-sub" href="#/theory/${esc(sid)}">요약</a></li>`;
+              }).join('')}
             </ul>
           </div>`).join('')}
       </div>`;
