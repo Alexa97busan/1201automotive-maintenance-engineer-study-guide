@@ -143,6 +143,12 @@
   }
 
   /* ---------- 모의고사 진행 ---------- */
+  // 실전 모의고사 OMR(문항 번호판)은 접어 둘 수 있다. 기본은 접힘, 상태는 저장. 경과 시간·응답 수는 접어도 보인다.
+  const OMR_KEY = 'study-omr-open';
+  function omrOpen() {
+    try { return localStorage.getItem(OMR_KEY) === '1'; } catch (e) { return false; }
+  }
+
   function renderRun(no) {
     stopTimer();
     const list = examQs(no);
@@ -161,13 +167,15 @@
     }).join('');
     view.innerHTML = `
       <div class="page-title"><span class="label">${no}회 · 진행 중</span>실전 모의고사 ${no}회</div>
-      <div class="card">
-        <div class="row" style="justify-content:space-between">
+      <details class="card omr-panel" ${omrOpen() ? 'open' : ''}>
+        <summary class="omr-sum">
+          <span class="pr-sum-arrow" aria-hidden="true">▸</span>
           <span class="mono">경과 <span id="elapsed">${fmt(Math.floor((Date.now() - draft.startedAt) / 1000))}</span></span>
           <span class="mono">응답 ${answered}/60</span>
-        </div>
+          <span class="pr-sum-hint">OMR ${omrOpen() ? '접기' : '펼치기'}</span>
+        </summary>
         <div class="row" style="margin-top:10px;gap:4px">${palette}</div>
-      </div>
+      </details>
       <div class="card">
         <div class="q-head"><span class="chip ink">${draft.idx + 1} / ${list.length}</span><span class="chip">${esc(chapterTitles[q.chapter_id] || '')}</span></div>
         <div class="q-stem">${esc(q.question)}</div>
@@ -179,6 +187,12 @@
           <button class="btn primary" data-submit="1">제출하고 채점</button>
         </div>
       </div>`;
+    const omr = view.querySelector('.omr-panel');
+    if (omr) omr.addEventListener('toggle', () => {
+      try { localStorage.setItem(OMR_KEY, omr.open ? '1' : '0'); } catch (e) { /* 저장 불가 */ }
+      const h = omr.querySelector('.pr-sum-hint');
+      if (h) h.textContent = 'OMR ' + (omr.open ? '접기' : '펼치기');
+    });
     timer = setInterval(() => {
       const el = document.getElementById('elapsed');
       if (el) el.textContent = fmt(Math.floor((Date.now() - draft.startedAt) / 1000));
