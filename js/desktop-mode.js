@@ -1,7 +1,7 @@
-/* 데스크탑 모드: 바탕화면 아이콘(픽셀, 칸에 맞춰 놓임·겹치지 않음·드래그 이동·다중 선택·새 폴더) + 창(이동·8방향 크기 조절·최소화·닫기·좌우 붙이기) + 하단 작업표시줄.
+/* 데스크탑 모드: 바탕화면 아이콘(픽셀, 원하는 곳에 자유롭게 놓음·겹치지 않음·드래그 이동·다중 선택·새 폴더) + 창(이동·8방향 크기 조절·최소화·닫기·좌우 붙이기) + 하단 작업표시줄.
  * 아이콘을 누르면 앱이 창 안에 열린다. 앱은 같은 사이트를 ?embed=1 로 iframe에 띄운다.
  * 창을 화면 왼쪽/오른쪽 끝으로 끌어 놓으면 좌우 절반 크기로 붙는다.
- * 설정(study-theme-v1): mode(모드). 아이콘 위치는 study-desk-layout-v1, 폴더 목록은 study-desk-folders-v1 에 저장한다.
+ * 설정(study-theme-v1): mode(모드). 아이콘 위치는 study-desk-pos-v1, 폴더 목록은 study-desk-folders-v1 에 저장한다.
  * 학습 기록은 같은 저장소를 공유한다 (state.js 가 다른 창의 저장을 반영).
  */
 (function () {
@@ -10,10 +10,11 @@
   const TASK_H = 44; // 작업표시줄 높이 (styles-desktop.css 와 맞춘다)
   const MIN_W = 320; // 창 최소 크기
   const MIN_H = 200;
-  const CELL_W = 104; // 아이콘 칸 크기 (아이콘 96px 보다 크게 잡아 겹치지 않게 한다)
+  const CELL_W = 104; // 예전 칸 배치를 옮기거나 기본 자리를 정할 때 쓰는 칸 크기
   const CELL_H = 120;
   const PAD = 12;
-  const LAYOUT_KEY = 'study-desk-layout-v1';
+  const LAYOUT_KEY = 'study-desk-layout-v1'; // 예전 칸 배치 (처음 한 번 읽어서 옮긴다)
+  const POS_KEY = 'study-desk-pos-v1';
   const FOLDER_KEY = 'study-desk-folders-v1';
 
   const taskbar = document.getElementById('dmTaskbar');
@@ -79,129 +80,96 @@
     return Math.min(hi, Math.max(lo, v));
   }
 
-  /* ---------- 바탕화면 아이콘 배치: 칸에 하나씩, 겹치지 않음 ---------- */
+  /* ---------- 바탕화면 아이콘 배치: 원하는 곳에 자유롭게 놓는다. 아이콘끼리는 겹치지 않는다 ---------- */
+  const ICON_W = 96; // styles-desktop.css 의 .dm-icon 크기와 맞춘다
+  const ICON_H = 116;
+  const STEP = 4; // 겹치지 않는 빈 자리를 찾을 때 훑는 간격(px)
   const iconEls = new Map(); // key -> 아이콘 요소
-  let layout = {}; // key -> [열, 행]
-  const selected = new Set(); // 선택된 아이콘 key
-  let justDragged = false; // 방금 끌었으면 뒤따르는 클릭은 앱을 열지 않는다
+  let layout = {}; // key -> [x, y] 바탕화면 좌표(px, 아이콘 왼쪽 위)
 
-  function grid() {
-    return {
-      cols: Math.max(1, Math.floor((window.innerWidth - PAD * 2) / CELL_W)),
-      rows: Math.max(1, Math.floor((window.innerHeight - TASK_H - PAD * 2) / CELL_H)),
-    };
-  }
-
-  function inBounds(c, r) {
-    const g = grid();
-    return c >= 0 && r >= 0 && c < g.cols && r < g.rows;
-  }
-
-  function cellKey(c, r) {
-    return c + ',' + r;
-  }
-
-  // except 에 든 key 를 뺀 나머지 아이콘이 차지한 칸
-  function takenCells(except) {
-    const s = new Set();
-    Object.keys(layout).forEach((k) => { if (!except.has(k)) s.add(cellKey(layout[k][0], layout[k][1])); });
-    return s;
-  }
-
-  // 칸 (c, r) 에 있는 아이콘 key (except 제외)
-  function keyAt(c, r, except) {
-    return Object.keys(layout).find((k) => k !== except && layout[k][0] === c && layout[k][1] === r) || null;
-  }
-
-  // 목표 칸(소수 가능)에서 가장 가까운, taken 에 없는 칸
-  function nearestCell(c, r, taken) {
-    const g = grid();
-    const tc = clamp(Math.round(c), 0, g.cols - 1);
-    const tr = clamp(Math.round(r), 0, g.rows - 1);
-    let best = null;
-    let bestD = Infinity;
-    for (let cc = 0; cc < g.cols; cc++) {
-      for (let rr = 0; rr < g.rows; rr++) {
-        if (taken.has(cellKey(cc, rr))) continue;
-        const d = (cc - tc) * (cc - tc) + (rr - tr) * (rr - tr);
-        if (d < bestD) { bestD = d; best = [cc, rr]; }
-      }
-    }
-    return best || [tc, tr];
-  }
-
-  function placeIcon(key, c, r) {
-    layout[key] = [c, r];
-    const el = iconEls.get(key);
-    el.style.left = (PAD + c * CELL_W) + 'px';
-    el.style.top = (PAD + r * CELL_H) + 'px';
-  }
+  function maxX() { return Math.max(0, window.innerWidth - ICON_W); }
+  function maxY() { return Math.max(0, window.innerHeight - TASK_H - ICON_H); }
 
   function loadLayout() {
-    try { return JSON.parse(localStorage.getItem(LAYOUT_KEY)) || {}; } catch (e) { return {}; }
+    try {
+      const pos = JSON.parse(localStorage.getItem(POS_KEY));
+      if (pos && typeof pos === 'object') return pos;
+    } catch (e) { /* 깨진 값이면 아래 예전 칸 배치를 읽는다 */ }
+    try {
+      const cells = JSON.parse(localStorage.getItem(LAYOUT_KEY)) || {};
+      const out = {};
+      Object.keys(cells).forEach((k) => { out[k] = [PAD + cells[k][0] * CELL_W, PAD + cells[k][1] * CELL_H]; });
+      return out;
+    } catch (e) { return {}; }
   }
 
   function saveLayout() {
-    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch (e) { /* 저장 불가 환경 */ }
+    try { localStorage.setItem(POS_KEY, JSON.stringify(layout)); } catch (e) { /* 저장 불가 환경 */ }
   }
 
-  // 저장된 배치를 현재 화면 크기에 맞춘다. 칸이 없거나 겹치면 가까운 빈 칸으로 옮긴다.
+  function placeIcon(key, x, y) {
+    layout[key] = [Math.round(x), Math.round(y)];
+    const el = iconEls.get(key);
+    if (!el) return;
+    el.style.left = layout[key][0] + 'px';
+    el.style.top = layout[key][1] + 'px';
+  }
+
+  // (x, y) 에 가장 가까운 자리. others 의 아이콘과 겹치지 않고, 화면 밖으로 나가지 않는다.
+  function freeSpot(x, y, others) {
+    const cx = clamp(Math.round(x), 0, maxX());
+    const cy = clamp(Math.round(y), 0, maxY());
+    const hit = (px, py) => others.some((o) => Math.abs(o[0] - px) < ICON_W && Math.abs(o[1] - py) < ICON_H);
+    if (!hit(cx, cy)) return [cx, cy];
+    let best = [cx, cy];
+    let bestD = Infinity;
+    for (let py = 0; py <= maxY(); py += STEP) {
+      for (let px = 0; px <= maxX(); px += STEP) {
+        const d = (px - cx) * (px - cx) + (py - cy) * (py - cy);
+        if (d < bestD && !hit(px, py)) { bestD = d; best = [px, py]; }
+      }
+    }
+    return best;
+  }
+
+  // 화면 크기에 맞춰 배치를 다시 맞춘다. 저장된 자리를 쓰고, 없으면 칸 순서대로 놓는다. 화면 밖이거나 겹치면 빈 자리로 옮긴다.
   function arrangeIcons() {
     const saved = loadLayout();
     const prev = layout;
+    const rows = Math.max(1, Math.floor((window.innerHeight - TASK_H - PAD * 2) / CELL_H));
     layout = {};
+    const placed = [];
     allItems().forEach((it, i) => {
-      const p = [saved[it.key], prev[it.key]].find((v) => Array.isArray(v) && v.length === 2) || [0, i];
-      const [c, r] = nearestCell(p[0], p[1], takenCells(new Set()));
-      placeIcon(it.key, c, r);
+      const p = [saved[it.key], prev[it.key]].find((v) => Array.isArray(v) && v.length === 2)
+        || [PAD + Math.floor(i / rows) * CELL_W, PAD + (i % rows) * CELL_H];
+      const s = freeSpot(p[0], p[1], placed);
+      placed.push(s);
+      placeIcon(it.key, s[0], s[1]);
     });
     saveLayout();
   }
 
-  /* 드롭: 기준 아이콘이 tc,tr 칸에 놓인다. 선택된 묶음은 같은 간격을 유지한 채 옮긴다.
-   * 한 개를 다른 아이콘 위에 놓으면 두 아이콘이 자리를 바꾼다. 그 밖의 겹침은 가까운 빈 칸으로 보낸다. */
-  function dropGroup(members, primary, tc, tr) {
-    const origin = layout[primary].slice();
-    const memberSet = new Set(members);
-    const taken = takenCells(memberSet);
-    const next = {};
-    if (members.length === 1) {
-      const occ = keyAt(tc, tr, primary);
-      if (occ && inBounds(tc, tr)) {
-        taken.delete(cellKey(tc, tr));
-        next[occ] = origin;
-        taken.add(cellKey(origin[0], origin[1]));
-      }
-    }
-    const want = (k) => [layout[k][0] - origin[0] + tc, layout[k][1] - origin[1] + tr];
-    const pending = [];
-    members.forEach((m) => {
-      const [wc, wr] = want(m);
-      const k = cellKey(wc, wr);
-      if (inBounds(wc, wr) && !taken.has(k)) { next[m] = [wc, wr]; taken.add(k); } else pending.push(m);
+  /* 드롭: targets 의 아이콘을 손을 놓은 자리에 놓는다. 다른 아이콘과 겹치면 가장 가까운 빈 자리로 밀린다. */
+  function dropGroup(targets) {
+    const keys = Object.keys(targets);
+    const others = Object.keys(layout).filter((k) => !(k in targets)).map((k) => layout[k]);
+    keys.forEach((k) => {
+      const s = freeSpot(targets[k][0], targets[k][1], others);
+      others.push(s);
+      placeIcon(k, s[0], s[1]);
     });
-    pending.forEach((m) => {
-      const [wc, wr] = want(m);
-      const cell = nearestCell(wc, wr, taken);
-      next[m] = cell;
-      taken.add(cellKey(cell[0], cell[1]));
-    });
-    Object.keys(next).forEach((k) => placeIcon(k, next[k][0], next[k][1]));
     saveLayout();
   }
 
-  // 아이콘 끌기. 선택된 아이콘이면 선택 전체가 함께 움직인다.
+  // 아이콘 끌기. 선택된 아이콘이면 선택 전체가 같은 간격을 유지한 채 함께 움직인다.
   function startIconDrag(key, e) {
     const el = iconEls.get(key);
     const group = selected.has(key) ? [...selected] : [key];
-    const starts = group.map((k) => {
-      const x = iconEls.get(k);
-      return { el: x, left: x.offsetLeft, top: x.offsetTop };
-    });
-    const minL = Math.min(...starts.map((s) => s.left));
-    const maxR = Math.max(...starts.map((s) => s.left + s.el.offsetWidth));
-    const minT = Math.min(...starts.map((s) => s.top));
-    const maxB = Math.max(...starts.map((s) => s.top + s.el.offsetHeight));
+    const starts = group.map((k) => ({ k, el: iconEls.get(k), x: layout[k][0], y: layout[k][1] }));
+    const xs = starts.map((s) => s.x);
+    const ys = starts.map((s) => s.y);
+    const lo = { x: -Math.min(...xs), y: -Math.min(...ys) };
+    const hi = { x: maxX() - Math.max(...xs), y: maxY() - Math.max(...ys) };
     const sx = e.clientX;
     const sy = e.clientY;
     let moved = false;
@@ -214,11 +182,11 @@
         moved = true;
         starts.forEach((s) => s.el.classList.add('dragging'));
       }
-      dx = clamp(ev.clientX - sx, -minL, window.innerWidth - maxR);
-      dy = clamp(ev.clientY - sy, -minT, window.innerHeight - TASK_H - maxB);
+      dx = clamp(Math.round(ev.clientX - sx), lo.x, hi.x);
+      dy = clamp(Math.round(ev.clientY - sy), lo.y, hi.y);
       starts.forEach((s) => {
-        s.el.style.left = (s.left + dx) + 'px';
-        s.el.style.top = (s.top + dy) + 'px';
+        s.el.style.left = (s.x + dx) + 'px';
+        s.el.style.top = (s.y + dy) + 'px';
       });
     };
     const up = () => {
@@ -228,8 +196,9 @@
       starts.forEach((s) => s.el.classList.remove('dragging'));
       if (!moved) return;
       justDragged = true;
-      const origin = layout[key];
-      dropGroup(group, key, origin[0] + Math.round(dx / CELL_W), origin[1] + Math.round(dy / CELL_H));
+      const targets = {};
+      starts.forEach((s) => { targets[s.k] = [s.x + dx, s.y + dy]; });
+      dropGroup(targets);
     };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
@@ -310,7 +279,7 @@
     setSelected([...selected].filter((k) => iconEls.has(k)));
   }
 
-  // 우클릭 "새 폴더": 클릭한 자리에 가장 가까운 빈 칸에 만든다
+  // 우클릭 "새 폴더": 클릭한 자리 근처의 빈 자리에 만든다
   function newFolder(x, y) {
     const list = folders();
     let name = '새 폴더';
@@ -321,8 +290,8 @@
     saveFolders(list);
     const it = { kind: 'folder', key: 'folder:' + id, label: name, sub: '폴더', id };
     iconsEl.appendChild(createIconEl(it));
-    const cell = nearestCell(Math.round((x - PAD) / CELL_W), Math.round((y - PAD) / CELL_H), takenCells(new Set()));
-    placeIcon(it.key, cell[0], cell[1]);
+    const spot = freeSpot(x - ICON_W / 2, y - ICON_H / 2, Object.values(layout));
+    placeIcon(it.key, spot[0], spot[1]);
     saveLayout();
     setSelected([it.key]);
   }
