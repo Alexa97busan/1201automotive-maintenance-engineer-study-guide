@@ -64,6 +64,11 @@ html.mode-desktop .dm-menu-item { display: block; width: 100%; text-align: left;
 html.mode-desktop .dm-menu-site { margin-top: 4px; }
 html.mode-desktop .dm-quick { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; }
 html.mode-desktop .dm-task-btn { font: inherit; font-size: 12px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; background: transparent; border: 1px solid transparent; cursor: pointer; }
+/* 디지털 레인 멈춤/재생 버튼: 매트릭스 테마에서 레인이 켜져 있을 때만 */
+.dm-rain-btn { display: none; }
+html[data-theme="matrix"].mode-desktop:not(.no-rain) .dm-rain-btn { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; font: inherit; font-size: 12px; cursor: pointer; background: transparent; color: var(--matrix-phosphor); border: 1px solid var(--matrix-phosphor); white-space: nowrap; }
+html[data-theme="matrix"].mode-desktop .dm-rain-btn:hover { background: rgba(var(--ph-rgb), 0.12); }
+html[data-theme="matrix"].mode-desktop .dm-rain-btn[aria-pressed="true"] { background: var(--matrix-phosphor); color: var(--matrix-void); }
 html.mode-desktop .dm-clock { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 760px) {
