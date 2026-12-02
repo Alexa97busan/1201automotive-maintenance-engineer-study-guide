@@ -10,6 +10,15 @@
   let cols = 0;
   let drops = [];
   let timer = null;
+  let headColor = '#D8FFE0';
+  let trailColor = '#00FF41';
+
+  /* 팔레트(설정)에 맞춰 레인 색을 다시 읽는다 */
+  function readPalette() {
+    const cs = getComputedStyle(document.documentElement);
+    trailColor = cs.getPropertyValue('--matrix-phosphor').trim() || '#00FF41';
+    headColor = cs.getPropertyValue('--matrix-bloom').trim() || '#D8FFE0';
+  }
 
   function resize() {
     canvas.width = window.innerWidth;   // 1x 해상도
@@ -30,7 +39,7 @@
       const ch = GLYPHS[(Math.random() * GLYPHS.length) | 0];
       const x = i * FONT;
       const y = drops[i] * FONT;
-      ctx.fillStyle = Math.random() < 0.02 ? '#D8FFE0' : '#00FF41';
+      ctx.fillStyle = Math.random() < 0.02 ? headColor : trailColor;
       ctx.fillText(ch, x, y);
       if (y > h && Math.random() > 0.975) drops[i] = 0;
       drops[i] += 1;
@@ -38,13 +47,18 @@
   }
 
   function start() {
-    if (timer || reduce) return;
+    if (timer || reduce || document.documentElement.classList.contains('no-rain')) return;
     timer = setInterval(step, 1000 / FPS);
   }
   function stop() {
     if (timer) { clearInterval(timer); timer = null; }
   }
 
+  readPalette();
+  document.addEventListener('themechange', () => {
+    readPalette();
+    if (document.documentElement.classList.contains('no-rain')) stop(); else start();
+  });
   resize();
   if (reduce) { step(); return; }
   start();

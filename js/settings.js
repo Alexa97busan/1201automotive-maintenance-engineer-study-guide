@@ -1,0 +1,87 @@
+/* 화면 설정: 테마(올드맥 흑백 / 매트릭스), 매트릭스 색, CRT 스캔라인, 곡률, 디지털 레인
+ * 저장 키: study-theme-v1 (학습 기록과 분리). 변경 시 'themechange' 이벤트를 보낸다.
+ */
+(function () {
+  const KEY = 'study-theme-v1';
+  const root = document.documentElement;
+  const DEFAULTS = { theme: 'matrix', palette: 'green', crt: true, curve: false, rain: true };
+
+  function load() {
+    try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return Object.assign({}, DEFAULTS); }
+  }
+  function save(s) {
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* 저장 불가 환경 */ }
+  }
+
+  /* 곡률 맵: 가장자리가 바깥으로 볼록하게 나오도록 안쪽 픽셀을 끌어오는 변위 이미지 */
+  function buildCurveMap() {
+    const W = 256, H = 256;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const img = g.createImageData(W, H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const u = (x / (W - 1)) * 2 - 1;
+        const v = (y / (H - 1)) * 2 - 1;
+        const r2 = u * u + v * v;
+        const R = Math.max(0, Math.min(1, 0.5 - 0.25 * u * r2));
+        const G = Math.max(0, Math.min(1, 0.5 - 0.25 * v * r2));
+        const i = (y * W + x) * 4;
+        img.data[i] = Math.round(R * 255);
+        img.data[i + 1] = Math.round(G * 255);
+        img.data[i + 2] = 128;
+        img.data[i + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c.toDataURL('image/png');
+  }
+
+  let mapReady = false;
+  function ensureCurveMap() {
+    if (mapReady) return;
+    const el = document.getElementById('crt-map');
+    if (!el) return;
+    el.setAttribute('href', buildCurveMap());
+    el.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', el.getAttribute('href'));
+    mapReady = true;
+  }
+
+  function apply(s) {
+    const isMac = s.theme === 'mac';
+    root.setAttribute('data-theme', isMac ? 'mac' : 'matrix');
+    root.setAttribute('data-palette', s.palette);
+    document.getElementById('css-matrix').disabled = isMac;
+    document.getElementById('css-mac').disabled = !isMac;
+    root.classList.toggle('fx-crt', !isMac && s.crt);
+    root.classList.toggle('fx-curve', !isMac && s.curve);
+    root.classList.toggle('no-rain', isMac || !s.rain);
+    if (!isMac && s.curve) ensureCurveMap();
+
+    document.querySelectorAll('[data-matrix-only]').forEach((el) => { el.classList.toggle('hidden', isMac); });
+    document.getElementById('set-theme').value = isMac ? 'mac' : 'matrix';
+    document.getElementById('set-palette').value = s.palette;
+    document.getElementById('set-crt').checked = !!s.crt;
+    document.getElementById('set-curve').checked = !!s.curve;
+    document.getElementById('set-rain').checked = !!s.rain;
+    document.dispatchEvent(new CustomEvent('themechange', { detail: s }));
+  }
+
+  function bind() {
+    const set = (patch) => {
+      const s = Object.assign(load(), patch);
+      save(s);
+      apply(s);
+    };
+    document.getElementById('set-theme').addEventListener('change', (e) => set({ theme: e.target.value }));
+    document.getElementById('set-palette').addEventListener('change', (e) => set({ palette: e.target.value }));
+    document.getElementById('set-crt').addEventListener('change', (e) => set({ crt: e.target.checked }));
+    document.getElementById('set-curve').addEventListener('change', (e) => set({ curve: e.target.checked }));
+    document.getElementById('set-rain').addEventListener('change', (e) => set({ rain: e.target.checked }));
+  }
+
+  bind();
+  apply(load());
+  window.THEME = { load, get: load };
+})();
