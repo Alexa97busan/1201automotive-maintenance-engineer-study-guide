@@ -7,7 +7,7 @@
     { label: '단원·오답', sub: '단원별 문제와 틀린 문제 다시 풀기', href: '#/practice', img: 'assets/desk/practice.jpg' },
     { label: '정리노트', sub: '카드형 문제, 해설, 복습 간격', href: '#/notes', img: 'assets/desk/notes.jpg' },
     { label: '이론·PDF', sub: '단원 이론과 원본 교재 쪽', href: '#/theory', img: 'assets/desk/theory.jpg' },
-    { label: '에듀채널 CBT', sub: '무료 CBT (이 종목 지원 여부는 사이트에서 확인 필요, 외부 사이트)', href: 'https://educh.co.kr', external: true, img: 'assets/desk/edu.jpg' },
+    { label: 'another COM', sub: 'auto-network-electronics-notes (외부 사이트)', href: 'https://alexa97busan.github.io/auto-network-electronics-notes/', external: true, img: 'assets/desk/edu.jpg' },
   ];
 
   function icon(a) {
