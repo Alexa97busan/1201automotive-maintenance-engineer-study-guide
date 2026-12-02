@@ -846,7 +846,7 @@
   });
 
   function tick() {
-    clockEl.textContent = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    clockEl.textContent = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   }
 
   /* ---------- 초기화 ---------- */
@@ -857,7 +857,8 @@
     `<button type="button" class="dm-menu-item" data-i="${i}">${it.label}${it.kind === 'ext' ? ' ↗' : ''}</button>`).join('');
   renderRunning();
   tick();
-  setInterval(tick, 15000);
+  // 초까지 보이므로 매초, 초가 바뀌는 순간에 맞춰 갱신한다
+  setTimeout(() => { tick(); setInterval(tick, 1000); }, 1000 - (Date.now() % 1000));
 
   // 모드가 꺼지면 창을 모두 닫고, 설정 창 값은 설정이 바뀔 때마다 맞춘다
   let deskOn = root.classList.contains('mode-desktop');

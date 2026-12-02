@@ -64,7 +64,7 @@ html.mode-desktop .dm-menu-item { display: block; width: 100%; text-align: left;
 html.mode-desktop .dm-menu-site { margin-top: 4px; }
 html.mode-desktop .dm-quick { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; }
 html.mode-desktop .dm-task-btn { font: inherit; font-size: 12px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; background: transparent; border: 1px solid transparent; cursor: pointer; }
-html.mode-desktop .dm-clock { margin-left: auto; white-space: nowrap; }
+html.mode-desktop .dm-clock { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 760px) {
   html.mode-desktop .dm-quick { display: none; }
