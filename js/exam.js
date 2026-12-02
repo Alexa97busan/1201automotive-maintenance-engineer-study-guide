@@ -1,0 +1,325 @@
+/* CBT: 실전 모의고사(5회 x 60문항) + 단원·오답 풀이 */
+(function () {
+  const ST = () => STUDY.load();
+  const DRAFT_KEY = 'study-unified-exam-draft';
+  let questions = null;
+  let chapterTitles = {};
+  let timer = null;
+  let practice = { chapter: 'all', mode: 'all', idx: 0 };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  async function ensureData() {
+    if (questions) return questions;
+    const [qs, idx] = await Promise.all([
+      fetch('data/questions.json').then((r) => r.json()),
+      fetch('data/theory/theory_index.json').then((r) => r.json()),
+    ]);
+    questions = qs;
+    idx.chapters.forEach((c) => { chapterTitles[c.chapter_id] = c.title; });
+    return questions;
+  }
+
+  function examQs(no) {
+    return questions.filter((q) => String(q.exam_no) === String(no)).sort((a, b) => Number(a.q_no) - Number(b.q_no));
+  }
+
+  function pdfLink(q) {
+    return q.pdf_qpage ? `#/pdf/${q.pdf_qpage}` : '#/pdf';
+  }
+
+  function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+
+  function readDraft() {
+    try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) || null; } catch (e) { return null; }
+  }
+  function writeDraft(d) {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e) { /* 무시 */ }
+  }
+  function clearDraft() { localStorage.removeItem(DRAFT_KEY); }
+
+  function fmt(sec) {
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const p = (v) => String(v).padStart(2, '0');
+    return (h ? h + ':' : '') + p(m) + ':' + p(s);
+  }
+
+  /* ---------- 모의고사 목록 ---------- */
+  function renderExamList() {
+    const cbt = ST().cbt;
+    const view = document.getElementById('view');
+    const cards = [1, 2, 3, 4, 5].map((no) => {
+      const h = cbt.examHistory[no];
+      const draft = readDraft();
+      const inProgress = draft && String(draft.no) === String(no);
+      const best = Object.keys(cbt.examHistory).filter((k) => String(k) === String(no)).map((k) => cbt.examHistory[k].score);
+      return `<div class="card">
+        <div class="card-title-row"><h3>${no}회 실전 모의고사</h3>${inProgress ? '<span class="chip gold">진행 중</span>' : ''}</div>
+        <div class="stat-num">${h ? h.score + '<small style="font-size:14px">점</small>' : '—'}</div>
+        <div class="stat-sub">${h ? '마지막 응시 ' + new Date(h.ts).toLocaleDateString('ko-KR') + ' · 정답 ' + h.correctCount + '/60' : '아직 응시 기록이 없습니다'}</div>
+        <div class="row" style="margin-top:12px">
+          <a class="btn primary sm" href="#/exam/${no}">${inProgress ? '이어 풀기' : '시작'}</a>
+          ${h ? `<a class="btn sm" href="#/exam/${no}/result">결과 보기</a>` : ''}
+        </div>
+        ${best.length ? '' : ''}
+      </div>`;
+    }).join('');
+    view.innerHTML = `
+      <div class="page-title"><span class="label">CBT · 60문항 · 회차별</span>실전 모의고사</div>
+      <div class="grid">${cards}</div>
+      <div class="card"><p class="muted">문항을 풀면 바로 채점되지 않고, 제출 시 한꺼번에 채점됩니다. 제출 결과는 단원·오답 풀이와 오답노트에도 반영됩니다.</p></div>`;
+  }
+
+  /* ---------- 모의고사 진행 ---------- */
+  function renderRun(no) {
+    stopTimer();
+    const list = examQs(no);
+    let draft = readDraft();
+    if (!draft || String(draft.no) !== String(no)) {
+      draft = { no: Number(no), answers: {}, idx: 0, startedAt: Date.now() };
+      writeDraft(draft);
+    }
+    const view = document.getElementById('view');
+    const q = list[draft.idx] || list[0];
+    const answered = Object.keys(draft.answers).length;
+    const palette = list.map((item, i) => {
+      const a = draft.answers[item.id];
+      const cls = i === draft.idx ? 'on' : (a ? '' : '');
+      return `<button class="btn sm ${cls}" data-goto="${i}" style="min-width:42px;padding:3px 6px;${a ? 'background:var(--soft)' : ''}">${i + 1}</button>`;
+    }).join('');
+    view.innerHTML = `
+      <div class="page-title"><span class="label">${no}회 · 진행 중</span>실전 모의고사 ${no}회</div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <span class="mono">경과 <span id="elapsed">${fmt(Math.floor((Date.now() - draft.startedAt) / 1000))}</span></span>
+          <span class="mono">응답 ${answered}/60</span>
+        </div>
+        <div class="row" style="margin-top:10px;gap:4px">${palette}</div>
+      </div>
+      <div class="card">
+        <div class="q-head"><span class="chip ink">${draft.idx + 1} / ${list.length}</span><span class="chip">${esc(chapterTitles[q.chapter_id] || '')}</span></div>
+        <div class="q-stem">${esc(q.question)}</div>
+        ${q.choices.map((c, i) => `<button class="choice ${draft.answers[q.id] === i + 1 ? 'sel' : ''}" data-choice="${i + 1}"><span class="no">${i + 1}</span><span class="txt">${esc(c)}</span></button>`).join('')}
+        <div class="row" style="margin-top:14px">
+          <button class="btn sm" data-prev ${draft.idx === 0 ? 'disabled' : ''}>◀ 이전</button>
+          <button class="btn sm" data-next ${draft.idx >= list.length - 1 ? 'disabled' : ''}>다음 ▶</button>
+          <span style="flex:1"></span>
+          <button class="btn primary" data-submit>제출하고 채점</button>
+        </div>
+      </div>`;
+    timer = setInterval(() => {
+      const el = document.getElementById('elapsed');
+      if (el) el.textContent = fmt(Math.floor((Date.now() - draft.startedAt) / 1000));
+      else stopTimer();
+    }, 1000);
+
+    view.onclick = (e) => {
+      const t = e.target.closest('button');
+      if (!t) return;
+      const d = readDraft();
+      if (!d) return;
+      const cur = list[d.idx];
+      if (t.dataset.goto) { d.idx = Number(t.dataset.goto); writeDraft(d); return renderRun(no); }
+      if (t.dataset.choice) { d.answers[cur.id] = Number(t.dataset.choice); writeDraft(d); return renderRun(no); }
+      if (t.dataset.prev) { d.idx = Math.max(0, d.idx - 1); writeDraft(d); return renderRun(no); }
+      if (t.dataset.next) { d.idx = Math.min(list.length - 1, d.idx + 1); writeDraft(d); return renderRun(no); }
+      if (t.dataset.submit) {
+        const miss = list.length - Object.keys(d.answers).length;
+        const msg = miss ? `아직 ${miss}문항을 풀지 않았습니다. 그래도 제출할까요?` : '제출하고 채점할까요?';
+        if (!confirm(msg)) return;
+        submit(no);
+      }
+    };
+  }
+
+  function submit(no) {
+    const d = readDraft();
+    const list = examQs(no);
+    const cbt = ST().cbt;
+    const now = Date.now();
+    let correct = 0;
+    const answers = {};
+    list.forEach((q) => {
+      const sel = d && d.answers[q.id] ? d.answers[q.id] : 0;
+      const ok = sel === Number(q.answer);
+      if (ok) correct++;
+      answers[q.id] = sel;
+      const prev = cbt.attempts[q.id] || {};
+      cbt.attempts[q.id] = { selected: sel, correct: ok, ts: now, srs: STUDY.normSrs(prev.srs) };
+      if (sel && !ok) cbt.wrongIds[q.id] = true;
+      if (ok) delete cbt.wrongIds[q.id];
+    });
+    cbt.examHistory[no] = { score: Math.round((correct / list.length) * 100), correctCount: correct, answers, ts: now };
+    STUDY.save();
+    clearDraft();
+    stopTimer();
+    location.hash = `#/exam/${no}/result`;
+  }
+
+  function renderResult(no) {
+    stopTimer();
+    const h = ST().cbt.examHistory[no];
+    const view = document.getElementById('view');
+    if (!h) { view.innerHTML = `<div class="card"><p class="muted">아직 채점된 기록이 없습니다.</p><a class="btn" href="#/exam/${no}">풀러 가기</a></div>`; return; }
+    const list = examQs(no);
+    const wrong = list.filter((q) => h.answers[q.id] && h.answers[q.id] !== Number(q.answer));
+    const blank = list.filter((q) => !h.answers[q.id]);
+    view.innerHTML = `
+      <div class="page-title"><span class="label">${no}회 · 채점 결과</span>${no}회 결과</div>
+      <div class="grid">
+        <div class="card"><div class="label">점수</div><div class="stat-num">${h.score}</div></div>
+        <div class="card"><div class="label">정답</div><div class="stat-num">${h.correctCount}/${list.length}</div></div>
+        <div class="card"><div class="label">오답 · 미응답</div><div class="stat-num">${wrong.length} · ${blank.length}</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title-row"><h3>틀린 문항 해설</h3><a class="btn sm" href="#/exam">모의고사 목록</a></div>
+        ${wrong.length ? wrong.map((q) => resultItem(q, h)).join('') : '<p class="muted">틀린 문항이 없습니다.</p>'}
+      </div>
+      ${blank.length ? `<div class="card"><h3>미응답 문항 번호</h3><p class="mono">${blank.map((q) => q.q_no).join(', ')}</p></div>` : ''}`;
+  }
+
+  function resultItem(q, h) {
+    const sel = h.answers[q.id];
+    return `<div class="block warn" style="margin:12px 0">
+      <div class="block-head">${esc(q.q_no)}번 · ${esc(chapterTitles[q.chapter_id] || '')}</div>
+      <div class="q-stem">${esc(q.question)}</div>
+      <div>내 답: <strong>${sel}</strong> · 정답: <span class="chip gold">${q.answer}</span> ${esc(q.choices[Number(q.answer) - 1])}</div>
+      <div class="explain"><p>${esc(q.explanation)}</p></div>
+      <div class="row" style="margin-top:8px">
+        ${q.section_id ? `<a class="btn sm" href="#/theory/${esc(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
+        ${q.pdf_qpage ? `<a class="btn sm" href="${pdfLink(q)}">PDF 해설 p.${esc(q.pdf_qpage)}</a>` : ''}
+      </div></div>`;
+  }
+
+  /* ---------- 단원·오답 풀이 ---------- */
+  function practiceList() {
+    const cbt = ST().cbt;
+    return questions.filter((q) => {
+      if (practice.chapter !== 'all' && String(q.chapter_id) !== practice.chapter) return false;
+      if (practice.mode === 'wrong') return !!cbt.wrongIds[q.id];
+      if (practice.mode === 'bookmark') return !!cbt.bookmarks[q.id];
+      if (practice.mode === 'unsolved') return !cbt.attempts[q.id];
+      return true;
+    });
+  }
+
+  function renderPractice() {
+    stopTimer();
+    const cbt = ST().cbt;
+    const list = practiceList();
+    if (practice.idx >= list.length) practice.idx = 0;
+    const chapterOpts = ['all'].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)));
+    const view = document.getElementById('view');
+    const solvedCnt = questions.filter((q) => cbt.attempts[q.id]).length;
+    const okCnt = questions.filter((q) => cbt.attempts[q.id] && cbt.attempts[q.id].correct).length;
+    let body = '<div class="card"><p class="muted">조건에 맞는 문항이 없습니다.</p></div>';
+    if (list.length) {
+      const q = list[practice.idx];
+      const a = cbt.attempts[q.id];
+      const answered = !!a;
+      body = `
+        <div class="card">
+          <div class="q-head">
+            <span class="chip ink">${practice.idx + 1} / ${list.length}</span>
+            <span class="chip">${q.exam_no}회 ${q.q_no}번</span>
+            <span class="chip">${esc(chapterTitles[q.chapter_id] || '')}</span>
+            ${cbt.wrongIds[q.id] ? '<span class="chip">오답</span>' : ''}
+          </div>
+          <div class="q-stem">${esc(q.question)}</div>
+          ${q.choices.map((c, i) => {
+            let cls = '';
+            if (answered) {
+              if (i + 1 === Number(q.answer)) cls = 'ok';
+              else if (a.selected === i + 1) cls = 'no-ok';
+            }
+            return `<button class="choice ${cls}" data-pick="${i + 1}" ${answered ? 'disabled' : ''}><span class="no">${i + 1}</span><span class="txt">${esc(c)}</span></button>`;
+          }).join('')}
+          ${answered ? `<div class="answer-line">정답: <span class="ans">${q.answer}</span> · ${a.correct ? '맞았습니다' : '틀렸습니다'}</div>
+            <div class="explain"><p>${esc(q.explanation)}</p></div>` : ''}
+          <div class="row" style="margin-top:14px">
+            <button class="btn sm" data-pprev ${practice.idx === 0 ? 'disabled' : ''}>◀ 이전</button>
+            <button class="btn sm" data-pnext ${practice.idx >= list.length - 1 ? 'disabled' : ''}>다음 ▶</button>
+            <button class="btn sm ${cbt.bookmarks[q.id] ? 'on' : ''}" data-bookmark="${esc(q.id)}">${cbt.bookmarks[q.id] ? '북마크 해제' : '북마크'}</button>
+            ${q.section_id ? `<a class="btn sm" href="#/theory/${esc(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
+            ${q.pdf_qpage ? `<a class="btn sm" href="${pdfLink(q)}">PDF p.${esc(q.pdf_qpage)}</a>` : ''}
+          </div>
+        </div>`;
+    }
+    view.innerHTML = `
+      <div class="page-title"><span class="label">CBT 문항 300 · 단원별 · 오답 · 북마크</span>단원·오답 풀이</div>
+      <div class="grid" style="margin-bottom:14px">
+        <div class="card"><div class="label">풀이</div><div class="stat-num">${solvedCnt}/300</div><div class="stat-sub">정답 ${okCnt}</div></div>
+        <div class="card"><div class="label">오답노트</div><div class="stat-num">${Object.keys(cbt.wrongIds).length}</div></div>
+        <div class="card"><div class="label">북마크</div><div class="stat-num">${Object.keys(cbt.bookmarks).length}</div></div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <label class="label">단원
+            <select id="pr-ch">${chapterOpts.map((c) => `<option value="${c}" ${practice.chapter === c ? 'selected' : ''}>${c === 'all' ? '전체' : c + '장 ' + esc(chapterTitles[c])}</option>`).join('')}</select>
+          </label>
+          <div class="row">${[['all', '전체'], ['wrong', '오답'], ['bookmark', '북마크'], ['unsolved', '미풀이']].map(([k, l]) => `<button class="btn sm ${practice.mode === k ? 'on' : ''}" data-pmode="${k}">${l}</button>`).join('')}</div>
+        </div>
+      </div>
+      ${body}`;
+
+    view.onchange = (e) => {
+      if (e.target.id === 'pr-ch') { practice.chapter = e.target.value; practice.idx = 0; renderPractice(); }
+    };
+    view.onclick = (e) => {
+      const t = e.target.closest('button');
+      if (!t) return;
+      const cur = practiceList()[practice.idx];
+      if (t.dataset.pmode) { practice.mode = t.dataset.pmode; practice.idx = 0; return renderPractice(); }
+      if (t.dataset.pprev) { practice.idx = Math.max(0, practice.idx - 1); return renderPractice(); }
+      if (t.dataset.pnext) { practice.idx = practice.idx + 1; return renderPractice(); }
+      if (t.dataset.bookmark && cur) {
+        const c = ST().cbt;
+        if (c.bookmarks[cur.id]) delete c.bookmarks[cur.id]; else c.bookmarks[cur.id] = true;
+        STUDY.save(); return renderPractice();
+      }
+      if (t.dataset.pick && cur) {
+        const c = ST().cbt;
+        const sel = Number(t.dataset.pick);
+        const ok = sel === Number(cur.answer);
+        const prev = c.attempts[cur.id] || {};
+        c.attempts[cur.id] = { selected: sel, correct: ok, ts: Date.now(), srs: STUDY.normSrs(prev.srs) };
+        if (ok) delete c.wrongIds[cur.id]; else c.wrongIds[cur.id] = true;
+        STUDY.save();
+        return renderPractice();
+      }
+    };
+  }
+
+  function bindKeys() {
+    if (bindKeys.done) return;
+    bindKeys.done = true;
+    document.addEventListener('keydown', (e) => {
+      if (location.hash.indexOf('#/practice') !== 0) return;
+      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      const cur = practiceList()[practice.idx];
+      if (cur && /^[1-4]$/.test(e.key) && !ST().cbt.attempts[cur.id]) {
+        const t = document.querySelector(`[data-pick="${e.key}"]`);
+        if (t) t.click();
+      }
+      if (e.key === 'ArrowRight') { practice.idx += 1; renderPractice(); }
+      if (e.key === 'ArrowLeft') { practice.idx = Math.max(0, practice.idx - 1); renderPractice(); }
+    });
+  }
+
+  window.EXAM = {
+    ensureData,
+    list: async () => { await ensureData(); stopTimer(); renderExamList(); },
+    run: async (no) => { await ensureData(); bindKeys(); renderRun(no); },
+    result: async (no) => { await ensureData(); renderResult(no); },
+    practice: async (opts) => {
+      await ensureData(); bindKeys();
+      if (opts && opts.chapter) { practice.chapter = String(opts.chapter); practice.mode = 'all'; practice.idx = 0; }
+      renderPractice();
+    },
+    chapterTitles: () => chapterTitles,
+    pdfLink,
+    esc,
+  };
+})();
