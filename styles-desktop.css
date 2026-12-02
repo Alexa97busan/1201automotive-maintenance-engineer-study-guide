@@ -20,7 +20,7 @@ html.mode-desktop .dm-icons { position: absolute; inset: 0; pointer-events: none
 .dm-ctx-item { display: block; width: 100%; text-align: left; padding: 6px 10px; font: inherit; background: transparent; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
 .dm-icon:hover, .dm-icon:focus-visible { border-color: currentColor; background: rgba(255, 255, 255, 0.08); outline: none; }
 .dm-ico-img { position: relative; display: block; width: 64px; height: 64px; }
-.dm-px { position: absolute; inset: 0; width: 64px; height: 64px; image-rendering: pixelated; }
+.dm-px { -webkit-user-drag: none; user-select: none; position: absolute; inset: 0; width: 64px; height: 64px; image-rendering: pixelated; }
 .dm-px-matrix { display: none; }
 .dm-ico-label { font-size: 12px; line-height: 1.3; text-align: center; padding: 1px 4px; }
 

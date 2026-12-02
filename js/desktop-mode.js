@@ -72,8 +72,8 @@
     if (it.kind === 'folder') return FOLDER_SVG;
     const n = PX[it.key];
     if (!n) return '';
-    return `<img class="dm-px dm-px-new" src="assets/desk-icons/new-${n}.png" alt="" />`
-      + `<img class="dm-px dm-px-matrix" src="assets/desk-icons/matrix-${n}.png" alt="" />`;
+    return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png" alt="" />`
+      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png" alt="" />`;
   }
 
   function clamp(v, lo, hi) {
@@ -635,6 +635,7 @@
   }
 
   /* ---------- 이벤트 ---------- */
+  desk.addEventListener('dragstart', (e) => e.preventDefault()); // 브라우저 기본 이미지 드래그가 포인터 드래그를 취소하지 않게
   desk.addEventListener('pointerdown', (e) => {
     justDragged = false;
     if (e.button !== 0) return;
