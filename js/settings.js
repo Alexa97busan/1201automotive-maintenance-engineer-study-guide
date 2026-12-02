@@ -70,7 +70,7 @@
     root.classList.toggle('fx-curve', !isMac && s.curve);
     const desk = !EMBED && s.mode === 'desktop';
     root.classList.toggle('mode-desktop', desk);
-    root.setAttribute('data-icons', ['new', 'matrix', 'dear'].includes(s.icons) ? s.icons : 'auto');
+    root.setAttribute('data-icons', ['new', 'matrix', 'dear', 'win'].includes(s.icons) ? s.icons : 'auto');
     root.style.setProperty('--ui-scale', String(Math.min(130, Math.max(80, Number(s.fs) || 100)) / 100));
     root.classList.toggle('no-rain', EMBED || isMac || !s.rain);
     if (!isMac && s.curve) ensureCurveMap();

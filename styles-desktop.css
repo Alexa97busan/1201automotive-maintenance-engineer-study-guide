@@ -184,10 +184,16 @@ html.mode-desktop .dm-task-btn { font-size: calc(12px * var(--ui-scale)); }
 /* 디어 OS 컬러 픽셀 아이콘: 디어 OS 테마(자동)이거나 아이콘 세트에서 직접 골랐을 때 */
 .dm-px-dear { display: none; }
 html[data-icons="dear"] .dm-px-new, html[data-icons="dear"] .dm-px-matrix,
-html[data-theme="dear"][data-icons="auto"] .dm-px-new, html[data-theme="dear"][data-icons="auto"] .dm-px-matrix,
-html[data-theme="win"][data-icons="auto"] .dm-px-new, html[data-theme="win"][data-icons="auto"] .dm-px-matrix { display: none; }
-html[data-icons="dear"] .dm-px-dear, html[data-theme="dear"][data-icons="auto"] .dm-px-dear, html[data-theme="win"][data-icons="auto"] .dm-px-dear { display: block; filter: none; mix-blend-mode: normal; }
-html[data-icons="dear"] .dm-ico-img, html[data-theme="dear"][data-icons="auto"] .dm-ico-img, html[data-theme="win"][data-icons="auto"] .dm-ico-img { background: transparent; border: 0; box-shadow: none; }
+html[data-theme="dear"][data-icons="auto"] .dm-px-new, html[data-theme="dear"][data-icons="auto"] .dm-px-matrix { display: none; }
+html[data-icons="dear"] .dm-px-dear, html[data-theme="dear"][data-icons="auto"] .dm-px-dear { display: block; filter: none; mix-blend-mode: normal; }
+html[data-icons="dear"] .dm-ico-img, html[data-theme="dear"][data-icons="auto"] .dm-ico-img { background: transparent; border: 0; box-shadow: none; }
+
+/* 윈도 95 아이콘: 윈도 95 테마(자동)이거나 아이콘 세트에서 직접 골랐을 때 */
+.dm-px-win { display: none; }
+html[data-icons="win"] :is(.dm-px-new, .dm-px-matrix, .dm-px-dear),
+html[data-theme="win"][data-icons="auto"] :is(.dm-px-new, .dm-px-matrix, .dm-px-dear) { display: none; }
+html[data-icons="win"] .dm-px-win, html[data-theme="win"][data-icons="auto"] .dm-px-win { display: block; filter: none; mix-blend-mode: normal; }
+html[data-icons="win"] .dm-ico-img, html[data-theme="win"][data-icons="auto"] .dm-ico-img { background: transparent; border: 0; box-shadow: none; }
 
 /* 테마 고르기 카드 */
 .dm-sec { font-weight: 700; margin-top: 2px; }
@@ -221,13 +227,14 @@ html[data-icons="dear"] .dm-ico-img, html[data-theme="dear"][data-icons="auto"] 
 .dm-th-prev.p-matrix u { background: #00FF41; }
 
 /* 아이콘 세트 고르기 카드 */
-.dm-ic-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.dm-ic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
 .dm-ic-card { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; font: inherit; color: inherit; text-align: left; background: transparent; border: 2px solid transparent; cursor: pointer; }
 .dm-ic-card:hover, .dm-ic-card:focus-visible { border-color: currentColor; outline: none; }
 .dm-ic-card[aria-pressed="true"] { border-color: currentColor; background: rgba(128, 128, 128, 0.22); }
 .dm-ic-card[aria-pressed="true"] .dm-th-name::after { content: "  ✓"; }
 .dm-ic-prev { display: flex; align-items: center; justify-content: center; gap: 4px; height: 52px; border: 1px solid #666; }
 .dm-ic-prev img { width: 28px; height: 28px; image-rendering: pixelated; }
+.dm-ic-prev.set-win { background: #008585; }
 .dm-ic-prev.set-dear { background: #9DB9E8; }
 .dm-ic-prev.set-new { background: #fff; }
 .dm-ic-prev.set-matrix { background: #000; }

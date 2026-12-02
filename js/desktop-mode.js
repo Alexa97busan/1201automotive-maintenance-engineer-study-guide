@@ -74,7 +74,8 @@
     if (!n) return '';
     return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png" alt="" />`
       + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png" alt="" />`
-      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png" alt="" />`;
+      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png" alt="" />`
+      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png" alt="" />`;
   }
 
   function clamp(v, lo, hi) {
@@ -418,6 +419,7 @@
   // 아이콘 카드: [키, 이름, 설명, 미리보기 세트]
   const ICONSETS = [
     ['auto', '테마에 맞춤', '테마마다 알맞은 아이콘', ''],
+    ['win', '윈도 95', '16색 클래식 도트', 'win'],
     ['dear', '디어 OS 컬러', '파스텔 컬러 도트', 'dear'],
     ['new', '올드맥 흑백', '흰 바탕 검정 도트', 'new'],
     ['matrix', '매트릭스', '검은 바탕 도트', 'matrix']
