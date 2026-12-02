@@ -249,3 +249,28 @@ html[data-icons="win"] .dm-ico-img, html[data-theme="win"][data-icons="auto"] .d
 /* 알림(토스트)이 숨은 상태에서도 화면 아래에 작은 사각형으로 비쳐 보이던 문제: 숨을 때는 완전히 감춘다 */
 .toast:not(.show) { visibility: hidden; transition: transform 0.25s ease, visibility 0s linear 0.25s; }
 .toast.show { visibility: visible; }
+
+/* ---------- 단원·오답 풀이: 문제 근처 이동 버튼, 별표 북마크, 접는 상단, 구글 AI 버튼 (모든 테마 공통) ---------- */
+.q-head { flex-wrap: wrap; }
+.q-nav { margin-left: auto; display: inline-flex; gap: 6px; }
+.q-stem-row { display: flex; align-items: flex-start; gap: 10px; }
+.q-stem-row .q-stem { flex: 0 1 auto; min-width: 0; }
+html .q-star { flex: none; background: none; border: 0; box-shadow: none; padding: 0 4px; margin-top: 2px; font-size: 28px; line-height: 1; cursor: pointer; color: inherit; opacity: 0.45; transition: transform .12s ease, opacity .12s ease; }
+html .q-star:hover { opacity: 0.9; transform: scale(1.15); background: none; color: inherit; }
+html .q-star.on { opacity: 1; color: #F2B705; -webkit-text-stroke: 1px rgba(0, 0, 0, 0.35); }
+html .q-star.on:hover { color: #F2B705; }
+
+.pr-panel { margin-bottom: 14px; }
+.pr-panel > summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 12px; cursor: pointer; user-select: none; border: 1px dashed currentColor; opacity: 0.85; }
+.pr-panel > summary::-webkit-details-marker { display: none; }
+.pr-panel > summary:hover { opacity: 1; }
+.pr-panel[open] > summary { margin-bottom: 12px; }
+.pr-sum-arrow { display: inline-block; transition: transform .15s ease; }
+.pr-panel[open] .pr-sum-arrow { transform: rotate(90deg); }
+.pr-sum-filter { opacity: 0.8; }
+.pr-sum-hint { margin-left: auto; font-size: 0.85em; opacity: 0.7; text-decoration: underline; }
+
+html .btn.ai-btn { background: linear-gradient(100deg, #3B6FE0 0%, #8A5CD0 55%, #D5577A 100%); color: #FFFFFF; border: 1px solid rgba(0, 0, 0, 0.55); font-weight: 700; padding: 5px 14px; text-decoration: none; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35); transition: transform .12s ease, filter .12s ease; }
+html .btn.ai-btn:hover, html .btn.ai-btn:focus-visible { background: linear-gradient(100deg, #4A7CF0 0%, #9B6BE0 55%, #E5668A 100%); color: #FFFFFF; filter: brightness(1.08); transform: translateY(-1px); }
+html .btn.ai-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4); }
+.ai-spark { color: #FFE27A; margin-right: 2px; }

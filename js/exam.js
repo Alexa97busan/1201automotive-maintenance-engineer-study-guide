@@ -83,7 +83,7 @@
   function aiBtn(q) {
     const text = AI_PROMPT + '\n' + q.question + '\n' + q.choices.map((c, i) => (i + 1) + '. ' + c).join('\n');
     const url = 'https://www.google.com/search?udm=50&q=' + encodeURIComponent(text);
-    return `<a class="btn sm" data-ai-win href="${esc(url)}" target="_blank" rel="noopener noreferrer">구글 AI 검색</a>`;
+    return `<a class="btn sm ai-btn" data-ai-win href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="이 문제를 구글 AI가 쉽게 풀어 설명해 줍니다"><span class="ai-spark" aria-hidden="true">✦</span>구글 AI로 풀이 보기</a>`;
   }
 
   // 구글 AI 검색은 크롬의 완전히 새로운 창(팝업 창)으로 연다. 브라우저가 팝업을 막으면 일반 링크(새 탭)로 대신 열린다.
@@ -276,6 +276,12 @@
     });
   }
 
+  // 단원·오답 풀이 상단(통계·단원 선택)은 접어 둘 수 있다. 기본은 접힘, 상태는 저장.
+  const PANEL_KEY = 'study-practice-panel-open';
+  function practicePanelOpen() {
+    try { return localStorage.getItem(PANEL_KEY) === '1'; } catch (e) { return false; }
+  }
+
   function renderPractice() {
     stopTimer();
     const cbt = ST().cbt;
@@ -297,8 +303,15 @@
             <span class="chip">${q.exam_no}회 ${q.q_no}번</span>
             <span class="chip">${esc(chapterTitles[q.chapter_id] || '')}</span>
             ${cbt.wrongIds[q.id] ? '<span class="chip">오답</span>' : ''}
+            <span class="q-nav">
+              <button class="btn sm" data-pprev="1" ${practice.idx === 0 ? 'disabled' : ''} title="이전 문제">◀ 이전</button>
+              <button class="btn sm" data-pnext="1" ${practice.idx >= list.length - 1 ? 'disabled' : ''} title="다음 문제">다음 ▶</button>
+            </span>
           </div>
-          <div class="q-stem">${esc(q.question)}</div>
+          <div class="q-stem-row">
+            <div class="q-stem">${esc(q.question)}</div>
+            <button class="q-star ${cbt.bookmarks[q.id] ? 'on' : ''}" data-bookmark="${esc(q.id)}" aria-pressed="${cbt.bookmarks[q.id] ? 'true' : 'false'}" title="${cbt.bookmarks[q.id] ? '북마크 해제' : '북마크'}">${cbt.bookmarks[q.id] ? '★' : '☆'}</button>
+          </div>
           ${q.choices.map((c, i) => {
             let cls = '';
             if (answered) {
@@ -310,9 +323,6 @@
           ${answered ? `<div class="answer-line">정답: <span class="ans">${q.answer}</span> · ${a.correct ? '맞았습니다' : '틀렸습니다'}</div>
             <div class="explain"><p>${esc(q.explanation)}</p></div>${hintHtml(q, a.selected)}` : ''}
           <div class="row" style="margin-top:14px">
-            <button class="btn sm" data-pprev="1" ${practice.idx === 0 ? 'disabled' : ''}>◀ 이전</button>
-            <button class="btn sm" data-pnext="1" ${practice.idx >= list.length - 1 ? 'disabled' : ''}>다음 ▶</button>
-            <button class="btn sm ${cbt.bookmarks[q.id] ? 'on' : ''}" data-bookmark="${esc(q.id)}">${cbt.bookmarks[q.id] ? '북마크 해제' : '북마크'}</button>
             ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}" data-theory-win="이론 ${esc(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
             ${q.pdf_qpage ? `<a class="btn sm" href="${pdfLink(q)}">PDF p.${esc(q.pdf_qpage)}</a>` : ''}
             ${aiBtn(q)}
@@ -321,6 +331,13 @@
     }
     view.innerHTML = `
       <div class="page-title"><span class="label">CBT 문항 300 · 단원별 · 오답 · 북마크</span>단원·오답 풀이</div>
+      <details class="pr-panel" ${practicePanelOpen() ? 'open' : ''}>
+        <summary class="pr-sum">
+          <span class="pr-sum-arrow" aria-hidden="true">▸</span>
+          <span>풀이 <b>${solvedCnt}/300</b></span><span>오답 <b>${Object.keys(cbt.wrongIds).length}</b></span><span>북마크 <b>${Object.keys(cbt.bookmarks).length}</b></span>
+          <span class="pr-sum-filter">${practice.chapter === 'all' ? '전체 단원' : practice.chapter + '장 ' + esc(chapterTitles[practice.chapter] || '')} · ${({ all: '전체', wrong: '오답', bookmark: '북마크', unsolved: '미풀이' })[practice.mode] || '전체'}</span>
+          <span class="pr-sum-hint">${practicePanelOpen() ? '접기' : '펼치기'}</span>
+        </summary>
       <div class="grid" style="margin-bottom:14px">
         <div class="card"><div class="label">풀이</div><div class="stat-num">${solvedCnt}/300</div><div class="stat-sub">정답 ${okCnt}</div></div>
         <div class="card"><div class="label">오답노트</div><div class="stat-num">${Object.keys(cbt.wrongIds).length}</div></div>
@@ -334,7 +351,14 @@
           <div class="row">${[['all', '전체'], ['wrong', '오답'], ['bookmark', '북마크'], ['unsolved', '미풀이']].map(([k, l]) => `<button class="btn sm ${practice.mode === k ? 'on' : ''}" data-pmode="${k}">${l}</button>`).join('')}</div>
         </div>
       </div>
+      </details>
       ${body}`;
+    const panel = view.querySelector('.pr-panel');
+    if (panel) panel.addEventListener('toggle', () => {
+      try { localStorage.setItem(PANEL_KEY, panel.open ? '1' : '0'); } catch (e) { /* 저장 불가 */ }
+      const h = panel.querySelector('.pr-sum-hint');
+      if (h) h.textContent = panel.open ? '접기' : '펼치기';
+    });
 
     view.onchange = (e) => {
       if (e.target.id === 'pr-ch') { practice.chapter = e.target.value; practice.idx = 0; renderPractice(); }
