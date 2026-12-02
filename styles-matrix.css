@@ -221,3 +221,25 @@ select option { background: var(--matrix-obsidian); color: var(--matrix-bloom); 
 /* 보조 클래스 */
 .choice .txt { flex: 1; min-width: 0; }
 .q-sub { font-size: 13px; color: var(--matrix-emerald); line-height: 1.5; }
+
+/* ---------- 가상 PC 데스크톱 ---------- */
+.desk { position: relative; min-height: 560px; overflow: hidden; display: flex; flex-direction: column; }
+.desk-wall { position: absolute; inset: 0; pointer-events: none; }
+.desk-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fill, 128px); gap: 16px; padding: 28px 28px 72px; }
+.desk-icon { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; text-decoration: none; }
+.desk-ico-img { display: block; width: 96px; height: 96px; overflow: hidden; }
+.desk-ico-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.desk-ico-label { font-size: 12px; text-align: center; padding: 1px 6px; line-height: 1.4; }
+.desk-task { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 6px 10px; font-size: 12px; }
+.desk-clock { margin-left: auto; }
+
+.desk { background: var(--matrix-void); border: var(--hairline); }
+.desk-wall { background: url('assets/desk/wallpaper.jpg') center / cover no-repeat; opacity: 0.45; filter: saturate(1.1); }
+.desk::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.7) 100%); z-index: 0; }
+.desk-icon { color: var(--matrix-bloom); border: 1px solid transparent; transition: all 0.15s ease; }
+.desk-icon:hover, .desk-icon:focus-visible { border-color: var(--matrix-phosphor); background: rgba(var(--ph-rgb), 0.12); box-shadow: var(--glow); outline: none; }
+.desk-ico-img { border: var(--hairline); background: var(--matrix-obsidian); }
+.desk-ico-label { background: rgba(0,0,0,0.6); color: var(--matrix-bloom); }
+.desk-task { background: var(--card); border-top: var(--hairline); color: var(--matrix-emerald); }
+.desk-start { border: 1px solid var(--matrix-phosphor); padding: 2px 10px; background: var(--matrix-phosphor); color: var(--matrix-void); font-weight: 700; }
+.desk-sys, .desk-clock { color: var(--matrix-phosphor); }

@@ -154,6 +154,7 @@
         case 'theory': return a ? await THEORY.section(a) : await THEORY.chapters();
         case 'summary': return await SUMMARY.render();
         case 'pdf': return pdf(a);
+        case 'desk': return DESK.render();
         case 'home':
         default:
           return await home();

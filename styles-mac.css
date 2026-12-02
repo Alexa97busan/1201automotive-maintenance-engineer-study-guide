@@ -157,3 +157,26 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #000000; outline-
 /* 보조 클래스 */
 .choice .txt { flex: 1; min-width: 0; }
 .q-sub { font-size: 13px; line-height: 1.5; }
+
+/* ---------- 가상 PC 데스크톱 ---------- */
+.desk { position: relative; min-height: 560px; overflow: hidden; display: flex; flex-direction: column; }
+.desk-wall { position: absolute; inset: 0; pointer-events: none; }
+.desk-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fill, 128px); gap: 16px; padding: 28px 28px 72px; }
+.desk-icon { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; text-decoration: none; }
+.desk-ico-img { display: block; width: 96px; height: 96px; overflow: hidden; }
+.desk-ico-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.desk-ico-label { font-size: 12px; text-align: center; padding: 1px 6px; line-height: 1.4; }
+.desk-task { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 6px 10px; font-size: 12px; }
+.desk-clock { margin-left: auto; }
+
+.desk { background-color: #FFFFFF; background-image: radial-gradient(#000000 0.6px, transparent 0.7px); background-size: 4px 4px; border: var(--line); box-shadow: var(--shadow); }
+.desk-wall { display: none; }
+.desk-icon { color: #000000; border: 1px dashed transparent; }
+.desk-icon:hover, .desk-icon:focus-visible { background: #000000; color: #FFFFFF; outline: none; }
+.desk-ico-img { border: var(--line); background: #FFFFFF; }
+.desk-ico-img img { filter: grayscale(1) contrast(1.6); }
+.desk-ico-label { font-family: var(--font-pixel); font-size: 11px; background: #FFFFFF; color: #000000; }
+.desk-icon:hover .desk-ico-label, .desk-icon:focus-visible .desk-ico-label { background: #000000; color: #FFFFFF; }
+.desk-task { background: #FFFFFF; border-top: var(--line); font-family: var(--font-pixel); }
+.desk-start { background: #000000; color: #FFFFFF; padding: 2px 8px; }
+.desk-clock { font-family: var(--font-pixel); }
