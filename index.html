@@ -9,21 +9,23 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
   <link id="css-matrix" rel="stylesheet" href="styles-matrix.css" />
   <link id="css-mac" rel="stylesheet" href="styles-mac.css" />
-  <link rel="stylesheet" href="styles-desktop.css?v=20261202j" />
+  <link rel="stylesheet" href="styles-desktop.css?v=20261202m" />
+  <link id="css-dear" rel="stylesheet" href="styles-dear.css?v=20261202m" />
   <script>
     /* 첫 화면이 깜빡이지 않도록 저장된 테마를 그리기 전에 적용 */
     (function () {
       var s = {};
       try { s = JSON.parse(localStorage.getItem('study-theme-v1')) || {}; } catch (e) {}
-      var theme = s.theme === 'mac' ? 'mac' : 'matrix';
+      var theme = s.theme === 'mac' || s.theme === 'dear' ? s.theme : 'matrix';
       var root = document.documentElement;
       root.setAttribute('data-theme', theme);
       root.setAttribute('data-palette', s.palette || 'green');
       root.classList.toggle('fx-crt', theme === 'matrix' && s.crt !== false);
       root.classList.toggle('fx-curve', theme === 'matrix' && s.curve === true);
-      root.classList.toggle('no-rain', theme === 'mac' || s.rain === false);
-      document.getElementById('css-matrix').disabled = theme === 'mac';
+      root.classList.toggle('no-rain', theme !== 'matrix' || s.rain === false);
+      document.getElementById('css-matrix').disabled = theme !== 'matrix';
       document.getElementById('css-mac').disabled = theme !== 'mac';
+      document.getElementById('css-dear').disabled = theme !== 'dear';
     })();
   </script>
 </head>
@@ -62,11 +64,11 @@
     <div class="settings" id="settings" role="group" aria-label="화면 설정">
       <span class="label">테마</span>
       <select id="set-mode" aria-label="화면 모드 선택">
-        <option value="site">일반 사이트</option>
         <option value="desktop">데스크탑 모드</option>
       </select>
       <select id="set-theme" aria-label="테마 선택">
         <option value="mac">올드맥 흑백 픽셀</option>
+        <option value="dear">디어 OS 파스텔 레트로</option>
         <option value="matrix">매트릭스</option>
       </select>
       <span data-matrix-only class="row" style="gap:8px">
@@ -77,6 +79,12 @@
           <option value="amber">앰버 경고</option>
           <option value="steel">리얼 월드 스틸</option>
           <option value="construct">컨스트럭트 화이트</option>
+          <option value="sage">세이지 그린 (편한 눈)</option>
+          <option value="ocean">오션 블루 (편한 눈)</option>
+          <option value="dusk">더스크 인디고 (편한 눈)</option>
+          <option value="forest">포레스트 (편한 눈)</option>
+          <option value="teal">틸 (편한 눈)</option>
+          <option value="paper">페이퍼 (밝은 종이색)</option>
         </select>
         <label class="toggle"><input type="checkbox" id="set-crt" /> CRT 스캔라인</label>
         <label class="toggle"><input type="checkbox" id="set-curve" /> 곡률(볼록 화면)</label>
@@ -98,15 +106,15 @@
     <span class="dm-clock" id="dmClock"></span>
   </div>
 
-  <script src="js/settings.js?v=20261202j"></script>
-  <script src="js/rain.js?v=20261202j"></script>
-  <script src="js/state.js?v=20261202j"></script>
-  <script src="js/notes.js?v=20261202j"></script>
-  <script src="js/exam.js?v=20261202j"></script>
-  <script src="js/theory.js?v=20261202j"></script>
-  <script src="js/summary.js?v=20261202j"></script>
-  <script src="js/desk.js?v=20261202j"></script>
-  <script src="js/desktop-mode.js?v=20261202j"></script>
-  <script src="js/app.js?v=20261202j"></script>
+  <script src="js/settings.js?v=20261202m"></script>
+  <script src="js/rain.js?v=20261202m"></script>
+  <script src="js/state.js?v=20261202m"></script>
+  <script src="js/notes.js?v=20261202m"></script>
+  <script src="js/exam.js?v=20261202m"></script>
+  <script src="js/theory.js?v=20261202m"></script>
+  <script src="js/summary.js?v=20261202m"></script>
+  <script src="js/desk.js?v=20261202m"></script>
+  <script src="js/desktop-mode.js?v=20261202m"></script>
+  <script src="js/app.js?v=20261202m"></script>
 </body>
 </html>

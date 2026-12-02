@@ -47,6 +47,46 @@ html[data-palette="construct"] {  /* §2.4 The Construct (라이트) */
 }
 html[data-palette="construct"] .brand-mark { text-shadow: none; }
 
+/* 눈이 편한 팔레트 6종 (12월 2일 참고 이미지의 색을 채도·밝기를 낮춰 옮김) */
+html[data-palette="sage"] {  /* 세이지 그린 */
+  --matrix-void: #11160F; --matrix-obsidian: #181F15; --matrix-emerald: #5F7A45;
+  --matrix-phosphor: #A9C47F; --matrix-bloom: #E6EFD6; --ph-rgb: 169, 196, 127;
+  --card: rgba(20, 27, 17, 0.88);
+}
+html[data-palette="ocean"] {  /* 오션 블루 */
+  --matrix-void: #0D1520; --matrix-obsidian: #14202F; --matrix-emerald: #4D75A5;
+  --matrix-phosphor: #8FB3DA; --matrix-bloom: #E3EDF8; --ph-rgb: 143, 179, 218;
+  --card: rgba(15, 25, 38, 0.88);
+}
+html[data-palette="dusk"] {  /* 더스크 인디고 */
+  --matrix-void: #100E1D; --matrix-obsidian: #181530; --matrix-emerald: #6A5BC0;
+  --matrix-phosphor: #B3A8EE; --matrix-bloom: #ECE8FB; --ph-rgb: 179, 168, 238;
+  --card: rgba(20, 17, 38, 0.88);
+}
+html[data-palette="forest"] {  /* 포레스트 */
+  --matrix-void: #0B140D; --matrix-obsidian: #112016; --matrix-emerald: #3F7F46;
+  --matrix-phosphor: #86BD80; --matrix-bloom: #E0F0DC; --ph-rgb: 134, 189, 128;
+  --card: rgba(13, 24, 16, 0.88);
+}
+html[data-palette="teal"] {  /* 틸 */
+  --matrix-void: #0B1618; --matrix-obsidian: #112326; --matrix-emerald: #2F8F8F;
+  --matrix-phosphor: #74C4C0; --matrix-bloom: #DFF3F1; --ph-rgb: 116, 196, 192;
+  --card: rgba(14, 28, 30, 0.88);
+}
+html[data-palette="paper"] {  /* 페이퍼 (밝은 종이색) */
+  --matrix-void: #F3F0ED; --matrix-obsidian: #E9E5DF; --matrix-emerald: #7A8196;
+  --matrix-phosphor: #34415A; --matrix-bloom: #2A3447; --ph-rgb: 52, 65, 90;
+  --card: rgba(250, 248, 245, 0.94);
+  --hairline: 1px solid rgba(52, 65, 90, 0.28);
+  --hairline-hover: 1px solid rgba(52, 65, 90, 0.85);
+}
+html[data-palette="sage"], html[data-palette="ocean"], html[data-palette="dusk"],
+html[data-palette="forest"], html[data-palette="teal"], html[data-palette="paper"] {
+  --glow: 0 0 6px rgba(var(--ph-rgb), 0.18);  /* 번짐을 줄여 눈이 덜 피곤하게 */
+}
+html[data-palette="paper"] { --glow: none; }
+html[data-palette="paper"] .brand-mark { text-shadow: none; }
+
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {

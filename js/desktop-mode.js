@@ -73,7 +73,8 @@
     const n = PX[it.key];
     if (!n) return '';
     return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png" alt="" />`
-      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png" alt="" />`;
+      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png" alt="" />`
+      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png" alt="" />`;
   }
 
   function clamp(v, lo, hi) {
@@ -382,11 +383,33 @@
     return null;
   }
 
+  // 테마 선택 아이콘: [키, 이름, 바탕, 강조, 글자]
+  const PALS = [
+    ['green', '포스포르', '#000000', '#00FF41', '#D8FFE0'],
+    ['cyan', '자이언', '#000000', '#00D8FF', '#D9F8FF'],
+    ['amber', '앰버', '#000000', '#FFB300', '#FFF3D6'],
+    ['steel', '스틸', '#05090E', '#C8DFF2', '#E6F1FB'],
+    ['construct', '화이트', '#FFFFFF', '#0B0B0C', '#5A606D'],
+    ['sage', '세이지', '#11160F', '#A9C47F', '#E6EFD6'],
+    ['ocean', '오션', '#0D1520', '#8FB3DA', '#E3EDF8'],
+    ['dusk', '더스크', '#100E1D', '#B3A8EE', '#ECE8FB'],
+    ['forest', '포레스트', '#0B140D', '#86BD80', '#E0F0DC'],
+    ['teal', '틸', '#0B1618', '#74C4C0', '#DFF3F1'],
+    ['paper', '페이퍼', '#F3F0ED', '#34415A', '#7A8196']
+  ];
+  function palButtons() {
+    return PALS.map((p) => `<button type="button" class="dm-pal-btn" data-pal="${p[0]}" aria-pressed="false" title="${p[1]}">`
+      + `<span class="dm-pal-ico" style="background:${p[2]}"><i style="background:${p[3]}"></i><i style="background:${p[4]}"></i><i style="background:${p[4]}"></i></span>${p[1]}</button>`).join('');
+  }
+
   function panelHTML() {
     return `
-      <label class="dm-row">화면 모드<select data-k="mode"><option value="site">일반 사이트</option><option value="desktop">데스크탑 모드</option></select></label>
-      <label class="dm-row">테마<select data-k="theme"><option value="mac">올드맥 흑백 픽셀</option><option value="matrix">매트릭스</option></select></label>
-      <label class="dm-row">색<select data-k="palette"><option value="green">포스포르 그린</option><option value="cyan">자이언 시안</option><option value="amber">앰버 경고</option><option value="steel">리얼 월드 스틸</option><option value="construct">컨스트럭트 화이트</option></select></label>
+      <label class="dm-row">화면 모드<select data-k="mode"><option value="desktop">데스크탑 모드</option></select></label>
+      <label class="dm-row">테마<select data-k="theme"><option value="mac">올드맥 흑백 픽셀</option><option value="dear">디어 OS 파스텔 레트로</option><option value="matrix">매트릭스</option></select></label>
+      <div>색 (매트릭스 테마) — 아래 6개는 눈이 편한 색</div>
+      <div class="dm-pal">${palButtons()}</div>
+      <label class="dm-row">아이콘<select data-k="icons"><option value="auto">테마에 맞춤</option><option value="new">올드맥 픽셀</option><option value="matrix">매트릭스 픽셀</option><option value="dear">디어 OS 컬러 픽셀</option></select></label>
+      <label class="dm-row">글자 크기<span class="dm-fs"><input type="range" data-k="fs" min="80" max="130" step="5"><output data-fs-out>100%</output></span></label>
       <label class="dm-row dm-check"><input type="checkbox" data-k="crt"> CRT 스캔라인</label>
       <label class="dm-row dm-check"><input type="checkbox" data-k="curve"> 곡률(볼록 화면)</label>
       <label class="dm-row dm-check"><input type="checkbox" data-k="rain"> 디지털 레인</label>`;
@@ -396,11 +419,17 @@
     const node = document.createElement('div');
     node.className = 'dm-panel';
     node.innerHTML = panelHTML();
-    node.addEventListener('change', (e) => {
+    const onChange = (e) => {
       const k = e.target.dataset.k;
       if (!k || !window.THEME) return;
-      const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      const v = e.target.type === 'checkbox' ? e.target.checked : (e.target.type === 'range' ? Number(e.target.value) : e.target.value);
       window.THEME.set({ [k]: v });
+    };
+    node.addEventListener('change', onChange);
+    node.addEventListener('input', (e) => { if (e.target.type === 'range') onChange(e); });
+    node.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pal]');
+      if (b && window.THEME) window.THEME.set({ palette: b.dataset.pal });
     });
     return node;
   }
@@ -417,6 +446,8 @@
       const v = s[c.dataset.k];
       if (c.type === 'checkbox') c.checked = !!v; else c.value = v;
     });
+    document.querySelectorAll('.dm-panel [data-pal]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pal === s.palette)));
+    document.querySelectorAll('.dm-panel [data-fs-out]').forEach((o) => { o.textContent = (s.fs || 100) + '%'; });
   }
 
   const GRIP_DIRS = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
@@ -492,7 +523,7 @@
   function open(it) {
     if (it.kind === 'ext') { window.open(it.href, '_blank', 'noopener,noreferrer'); return; }
     if (wins.has(it.key)) { focus(it.key); return; }
-    if (it.kind === 'settings') { createWin(it.key, it.label, { node: settingsPanel() }); return; }
+    if (it.kind === 'settings') { createWin(it.key, it.label, { node: settingsPanel() }); if (window.THEME) syncPanels(window.THEME.get()); return; }
     if (it.kind === 'folder') { createWin(it.key, it.label, { node: folderPanel() }); return; }
     createWin(it.key, it.label, { src: new URL('./?embed=1' + it.href, location.href).href });
   }

@@ -4,13 +4,14 @@
 (function () {
   const KEY = 'study-theme-v1';
   const root = document.documentElement;
-  const DEFAULTS = { theme: 'matrix', palette: 'green', crt: true, curve: false, rain: true, mode: 'desktop' };
+  const DEFAULTS = { theme: 'matrix', palette: 'green', crt: true, curve: false, rain: true, mode: 'desktop', icons: 'auto', fs: 100 };
   /* 데스크탑 창 안에 띄운 앱(?embed=1)은 설정만 따르고 데스크탑 모드·설정 바는 쓰지 않는다 */
   const EMBED = new URLSearchParams(location.search).has('embed');
   root.classList.toggle('embed', EMBED);
 
   function load() {
-    try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return Object.assign({}, DEFAULTS); }
+    // 일반 사이트 모드는 없앴으므로, 예전에 저장된 'site' 값도 데스크탑 모드로 본다
+    try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY)) || {}, { mode: 'desktop' }); } catch (e) { return Object.assign({}, DEFAULTS); }
   }
   function save(s) {
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* 저장 불가 환경 */ }
@@ -52,20 +53,24 @@
   }
 
   function apply(s) {
-    const isMac = s.theme === 'mac';
-    root.setAttribute('data-theme', isMac ? 'mac' : 'matrix');
+    const theme = s.theme === 'mac' || s.theme === 'dear' ? s.theme : 'matrix';
+    const isMac = theme !== 'matrix';  // 매트릭스가 아닌 테마(올드맥·디어 OS)는 레인·CRT·팔레트를 쓰지 않는다
+    root.setAttribute('data-theme', theme);
     root.setAttribute('data-palette', s.palette);
-    document.getElementById('css-matrix').disabled = isMac;
-    document.getElementById('css-mac').disabled = !isMac;
+    document.getElementById('css-matrix').disabled = theme !== 'matrix';
+    document.getElementById('css-mac').disabled = theme !== 'mac';
+    document.getElementById('css-dear').disabled = theme !== 'dear';
     root.classList.toggle('fx-crt', !isMac && s.crt);
     root.classList.toggle('fx-curve', !isMac && s.curve);
     const desk = !EMBED && s.mode === 'desktop';
     root.classList.toggle('mode-desktop', desk);
+    root.setAttribute('data-icons', ['new', 'matrix', 'dear'].includes(s.icons) ? s.icons : 'auto');
+    root.style.setProperty('--ui-scale', String(Math.min(130, Math.max(80, Number(s.fs) || 100)) / 100));
     root.classList.toggle('no-rain', EMBED || isMac || !s.rain);
     if (!isMac && s.curve) ensureCurveMap();
 
     document.querySelectorAll('[data-matrix-only]').forEach((el) => { el.classList.toggle('hidden', isMac); });
-    document.getElementById('set-theme').value = isMac ? 'mac' : 'matrix';
+    document.getElementById('set-theme').value = theme;
     document.getElementById('set-palette').value = s.palette;
     document.getElementById('set-mode').value = s.mode === 'desktop' ? 'desktop' : 'site';
     document.getElementById('set-crt').checked = !!s.crt;
@@ -90,5 +95,7 @@
 
   bind();
   apply(load());
+  // 다른 창(바탕화면 속 앱)에서 설정을 바꾸면 이 창도 바로 따라간다
+  window.addEventListener('storage', (e) => { if (e.key === KEY) apply(load()); });
   window.THEME = { load, get: load, set: (patch) => { const s = Object.assign(load(), patch); save(s); apply(s); } };
 })();

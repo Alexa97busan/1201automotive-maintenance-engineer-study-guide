@@ -78,11 +78,13 @@ html[data-theme="matrix"] .dm-px-matrix { display: block; }
 /* 아이콘 색을 팔레트에 맞춘다: 초록 원본을 흑백으로 바꾼 뒤 현재 테마색(--matrix-phosphor)으로 곱한다 */
 html[data-theme="matrix"] .dm-ico-img { background: var(--matrix-phosphor); isolation: isolate; }
 html[data-theme="matrix"] .dm-px-matrix { filter: grayscale(1) brightness(1.5); mix-blend-mode: multiply; }
-html[data-theme="matrix"][data-palette="construct"] .dm-ico-img { background: var(--matrix-void); }
-html[data-theme="matrix"][data-palette="construct"] .dm-px-matrix { filter: grayscale(1) brightness(1.5) invert(1); }
+html[data-theme="matrix"][data-palette="construct"] .dm-ico-img,
+html[data-theme="matrix"][data-palette="paper"] .dm-ico-img { background: var(--matrix-void); }
+html[data-theme="matrix"][data-palette="construct"] .dm-px-matrix,
+html[data-theme="matrix"][data-palette="paper"] .dm-px-matrix { filter: grayscale(1) brightness(1.5) invert(1); }
 /* 올드맥은 흑백 테마이므로 컬러 아이콘을 흑백으로 */
 html[data-theme="mac"] .dm-px-new { filter: grayscale(1) contrast(1.6); }
-html[data-theme="matrix"] .dm-ico-label { background: rgba(0, 0, 0, 0.6); color: var(--matrix-bloom); }
+html[data-theme="matrix"] .dm-ico-label { background: color-mix(in srgb, var(--matrix-void) 72%, transparent); color: var(--matrix-bloom); }
 html[data-theme="matrix"] .dm-grip { color: var(--matrix-phosphor); }
 html[data-theme="matrix"] .dm-icon.sel { background: rgba(var(--ph-rgb), 0.25); border-color: var(--matrix-phosphor); }
 html[data-theme="matrix"] .dm-marquee { border-color: var(--matrix-phosphor); }
@@ -145,3 +147,42 @@ html[data-theme="mac"].mode-desktop .dm-task-btn.on { background: #000000; color
 .chrome-page { padding: 18px; }
 .chrome-logo { font-size: 28px; font-weight: 700; margin-bottom: 14px; }
 .chrome-logo em { font-size: 14px; font-style: normal; border: 1px solid currentColor; border-radius: 10px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; }
+
+/* 아이콘 세트 선택 (설정 > 아이콘): auto 는 테마를 따른다 */
+html[data-icons="new"] .dm-px-new { display: block; }
+html[data-icons="new"] .dm-px-matrix { display: none; }
+html[data-icons="matrix"] .dm-px-new { display: none; }
+html[data-icons="matrix"] .dm-px-matrix { display: block; }
+html[data-theme="matrix"][data-icons="new"] .dm-px-new { filter: grayscale(1) brightness(1.5); mix-blend-mode: multiply; }
+html[data-theme="matrix"][data-icons="new"][data-palette="construct"] .dm-px-new,
+html[data-theme="matrix"][data-icons="new"][data-palette="paper"] .dm-px-new { filter: grayscale(1) brightness(1.5) invert(1); }
+html[data-theme="mac"][data-icons="matrix"] .dm-px-matrix { filter: grayscale(1) contrast(1.6); }
+
+/* 글자 크기: --ui-scale (설정 > 글자 크기) */
+html { --ui-scale: 1; }
+main#view.wrap { zoom: var(--ui-scale); }
+.dm-ico-label { font-size: calc(12px * var(--ui-scale)); }
+html[data-theme="mac"] .dm-ico-label { font-size: calc(11px * var(--ui-scale)); }
+.dm-panel { font-size: calc(14px * var(--ui-scale)); }
+.dm-ctx { font-size: calc(13px * var(--ui-scale)); }
+html.mode-desktop .dm-task-btn { font-size: calc(12px * var(--ui-scale)); }
+
+/* 테마 선택 아이콘 */
+.dm-pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.dm-pal-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; font: inherit; font-size: 0.85em; color: inherit; background: transparent; border: 1px solid transparent; cursor: pointer; }
+.dm-pal-btn:hover, .dm-pal-btn:focus-visible { border-color: currentColor; outline: none; }
+.dm-pal-btn[aria-pressed="true"] { border-color: currentColor; background: rgba(128, 128, 128, 0.22); }
+.dm-pal-ico { position: relative; width: 44px; height: 44px; border: 2px solid currentColor; border-radius: 8px; overflow: hidden; }
+.dm-pal-ico i { position: absolute; left: 6px; right: 6px; height: 5px; border-radius: 2px; }
+.dm-pal-ico i:nth-child(1) { top: 8px; }
+.dm-pal-ico i:nth-child(2) { top: 18px; right: 16px; }
+.dm-pal-ico i:nth-child(3) { top: 28px; right: 10px; }
+.dm-fs { display: flex; align-items: center; gap: 8px; }
+.dm-fs input[type=range] { width: 130px; }
+
+/* 디어 OS 컬러 픽셀 아이콘: 디어 OS 테마(자동)이거나 아이콘 세트에서 직접 골랐을 때 */
+.dm-px-dear { display: none; }
+html[data-icons="dear"] .dm-px-new, html[data-icons="dear"] .dm-px-matrix,
+html[data-theme="dear"][data-icons="auto"] .dm-px-new, html[data-theme="dear"][data-icons="auto"] .dm-px-matrix { display: none; }
+html[data-icons="dear"] .dm-px-dear, html[data-theme="dear"][data-icons="auto"] .dm-px-dear { display: block; filter: none; mix-blend-mode: normal; }
+html[data-icons="dear"] .dm-ico-img, html[data-theme="dear"][data-icons="auto"] .dm-ico-img { background: transparent; border: 0; box-shadow: none; }
