@@ -145,6 +145,11 @@
   /* ---------- 모의고사 진행 ---------- */
   // 실전 모의고사 OMR(문항 번호판)은 접어 둘 수 있다. 기본은 접힘, 상태는 저장. 경과 시간·응답 수는 접어도 보인다.
   const OMR_KEY = 'study-omr-open';
+  // 바로 채점 모드: 보기를 고르는 즉시 정답·해설·오답 이유를 보여 준다. 제출은 그대로 해야 기록에 반영된다.
+  const INSTANT_KEY = 'study-exam-instant';
+  function instantOn() {
+    try { return localStorage.getItem(INSTANT_KEY) === '1'; } catch (e) { return false; }
+  }
   function omrOpen() {
     try { return localStorage.getItem(OMR_KEY) === '1'; } catch (e) { return false; }
   }
@@ -160,11 +165,23 @@
     const view = document.getElementById('view');
     const q = list[draft.idx] || list[0];
     const answered = Object.keys(draft.answers).length;
+    const instant = instantOn();
+    const okSoFar = list.filter((item) => draft.answers[item.id] && draft.answers[item.id] === Number(item.answer)).length;
     const palette = list.map((item, i) => {
       const a = draft.answers[item.id];
-      const cls = i === draft.idx ? 'on' : (a ? '' : '');
-      return `<button class="btn sm ${cls}" data-goto="${i}" style="min-width:42px;padding:3px 6px;${a ? 'background:var(--soft)' : ''}">${i + 1}</button>`;
+      let cls = i === draft.idx ? 'on' : '';
+      if (instant && a && i !== draft.idx) cls = a === Number(item.answer) ? 'omr-ok' : 'omr-no';
+      return `<button class="btn sm ${cls}" data-goto="${i}" style="min-width:42px;padding:3px 6px;${a && !instant ? 'background:var(--soft)' : ''}">${i + 1}</button>`;
     }).join('');
+    const myPick = draft.answers[q.id];
+    const graded = instant && !!myPick;
+    const choiceHtml = q.choices.map((c, i) => {
+      let cls = myPick === i + 1 ? 'sel' : '';
+      if (graded) cls = i + 1 === Number(q.answer) ? 'ok' : (myPick === i + 1 ? 'no-ok' : '');
+      return `<button class="choice ${cls}" data-choice="${i + 1}" ${graded ? 'disabled' : ''}><span class="no">${i + 1}</span><span class="txt">${esc(c)}</span></button>`;
+    }).join('');
+    const gradeHtml = graded ? `<div class="answer-line">정답: <span class="ans">${q.answer}</span> · ${myPick === Number(q.answer) ? '맞았습니다' : '틀렸습니다'}</div>
+        <div class="explain"><p>${esc(q.explanation)}</p></div>${hintHtml(q, myPick)}<div class="row" style="margin-top:10px">${aiBtn(q)}</div>` : '';
     view.innerHTML = `
       <div class="page-title"><span class="label">${no}회 · 진행 중</span>실전 모의고사 ${no}회</div>
       <details class="card omr-panel" ${omrOpen() ? 'open' : ''}>
@@ -172,14 +189,17 @@
           <span class="pr-sum-arrow" aria-hidden="true">▸</span>
           <span class="mono">경과 <span id="elapsed">${fmt(Math.floor((Date.now() - draft.startedAt) / 1000))}</span></span>
           <span class="mono">응답 ${answered}/60</span>
+          ${instant ? `<span class="mono">맞음 ${okSoFar}</span>` : ''}
           <span class="pr-sum-hint">OMR ${omrOpen() ? '접기' : '펼치기'}</span>
         </summary>
         <div class="row" style="margin-top:10px;gap:4px">${palette}</div>
       </details>
       <div class="card">
-        <div class="q-head"><span class="chip ink">${draft.idx + 1} / ${list.length}</span><span class="chip">${esc(chapterTitles[q.chapter_id] || '')}</span></div>
+        <div class="q-head"><span class="chip ink">${draft.idx + 1} / ${list.length}</span><span class="chip">${esc(chapterTitles[q.chapter_id] || '')}</span>
+          <button class="btn sm instant-btn ${instant ? 'on' : ''}" data-instant="1" aria-pressed="${instant}" title="고르는 즉시 정답·해설을 보여 줍니다">⚡ 바로 채점 ${instant ? 'ON' : 'OFF'}</button></div>
         <div class="q-stem">${esc(q.question)}</div>
-        ${q.choices.map((c, i) => `<button class="choice ${draft.answers[q.id] === i + 1 ? 'sel' : ''}" data-choice="${i + 1}"><span class="no">${i + 1}</span><span class="txt">${esc(c)}</span></button>`).join('')}
+        ${choiceHtml}
+        ${gradeHtml}
         <div class="row" style="margin-top:14px">
           <button class="btn sm" data-prev="1" ${draft.idx === 0 ? 'disabled' : ''}>◀ 이전</button>
           <button class="btn sm" data-next="1" ${draft.idx >= list.length - 1 ? 'disabled' : ''}>다음 ▶</button>
@@ -205,7 +225,12 @@
       const d = readDraft();
       if (!d) return;
       const cur = list[d.idx];
+      if (t.dataset.instant) {
+        try { localStorage.setItem(INSTANT_KEY, instantOn() ? '0' : '1'); } catch (er) { /* 저장 불가 */ }
+        return renderRun(no);
+      }
       if (t.dataset.goto) { d.idx = Number(t.dataset.goto); writeDraft(d); return renderRun(no); }
+      if (t.dataset.choice && instantOn() && d.answers[cur.id]) return;  // 바로 채점 모드: 한 번 고르면 바꿀 수 없음
       if (t.dataset.choice) { d.answers[cur.id] = Number(t.dataset.choice); writeDraft(d); return renderRun(no); }
       if (t.dataset.prev) { d.idx = Math.max(0, d.idx - 1); writeDraft(d); return renderRun(no); }
       if (t.dataset.next) { d.idx = Math.min(list.length - 1, d.idx + 1); writeDraft(d); return renderRun(no); }

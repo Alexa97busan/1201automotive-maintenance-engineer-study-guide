@@ -279,3 +279,8 @@ html .btn.ai-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 2p
 .omr-panel > summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; cursor: pointer; user-select: none; }
 .omr-panel > summary::-webkit-details-marker { display: none; }
 .omr-panel[open] .pr-sum-arrow { transform: rotate(90deg); }
+
+/* 실전 모의고사 바로 채점 모드 */
+.q-head .instant-btn { margin-left: auto; }
+html .btn.sm.omr-ok { background: #BFE6C8; color: #12361C; }
+html .btn.sm.omr-no { background: #F3C4C4; color: #4A1212; text-decoration: line-through; }
