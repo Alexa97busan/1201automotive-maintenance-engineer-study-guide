@@ -8,10 +8,16 @@ html.embed .hdr, html.embed .settings { display: none; }
 html.embed #shell { padding-top: 0; }
 
 /* 바탕화면 레이어 */
-html.mode-desktop .dm-desk { display: block; position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+html.mode-desktop .dm-desk { display: block; position: fixed; inset: 0; z-index: 5; pointer-events: auto; }
 html.mode-desktop .dm-icons { position: absolute; inset: 0; pointer-events: none; }
 .dm-icon { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px; height: 116px; box-sizing: border-box; overflow: hidden; padding: 6px 4px; background: transparent; border: 1px solid transparent; font: inherit; cursor: grab; pointer-events: auto; touch-action: none; }
 .dm-icon.dragging { cursor: grabbing; opacity: 0.85; z-index: 6; }
+.dm-icon.sel { border-color: currentColor; background: rgba(128, 128, 128, 0.25); }
+.dm-folder-svg { display: block; width: 64px; height: 64px; color: inherit; }
+.dm-marquee { position: absolute; border: 1px dashed currentColor; background: rgba(128, 128, 128, 0.15); pointer-events: none; z-index: 1; }
+.dm-ctx { position: fixed; z-index: 40; min-width: 150px; padding: 4px; display: flex; flex-direction: column; font-size: 13px; }
+.dm-ctx[hidden] { display: none; }
+.dm-ctx-item { display: block; width: 100%; text-align: left; padding: 6px 10px; font: inherit; background: transparent; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
 .dm-icon:hover, .dm-icon:focus-visible { border-color: currentColor; background: rgba(255, 255, 255, 0.08); outline: none; }
 .dm-ico-img { position: relative; display: block; width: 64px; height: 64px; }
 .dm-px { position: absolute; inset: 0; width: 64px; height: 64px; image-rendering: pixelated; }
@@ -70,6 +76,10 @@ html[data-theme="matrix"] .dm-px-new { display: none; }
 html[data-theme="matrix"] .dm-px-matrix { display: block; }
 html[data-theme="matrix"] .dm-ico-label { background: rgba(0, 0, 0, 0.6); color: var(--matrix-bloom); }
 html[data-theme="matrix"] .dm-grip { color: var(--matrix-phosphor); }
+html[data-theme="matrix"] .dm-icon.sel { background: rgba(var(--ph-rgb), 0.25); border-color: var(--matrix-phosphor); }
+html[data-theme="matrix"] .dm-marquee { border-color: var(--matrix-phosphor); }
+html[data-theme="matrix"] .dm-ctx { background: var(--matrix-void); border: 1px solid var(--matrix-phosphor); box-shadow: var(--glow); color: var(--matrix-bloom); }
+html[data-theme="matrix"] .dm-ctx-item:hover { background: var(--matrix-phosphor); color: var(--matrix-void); }
 html[data-theme="matrix"] .dm-snap { background: rgba(var(--ph-rgb), 0.15); border: 1px dashed var(--matrix-phosphor); }
 html[data-theme="matrix"] .dm-icon:hover, html[data-theme="matrix"] .dm-icon:focus-visible { border-color: var(--matrix-phosphor); background: rgba(var(--ph-rgb), 0.12); }
 html[data-theme="matrix"] .dm-win { background: var(--matrix-void); border: 1px solid var(--matrix-phosphor); box-shadow: var(--glow); color: var(--matrix-bloom); }
@@ -87,6 +97,10 @@ html[data-theme="matrix"].mode-desktop .dm-task-btn.on { background: var(--matri
 html[data-theme="mac"] .dm-icon { color: #000000; font-family: var(--font-pixel); }
 html[data-theme="mac"] .dm-icon:hover, html[data-theme="mac"] .dm-icon:focus-visible { background: #000000; color: #FFFFFF; border-color: #000000; }
 html[data-theme="mac"] .dm-grip { color: #000000; }
+html[data-theme="mac"] .dm-icon.sel { background: #000000; color: #FFFFFF; border-color: #000000; }
+html[data-theme="mac"] .dm-marquee { border-color: #000000; }
+html[data-theme="mac"] .dm-ctx { background: #FFFFFF; border: 2px solid #000000; box-shadow: 3px 3px 0 #000000; color: #000000; font-family: var(--font-pixel); }
+html[data-theme="mac"] .dm-ctx-item:hover { background: #000000; color: #FFFFFF; }
 html[data-theme="mac"] .dm-snap { background: rgba(0, 0, 0, 0.12); border: 2px dashed #000000; }
 html[data-theme="mac"] .dm-ico-label { background: #FFFFFF; color: #000000; font-size: 11px; }
 html[data-theme="mac"] .dm-win { background: #FFFFFF; border: 2px solid #000000; box-shadow: 3px 3px 0 #000000; color: #000000; font-family: var(--font-pixel); }
