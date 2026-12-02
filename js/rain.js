@@ -1,12 +1,14 @@
-/* 디지털 레인 (DESIGN.md §5.2): 1x 해상도, 약 22fps, 화면 숨김 시 정지, reduced-motion이면 정적 한 프레임 */
+/* 디지털 레인 (DESIGN.md §5.2): 약 14fps(천천히), 화면 숨김 시 정지, reduced-motion이면 정적 한 프레임.
+ * GPU 부담을 줄이려고 캔버스를 CPU(소프트웨어)로 그린다(willReadFrequently). 레티나에서는 2배 해상도로 그려 글자를 선명하게. */
 (function () {
   const canvas = document.getElementById('rain');
   if (!canvas || !canvas.getContext) return;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: true, willReadFrequently: true });
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const GLYPHS = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFZ:.=*+-<>';
   const FONT = 14;
-  const FPS = 22;
+  const FPS = 14;
+  let dpr = 1;
   let cols = 0;
   let drops = [];
   let timer = null;
@@ -21,25 +23,27 @@
   }
 
   function resize() {
-    canvas.width = window.innerWidth;   // 1x 해상도
-    canvas.height = window.innerHeight;
-    cols = Math.ceil(canvas.width / FONT);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(window.innerWidth * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cols = Math.ceil(window.innerWidth / FONT);
     drops = Array.from({ length: cols }, () => Math.random() * -50);
     ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
   }
 
   function step() {
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
     ctx.fillRect(0, 0, w, h);
-    ctx.font = FONT + 'px "JetBrains Mono", monospace';
+    ctx.font = '700 ' + FONT + 'px "JetBrains Mono", monospace';
     for (let i = 0; i < cols; i++) {
       const ch = GLYPHS[(Math.random() * GLYPHS.length) | 0];
       const x = i * FONT;
       const y = drops[i] * FONT;
-      ctx.fillStyle = Math.random() < 0.02 ? headColor : trailColor;
+      ctx.fillStyle = Math.random() < 0.06 ? headColor : trailColor;
       ctx.fillText(ch, x, y);
       if (y > h && Math.random() > 0.975) drops[i] = 0;
       drops[i] += 1;

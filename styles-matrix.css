@@ -109,7 +109,7 @@ html.fx-crt .crt {
     radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%);
 }
 /* §4 z-0: 디지털 레인 캔버스 */
-#rain { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; opacity: 0.35; pointer-events: none; }
+#rain { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; opacity: 0.6; pointer-events: none; }
 html.no-rain #rain { display: none; }
 /* §5.1.1 곡률: 전체 화면을 볼록한 CRT처럼 휘게 (SVG 필터, 설정에서 켠다) */
 html.fx-curve #shell { filter: url(#crt-curve); }
