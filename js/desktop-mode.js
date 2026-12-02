@@ -402,17 +402,34 @@
       + `<span class="dm-pal-ico" style="background:${p[2]}"><i style="background:${p[3]}"></i><i style="background:${p[4]}"></i><i style="background:${p[4]}"></i></span>${p[1]}</button>`).join('');
   }
 
+  // 테마 카드: [키, 이름, 설명]
+  const THEMES = [
+    ['dear', '디어 OS', '하늘색 · 크림 창 · 분홍 포인트'],
+    ['mac', '올드맥', '흑백 1비트 도트'],
+    ['matrix', '매트릭스', '검은 화면 · 형광 글자']
+  ];
+  function themeCards() {
+    return THEMES.map((t) => `<button type="button" class="dm-th-card" data-theme-pick="${t[0]}" aria-pressed="false">`
+      + `<span class="dm-th-prev p-${t[0]}"><b></b><i></i><u></u></span>`
+      + `<span class="dm-th-name">${t[1]}</span><span class="dm-th-desc">${t[2]}</span></button>`).join('');
+  }
+
   function panelHTML() {
     return `
-      <label class="dm-row">화면 모드<select data-k="mode"><option value="desktop">데스크탑 모드</option></select></label>
-      <label class="dm-row">테마<select data-k="theme"><option value="mac">올드맥 흑백 픽셀</option><option value="dear">디어 OS 파스텔 레트로</option><option value="matrix">매트릭스</option></select></label>
-      <div>색 (매트릭스 테마) — 아래 6개는 눈이 편한 색</div>
-      <div class="dm-pal">${palButtons()}</div>
+      <div class="dm-sec">테마 <small>눌러서 바로 바꿔 보세요</small></div>
+      <div class="dm-th-grid">${themeCards()}</div>
+      <div data-pal-box>
+        <div class="dm-sec">색 <small>매트릭스 테마 전용 · 아래 6개는 눈이 편한 색</small></div>
+        <div class="dm-pal">${palButtons()}</div>
+      </div>
+      <div class="dm-sec">보기</div>
       <label class="dm-row">아이콘<select data-k="icons"><option value="auto">테마에 맞춤</option><option value="new">올드맥 픽셀</option><option value="matrix">매트릭스 픽셀</option><option value="dear">디어 OS 컬러 픽셀</option></select></label>
       <label class="dm-row">글자 크기<span class="dm-fs"><input type="range" data-k="fs" min="80" max="130" step="5"><output data-fs-out>100%</output></span></label>
-      <label class="dm-row dm-check"><input type="checkbox" data-k="crt"> CRT 스캔라인</label>
-      <label class="dm-row dm-check"><input type="checkbox" data-k="curve"> 곡률(볼록 화면)</label>
-      <label class="dm-row dm-check"><input type="checkbox" data-k="rain"> 디지털 레인</label>`;
+      <div data-fx-box>
+        <label class="dm-row dm-check"><input type="checkbox" data-k="crt"> CRT 스캔라인</label>
+        <label class="dm-row dm-check"><input type="checkbox" data-k="curve"> 곡률(볼록 화면)</label>
+        <label class="dm-row dm-check"><input type="checkbox" data-k="rain"> 디지털 레인</label>
+      </div>`;
   }
 
   function settingsPanel() {
@@ -430,6 +447,8 @@
     node.addEventListener('click', (e) => {
       const b = e.target.closest('[data-pal]');
       if (b && window.THEME) window.THEME.set({ palette: b.dataset.pal });
+      const t = e.target.closest('[data-theme-pick]');
+      if (t && window.THEME) window.THEME.set({ theme: t.dataset.themePick });
     });
     return node;
   }
@@ -446,6 +465,8 @@
       const v = s[c.dataset.k];
       if (c.type === 'checkbox') c.checked = !!v; else c.value = v;
     });
+    document.querySelectorAll('.dm-panel [data-theme-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themePick === s.theme)));
+    document.querySelectorAll('.dm-panel [data-pal-box], .dm-panel [data-fx-box]').forEach((b) => { b.style.display = s.theme === 'matrix' ? '' : 'none'; });
     document.querySelectorAll('.dm-panel [data-pal]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pal === s.palette)));
     document.querySelectorAll('.dm-panel [data-fs-out]').forEach((o) => { o.textContent = (s.fs || 100) + '%'; });
   }
