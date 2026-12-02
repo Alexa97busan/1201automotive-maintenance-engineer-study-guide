@@ -36,3 +36,6 @@ html[data-theme="mac"].mode-desktop .dm-menu-item, html[data-theme="mac"].mode-d
 html[data-theme="mac"].mode-desktop .dm-menu-item:hover, html[data-theme="mac"].mode-desktop .dm-quick-btn:hover, html[data-theme="mac"].mode-desktop .dm-quick-btn:focus-visible { background: #000000; color: #FFFFFF; outline: none; }
 html[data-theme="mac"].mode-desktop .dm-bar { background: #FFFFFF; border: 2px solid #000000; box-shadow: 3px 3px 0 #000000; font-family: var(--font-pixel); }
 html[data-theme="mac"].mode-desktop .dm-close { color: #000000; border: 2px solid #000000; background: #FFFFFF; padding: 2px 8px; text-decoration: none; }
+
+/* 가상 PC 화면 안의 작업표시줄은 하단 작업표시줄과 중복되므로 데스크탑 모드에서 숨김 */
+html.mode-desktop .desk-task { display: none; }
