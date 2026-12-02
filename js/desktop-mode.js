@@ -7,6 +7,9 @@
 (function () {
   if (document.documentElement.classList.contains('embed')) return;
   const root = document.documentElement;
+  // 창 안 앱(iframe) 주소에 배포 버전을 붙인다. 브라우저가 예전 ?embed=1 페이지(최대 10분 캐시)를 재사용해 옛 화면이 뜨는 것을 막는다.
+  const BUILD = (document.currentScript && new URL(document.currentScript.src).searchParams.get('v')) || String(Date.now());
+  const EMBED_Q = './?embed=1&v=' + encodeURIComponent(BUILD);
   const TASK_H = 44; // 작업표시줄 높이 (styles-desktop.css 와 맞춘다)
   const MIN_W = 320; // 창 최소 크기
   const MIN_H = 200;
@@ -568,14 +571,14 @@
     if (wins.has(it.key)) { focus(it.key); return; }
     if (it.kind === 'settings') { createWin(it.key, it.label, { node: settingsPanel() }); if (window.THEME) syncPanels(window.THEME.get()); return; }
     if (it.kind === 'folder') { createWin(it.key, it.label, { node: folderPanel() }); return; }
-    createWin(it.key, it.label, { src: new URL('./?embed=1' + it.href, location.href).href });
+    createWin(it.key, it.label, { src: new URL(EMBED_Q + it.href, location.href).href });
   }
 
   // 안쪽 앱(iframe)이 바탕화면에 새 창을 열 때 쓴다. 같은 경로의 창이 있으면 그 창을 앞으로 가져온다.
   window.DESKTOP = {
     openRoute(hash, title) {
       const key = 'route:' + hash;
-      const src = new URL('./?embed=1' + hash, location.href).href;
+      const src = new URL(EMBED_Q + hash, location.href).href;
       if (wins.has(key)) {
         const w = wins.get(key);
         w.el.querySelector('iframe').src = src;
