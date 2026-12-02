@@ -122,3 +122,26 @@ html[data-theme="mac"].mode-desktop .dm-menu { background: #FFFFFF; border: 2px 
 html[data-theme="mac"].mode-desktop .dm-menu-item, html[data-theme="mac"].mode-desktop .dm-task-btn { color: #000000; font-family: var(--font-pixel); }
 html[data-theme="mac"].mode-desktop .dm-menu-item:hover, html[data-theme="mac"].mode-desktop .dm-task-btn:hover { background: #000000; color: #FFFFFF; }
 html[data-theme="mac"].mode-desktop .dm-task-btn.on { background: #000000; color: #FFFFFF; border: 2px solid #000000; }
+
+/* 오답 해설 · 암기 팁 · 구글 AI 검색 */
+.hint-box { margin-top: 12px; padding: 12px 14px; border: 1px dashed currentColor; }
+.hint-box.tip { border-style: solid; }
+.hint-title { font-weight: 700; margin-bottom: 6px; }
+.hint-list { margin: 0; padding-left: 18px; }
+.hint-list li { margin: 4px 0; line-height: 1.55; }
+.hint-list li.mine { font-weight: 700; }
+.hint-box p { margin: 0; line-height: 1.6; }
+.ai-choices { margin: 8px 0 12px; padding-left: 22px; line-height: 1.6; }
+.ai-q { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; resize: vertical; }
+
+/* 크롬 모양 창(구글 AI 검색) */
+.chrome-win { border: 1px solid currentColor; }
+.chrome-tabs { display: flex; align-items: flex-end; justify-content: space-between; padding: 6px 8px 0; border-bottom: 1px solid currentColor; }
+.chrome-tab { padding: 6px 16px; font-size: 12px; border: 1px solid currentColor; border-bottom: 0; border-radius: 8px 8px 0 0; }
+.chrome-dots { display: flex; gap: 4px; padding-bottom: 8px; }
+.chrome-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; }
+.chrome-bar { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid currentColor; }
+.chrome-url { flex: 1; font: inherit; font-size: 13px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 16px; padding: 4px 12px; }
+.chrome-page { padding: 18px; }
+.chrome-logo { font-size: 28px; font-weight: 700; margin-bottom: 14px; }
+.chrome-logo em { font-size: 14px; font-style: normal; border: 1px solid currentColor; border-radius: 10px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; }

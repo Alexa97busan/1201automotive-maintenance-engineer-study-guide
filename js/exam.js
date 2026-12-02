@@ -5,6 +5,7 @@
   let questions = null;
   let chapterTitles = {};
   let sectionPage = {};
+  let hints = {}; // data/hints.json: 문항 id -> { w: {보기번호: 틀린 이유}, t: 암기 팁 }
   let timer = null;
   let practice = { chapter: 'all', mode: 'all', idx: 0 };
 
@@ -14,12 +15,14 @@
 
   async function ensureData() {
     if (questions) return questions;
-    const [qs, idx, th] = await Promise.all([
+    const [qs, idx, th, hs] = await Promise.all([
       fetch('data/questions.json').then((r) => r.json()),
       fetch('data/theory/theory_index.json').then((r) => r.json()),
       fetch('data/theory/theory.json').then((r) => r.json()),
+      fetch('data/hints.json').then((r) => r.json()).catch(() => ({})),
     ]);
     questions = qs;
+    hints = hs || {};
     idx.chapters.forEach((c) => { chapterTitles[c.chapter_id] = c.title; });
     Object.keys(th.sections).forEach((sid) => { sectionPage[sid] = th.sections[sid].start_page; });
     return questions;
@@ -44,6 +47,27 @@
     if (desk) window.parent.DESKTOP.openRoute(href, a.dataset.theoryWin);
     else window.open(href, '_blank', 'noopener');
   });
+
+
+  // 오답 보기가 왜 틀렸는지 + 이론 원리 암기 팁 (data/hints.json). 답을 낸 뒤 자동으로 보여 준다.
+  function hintHtml(q, sel) {
+    const h = hints[q.id];
+    if (!h) return '';
+    const ans = Number(q.answer);
+    const rows = q.choices.map((c, i) => {
+      const no = i + 1;
+      if (no === ans) return '';
+      const why = h.w && h.w[no];
+      if (!why) return '';
+      return `<li${sel === no ? ' class="mine"' : ''}><strong>${no}번${sel === no ? ' (내가 고른 답)' : ''}</strong> ${esc(why)}</li>`;
+    }).join('');
+    return (rows ? `<div class="hint-box"><div class="hint-title">왜 틀렸을까?</div><ul class="hint-list">${rows}</ul></div>` : '')
+      + (h.t ? `<div class="hint-box tip"><div class="hint-title">원리·암기 팁</div><p>${esc(h.t)}</p></div>` : '');
+  }
+
+  function aiBtn(q) {
+    return `<a class="btn sm" href="#/ai/${esc(q.id)}" data-theory-win="Google AI 검색">구글 AI 검색</a>`;
+  }
 
   function pdfLink(q) {
     return q.pdf_qpage ? `#/pdf/${q.pdf_qpage}` : '#/pdf';
@@ -205,10 +229,11 @@
       <div class="block-head">${esc(q.q_no)}번 · ${esc(chapterTitles[q.chapter_id] || '')}</div>
       <div class="q-stem">${esc(q.question)}</div>
       <div>내 답: <strong>${sel}</strong> · 정답: <span class="chip gold">${q.answer}</span> ${esc(q.choices[Number(q.answer) - 1])}</div>
-      <div class="explain"><p>${esc(q.explanation)}</p></div>
+      <div class="explain"><p>${esc(q.explanation)}</p></div>${hintHtml(q, Number(sel))}
       <div class="row" style="margin-top:8px">
         ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}" data-theory-win="이론 ${esc(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
         ${q.pdf_qpage ? `<a class="btn sm" href="${pdfLink(q)}">PDF 해설 p.${esc(q.pdf_qpage)}</a>` : ''}
+        ${aiBtn(q)}
       </div></div>`;
   }
 
@@ -256,13 +281,14 @@
             return `<button class="choice ${cls}" data-pick="${i + 1}" ${answered ? 'disabled' : ''}><span class="no">${i + 1}</span><span class="txt">${esc(c)}</span></button>`;
           }).join('')}
           ${answered ? `<div class="answer-line">정답: <span class="ans">${q.answer}</span> · ${a.correct ? '맞았습니다' : '틀렸습니다'}</div>
-            <div class="explain"><p>${esc(q.explanation)}</p></div>` : ''}
+            <div class="explain"><p>${esc(q.explanation)}</p></div>${hintHtml(q, a.selected)}` : ''}
           <div class="row" style="margin-top:14px">
             <button class="btn sm" data-pprev="1" ${practice.idx === 0 ? 'disabled' : ''}>◀ 이전</button>
             <button class="btn sm" data-pnext="1" ${practice.idx >= list.length - 1 ? 'disabled' : ''}>다음 ▶</button>
             <button class="btn sm ${cbt.bookmarks[q.id] ? 'on' : ''}" data-bookmark="${esc(q.id)}">${cbt.bookmarks[q.id] ? '북마크 해제' : '북마크'}</button>
             ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}" data-theory-win="이론 ${esc(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
             ${q.pdf_qpage ? `<a class="btn sm" href="${pdfLink(q)}">PDF p.${esc(q.pdf_qpage)}</a>` : ''}
+            ${aiBtn(q)}
           </div>
         </div>`;
     }
@@ -336,6 +362,37 @@
       await ensureData(); bindKeys();
       if (opts && opts.chapter) { practice.chapter = String(opts.chapter); practice.mode = 'all'; practice.idx = 0; }
       renderPractice();
+    },
+    async ai(id) {
+      await ensureData();
+      const q = id ? questions.find((x) => x.id === id) : null;
+      const view = document.getElementById('view');
+      const base = q
+        ? '자동차정비산업기사 ' + q.question + '\n' + q.choices.map((c, i) => (i + 1) + '. ' + c).join('\n') + '\n정답과 보기별 해설을 알려줘'
+        : '';
+      view.innerHTML = `
+        <div class="chrome-win">
+          <div class="chrome-tabs"><span class="chrome-tab">Google AI 모드</span><span class="chrome-dots"><i></i><i></i><i></i></span></div>
+          <div class="chrome-bar"><span class="chrome-lock">🔒</span><input id="aiUrl" class="chrome-url" readonly value="google.com/search?udm=50" /></div>
+          <div class="chrome-page">
+            <div class="chrome-logo"><span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span> <em>AI 모드</em></div>
+            ${q ? `<div class="q-stem">${esc(q.question)}</div>
+            <ol class="ai-choices">${q.choices.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
+            <textarea id="aiQ" class="ai-q" rows="${q ? 6 : 3}" placeholder="무엇이든 물어보세요">${esc(base)}</textarea>
+            <div class="row" style="margin-top:12px">
+              <button class="btn" id="aiGo">Google AI 모드로 검색</button>
+              <button class="btn sm" id="aiPlain">일반 구글 검색</button>
+            </div>
+            <p class="muted" style="margin-top:12px">구글은 검색 화면을 다른 사이트 창 안에 넣지 못하게 막아 두었습니다. 검색하면 실제 크롬 새 탭에서 결과가 열립니다.</p>
+          </div>
+        </div>`;
+      const go = (ai) => {
+        const t = document.getElementById('aiQ').value.trim();
+        if (!t) return;
+        window.open('https://www.google.com/search?' + (ai ? 'udm=50&' : '') + 'q=' + encodeURIComponent(t), '_blank', 'noopener');
+      };
+      document.getElementById('aiGo').onclick = () => go(true);
+      document.getElementById('aiPlain').onclick = () => go(false);
     },
     chapterTitles: () => chapterTitles,
     pdfLink,
