@@ -32,16 +32,16 @@ html.mode-desktop .dm-icons { position: absolute; inset: 0; pointer-events: none
 .dm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dm-check { justify-content: flex-start; }
 
-/* 크기 조절 손잡이: 가장자리 4개와 모서리 4개 */
+/* 크기 조절 손잡이: 가장자리 4면, 모서리 4곳. 잡기 쉽도록 영역을 넓게 잡는다 (제목줄 버튼은 위에 온다) */
 .dm-grip { position: absolute; z-index: 2; }
-.dm-grip-n { top: 0; left: 8px; right: 8px; height: 4px; cursor: ns-resize; }
-.dm-grip-s { bottom: 0; left: 8px; right: 14px; height: 6px; cursor: ns-resize; }
-.dm-grip-e { top: 8px; bottom: 14px; right: 0; width: 6px; cursor: ew-resize; }
-.dm-grip-w { top: 8px; bottom: 14px; left: 0; width: 6px; cursor: ew-resize; }
-.dm-grip-nw { top: 0; left: 0; width: 8px; height: 8px; cursor: nwse-resize; }
-.dm-grip-ne { top: 0; right: 0; width: 8px; height: 8px; cursor: nesw-resize; }
-.dm-grip-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
-.dm-grip-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 0 45%, currentColor 45% 55%, transparent 55% 70%, currentColor 70% 80%, transparent 80%); }
+.dm-grip-n { top: 0; left: 14px; right: 14px; height: 8px; cursor: ns-resize; }
+.dm-grip-s { bottom: 0; left: 14px; right: 20px; height: 8px; cursor: ns-resize; }
+.dm-grip-e { top: 14px; bottom: 20px; right: 0; width: 8px; cursor: ew-resize; }
+.dm-grip-w { top: 14px; bottom: 20px; left: 0; width: 8px; cursor: ew-resize; }
+.dm-grip-nw { top: 0; left: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+.dm-grip-ne { top: 0; right: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+.dm-grip-sw { bottom: 0; left: 0; width: 18px; height: 18px; cursor: nesw-resize; }
+.dm-grip-se { bottom: 0; right: 0; width: 18px; height: 18px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 0 45%, currentColor 45% 55%, transparent 55% 70%, currentColor 70% 80%, transparent 80%); }
 
 /* 좌우 붙이기 미리보기 */
 .dm-snap { position: fixed; display: none; pointer-events: none; z-index: 4; }
