@@ -107,9 +107,10 @@
   function pdf(page) {
     if (page) pdfPage = Math.max(1, Number(page) || 1);
     const view = document.getElementById('view');
+    // PDF 는 최대한 크게: 제목·여백을 없애고 화면 높이를 다 쓰며, 페이지는 폭에 꽉 맞춘다(FitH)
+    view.classList.add('pdf-mode');
     view.innerHTML = `
-      <div class="page-title"><span class="label">원본 교재 · ${PDF_FILE}</span>원본 PDF</div>
-      <div class="card">
+      <div class="card pdf-card">
         <div class="row" style="justify-content:space-between">
           <div class="row">
             <button class="btn sm" data-pdf="-1">◀</button>
@@ -117,14 +118,23 @@
             <button class="btn sm" data-pdf="go">이동</button>
             <button class="btn sm" data-pdf="1">▶</button>
           </div>
-          <a class="btn sm" href="${PDF_FILE}#page=${pdfPage}" target="_blank" rel="noopener">새 창으로 열기</a>
+          <div class="row">
+            <button class="btn sm" data-pdf="full" title="PDF 만 화면 전체로 크게 보기 (Esc 로 나가기)">⛶ 전체 화면</button>
+            <a class="btn sm" href="${PDF_FILE}#page=${pdfPage}" target="_blank" rel="noopener">새 창으로 열기</a>
+          </div>
         </div>
-        <iframe class="pdf-frame" id="pdf-frame" title="원본 PDF" src="${PDF_FILE}#page=${pdfPage}&zoom=page-fit"></iframe>
+        <iframe class="pdf-frame" id="pdf-frame" title="원본 PDF" allow="fullscreen" allowfullscreen src="${PDF_FILE}#page=${pdfPage}&view=FitH"></iframe>
       </div>`;
     view.onclick = (e) => {
       const t = e.target.closest('[data-pdf]');
       if (!t) return;
       const v = t.dataset.pdf;
+      if (v === 'full') {
+        const f = document.getElementById('pdf-frame');
+        const req = f && (f.requestFullscreen || f.webkitRequestFullscreen);
+        if (req) req.call(f);
+        return;
+      }
       if (v === 'go') pdfPage = Math.max(1, Number(document.getElementById('pdf-page').value) || 1);
       else pdfPage = Math.max(1, pdfPage + Number(v));
       pdf();
@@ -141,6 +151,7 @@
     const hash = (location.hash || '#/home').replace(/^#\/?/, '');
     const [name, a, b] = hash.split('/');
     const view = document.getElementById('view');
+    view.classList.remove('pdf-mode');
     view.onclick = null;
     view.onchange = null;
     setActive(name);

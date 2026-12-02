@@ -515,6 +515,8 @@
       const f = document.createElement('iframe');
       f.src = opt.src;
       f.title = title;
+      f.allow = 'fullscreen';  // 창 안 PDF 를 전체 화면으로 볼 수 있게
+      f.allowFullscreen = true;
       body.appendChild(f);
     } else {
       body.appendChild(opt.node);

@@ -284,3 +284,10 @@ html .btn.ai-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 2p
 .q-head .instant-btn { margin-left: auto; }
 html .btn.sm.omr-ok { background: #BFE6C8; color: #12361C; }
 html .btn.sm.omr-no { background: #F3C4C4; color: #4A1212; text-decoration: line-through; }
+
+/* 원본 PDF: 최대한 크게 (제목·여백 없이 창 높이 전체) */
+html main#view.pdf-mode { max-width: none; padding: 4px 6px; }
+html main#view.pdf-mode .pdf-card { margin: 0; padding: 6px; box-shadow: none; }
+html main#view.pdf-mode .pdf-card > .row { gap: 6px; }
+html main#view.pdf-mode .pdf-frame { display: block; width: 100%; height: calc(100vh - 62px); min-height: 300px; margin-top: 6px; }
+html:not(.embed) main#view.pdf-mode .pdf-frame { height: calc(100vh - 150px); }
