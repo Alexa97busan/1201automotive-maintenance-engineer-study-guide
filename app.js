@@ -301,6 +301,25 @@
     `;
   }
 
+  function glossaryCard(terms) {
+    return `
+      <section class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
+        <div class="text-xs font-bold text-indigo-900 mb-2">📘 이 단원 용어 사전 <span class="font-normal text-indigo-700">(${terms.length}개)</span></div>
+        <dl class="grid gap-2 sm:grid-cols-2">
+          ${terms
+            .map(
+              (t) => `
+            <div class="rounded-lg bg-white/80 border border-indigo-100 px-3 py-2">
+              <dt class="text-xs font-bold text-slate-900">${esc(t.term)}</dt>
+              <dd class="text-xs text-slate-600 leading-snug mt-0.5">${esc(t.definition)}</dd>
+            </div>`
+            )
+            .join('')}
+        </dl>
+      </section>
+    `;
+  }
+
   function renderSectionContent(sec) {
     const blocks = sec.blocks || [];
     const images = sec.images || [];
@@ -315,7 +334,7 @@
         ];
 
     const seenImg = new Set();
-    return flow
+    const body = flow
       .map((f) => {
         if (f.type === 'image') {
           if (seenImg.has(f.path)) return '';
@@ -327,6 +346,9 @@
         return b ? blockCard(b) : '';
       })
       .join('');
+
+    const terms = sec.glossary || [];
+    return body + (terms.length ? glossaryCard(terms) : '');
   }
 
   // 절 하나를 그리려면 그 장 데이터가 필요하다 → 로드 후 재렌더

@@ -403,6 +403,35 @@ def main():
             separators=(",", ":"),
         )
 
+    # 용어집: summary.json의 glossary(정확한 term/definition)를 절별로 붙인다.
+    # theory.json의 '용어 풀이' 블록은 2~3단 표라 자동 구조화 품질이 낮아 그대로 두고,
+    # 이미 검수된 glossary를 절 단위 사전으로 제공한다.
+    glossary_secs = {}
+    glossary_path = "data/summary.json"
+    if os.path.exists(glossary_path):
+        with open(glossary_path, "r", encoding="utf-8") as f:
+            glossary = json.load(f).get("glossary", [])
+        for item in glossary:
+            for sid in item.get("section_ids", []):
+                if sid in sections:
+                    glossary_secs.setdefault(sid, []).append(
+                        {"term": item["term"], "definition": item["definition"]}
+                    )
+        for sid, arr in glossary_secs.items():
+            sections[sid]["glossary"] = arr
+        # 장별 파일을 용어집 포함해 다시 쓴다
+        for ch in chapters:
+            cid = ch["chapter_id"]
+            ch_secs = {sid: sections[sid] for sid in ch["section_ids"] if sid in sections}
+            with open(os.path.join(OUT_DIR, f"ch{cid}.json"), "w", encoding="utf-8") as f:
+                json.dump({"chapters": [ch], "sections": ch_secs}, f, ensure_ascii=False)
+        with open(out_path, "w", encoding="utf-8") as f:
+            json.dump({"chapters": chapters, "sections": sections}, f, ensure_ascii=False)
+        print(
+            f"Glossary -> {len(glossary)} terms attached to {len(glossary_secs)} sections "
+            f"({sum(len(v) for v in glossary_secs.values())} links)"
+        )
+
     print(
         f"Built {len(chapters)} chapters, {len(sections)} sections -> {out_path} "
         f"({os.path.getsize(out_path)/1024:.1f} KB, compact)"
