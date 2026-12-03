@@ -106,6 +106,152 @@
     function voronoi(c, e) { if (!e.seeds) e.seeds = Array.from({ length: 6 }, () => [Math.random() * e.W, Math.random() * e.H]); let m = 1e9; for (const [sx, sy] of e.seeds) m = Math.min(m, Math.hypot(c.x - sx, c.y - sy)); return { d: m / (e.W / 4) }; },
   ];
   const PAL = { ok: ['#b6f2c3', '#8be39f', '#1f8a3d', '#2fa84f', '#46c46a'], no: ['#ffc2bb', '#ff9a90', '#a8261d', '#d6453d', '#ef5f55'] };
+
+  /* ---------- 픽셀 말고 다른 채우기 방법 15가지 ----------
+     P = 테마 색 5단계 [밝음, 중간밝음, 기본, 어두움, 중간]. 모든 방법은 끝에 칸 전체를 기본색으로 덮고 finish() 한다. */
+  let lastMethod = null, forcedMethod = null;
+  const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const easeIO = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  function hexRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map((x) => x + x).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function makeNoise() {
+    const sd = Math.random() * 1000;
+    const h2 = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7 + sd) * 43758.5453; return v - Math.floor(v); };
+    const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi; const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+      return (h2(xi, yi) * (1 - u) + h2(xi + 1, yi) * u) * (1 - v) + (h2(xi, yi + 1) * (1 - u) + h2(xi + 1, yi + 1) * u) * v; };
+    return (x, y) => vn(x, y) * 0.55 + vn(x * 2.1, y * 2.1) * 0.3 + vn(x * 4.3, y * 4.3) * 0.15;
+  }
+  // 공통 애니메이션: draw(t 0~1) 후 마지막 0.18 동안 기본색으로 덮는다
+  function animate(g, W, H, P, dur, draw, finish) {
+    const t0 = performance.now();
+    (function f(now) {
+      const t = Math.max(0, Math.min(1, (now - t0) / dur));  // rAF 시각은 t0 보다 앞설 수 있다
+      g.globalAlpha = 1; g.clearRect(0, 0, W, H);
+      draw(Math.min(1, t / 0.82), g);
+      const k = smooth(0.82, 1, t);
+      if (k > 0) { g.globalAlpha = k; g.fillStyle = P[2]; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+      if (t < 1) requestAnimationFrame(f); else finish();
+    })(t0);
+  }
+  // 물 스밈 계열: 낮은 해상도 마스크를 매 프레임 칠해서 부드럽게 늘려 그린다
+  function seep(fieldFn, opts) {
+    return (g, W, H, P, finish) => {
+      const R = 2, cw = Math.ceil(W / R), ch = Math.ceil(H / R);
+      const off = document.createElement('canvas'); off.width = cw; off.height = ch;
+      const og = off.getContext('2d'); const img = og.createImageData(cw, ch);
+      const noise = makeNoise(); const F = new Float32Array(cw * ch); let mx = 0;
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const v = fieldFn(x * R, y * R, W, H, noise); F[y * cw + x] = v; if (v > mx) mx = v; }
+      const c0 = hexRgb(P[0]), c2 = hexRgb(P[2]), c3 = hexRgb(P[3]);
+      const soft = opts.soft || 0.06;
+      animate(g, W, H, P, opts.dur || 1000, (t) => {
+        const front = easeIO(t) * (1 + soft * 2) * mx;
+        for (let i = 0; i < F.length; i++) {
+          const d = (front - F[i]) / mx;
+          let a = smooth(-soft, soft, d);
+          let col = c2;
+          if (opts.rim) { const rim = Math.exp(-Math.pow(d / (soft * 1.4), 2)); col = [c2[0] + (c3[0] - c2[0]) * rim, c2[1] + (c3[1] - c2[1]) * rim, c2[2] + (c3[2] - c2[2]) * rim]; a = Math.min(1, a + rim * 0.25 * (d > -soft ? 1 : 0)); }
+          if (opts.pigment) { const n = noise((i % cw) * 0.15, ((i / cw) | 0) * 0.15); col = [col[0] + (c0[0] - col[0]) * n * 0.45, col[1] + (c0[1] - col[1]) * n * 0.45, col[2] + (c0[2] - col[2]) * n * 0.45]; }
+          img.data[i * 4] = col[0]; img.data[i * 4 + 1] = col[1]; img.data[i * 4 + 2] = col[2]; img.data[i * 4 + 3] = a * 255;
+        }
+        og.putImageData(img, 0, 0);
+        g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, W, H);
+      }, finish);
+    };
+  }
+  // 붓·펜 계열: 경로를 따라 굵은 선 + 잔털 선을 조금씩 그린다
+  function strokes(pathFn, opts) {
+    return (g, W, H, P, finish) => {
+      const pts = pathFn(W, H); const lw = opts.width(W, H);
+      const bristles = Array.from({ length: opts.bristles || 7 }, () => ({ o: (Math.random() - 0.5) * lw, w: 0.6 + Math.random() * 1.6, c: P[(Math.random() * P.length) | 0], a: 0.35 + Math.random() * 0.5 }));
+      const seg = []; let L = 0; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; }
+      animate(g, W, H, P, opts.dur || 1050, (t) => {
+        let left = L * easeIO(t);
+        const drawn = [pts[0]];
+        for (let i = 1; i < pts.length && left > 0; i++) {
+          const f = Math.min(1, left / seg[i - 1]);
+          drawn.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]);
+          left -= seg[i - 1];
+        }
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        g.globalAlpha = opts.alpha || 0.92; g.strokeStyle = P[2]; g.lineWidth = lw;
+        g.beginPath(); drawn.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke();
+        for (const b of bristles) {
+          g.globalAlpha = b.a; g.strokeStyle = b.c; g.lineWidth = b.w;
+          g.beginPath(); drawn.forEach((p, i) => { const x = p[0], y = p[1] + b.o * 0.5; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+        }
+        g.globalAlpha = 1;
+      }, finish);
+    };
+  }
+  const zig = (n, W, H, pad) => { const a = []; for (let i = 0; i <= n; i++) a.push([i % 2 ? W + pad : -pad, (i / n) * H]); return a; };
+  const METHODS = {
+    // 그라데이션 4
+    gradSweep(g, W, H, P, finish) {
+      const ang = [0, Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 6, -Math.PI / 6][(Math.random() * 6) | 0];
+      const cx = W / 2, cy = H / 2, half = Math.abs(Math.cos(ang)) * W / 2 + Math.abs(Math.sin(ang)) * H / 2;
+      const x0 = cx - Math.cos(ang) * half, y0 = cy - Math.sin(ang) * half, x1 = cx + Math.cos(ang) * half, y1 = cy + Math.sin(ang) * half;
+      animate(g, W, H, P, 950, (t) => {
+        const p = easeIO(t) * 1.5 - 0.25, soft = 0.25;
+        const gr = g.createLinearGradient(x0, y0, x1, y1);
+        const st = (o, c) => gr.addColorStop(Math.max(0, Math.min(1, o)), c);
+        st(0, P[2]); st(p - soft, P[4] || P[2]); st(p, P[0] + '99'); st(p + 0.001, P[0] + '00'); st(1, P[0] + '00');
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      }, finish);
+    },
+    gradRadial(g, W, H, P, finish) {
+      const px = Math.random() * W, py = Math.random() * H, R = Math.hypot(Math.max(px, W - px), Math.max(py, H - py));
+      animate(g, W, H, P, 950, (t) => {
+        const r = Math.max(1, easeIO(t) * R * 1.3);
+        const gr = g.createRadialGradient(px, py, 0, px, py, r);
+        gr.addColorStop(0, P[2]); gr.addColorStop(0.65, P[4] || P[2]); gr.addColorStop(0.9, P[0] + '88'); gr.addColorStop(1, P[0] + '00');
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      }, finish);
+    },
+    gradBloom(g, W, H, P, finish) {
+      animate(g, W, H, P, 900, (t) => {
+        const gr = g.createLinearGradient(0, 0, W, H);
+        const sh = t * 0.8;
+        gr.addColorStop(0, P[0]); gr.addColorStop(Math.min(1, 0.2 + sh * 0.5), P[4] || P[2]); gr.addColorStop(Math.min(1, 0.5 + sh * 0.5), P[2]); gr.addColorStop(1, P[3]);
+        g.globalAlpha = easeIO(t); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+      }, finish);
+    },
+    gradAurora(g, W, H, P, finish) {
+      const bands = Array.from({ length: 6 }, (_, i) => ({ c: P[i % P.length], ph: Math.random() * 6.28, sp: 0.6 + Math.random() }));
+      animate(g, W, H, P, 1050, (t) => {
+        bands.forEach((b, i) => {
+          const x = (Math.sin(b.ph + t * 4 * b.sp) * 0.5 + 0.5) * W, w = W * (0.15 + t * 0.9);
+          const gr = g.createLinearGradient(x - w, 0, x + w, 0);
+          gr.addColorStop(0, b.c + '00'); gr.addColorStop(0.5, b.c); gr.addColorStop(1, b.c + '00');
+          g.globalAlpha = 0.25 + t * 0.6; g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        });
+        g.globalAlpha = 1;
+      }, finish);
+    },
+    // 물 스밈 5
+    seepDrop: (() => { let sx, sy; return seep((x, y, W, H, n) => { if (sx == null || x === 0 && y === 0) { sx = Math.random() * W; sy = Math.random() * H; } return Math.hypot(x - sx, (y - sy) * 1.2) + n(x * 0.04, y * 0.04) * W * 0.35; }, { soft: 0.07 }); })(),
+    seepMulti: (() => { let seeds; return seep((x, y, W, H, n) => { if (!seeds || x === 0 && y === 0) seeds = Array.from({ length: 4 }, () => [Math.random() * W, Math.random() * H]); let m = 1e9; for (const [a, b] of seeds) m = Math.min(m, Math.hypot(x - a, y - b)); return m + n(x * 0.05, y * 0.05) * W * 0.2; }, { soft: 0.08 }); })(),
+    seepCapillary: seep((x, y, W, H, n) => (H - y) * 4 + n(x * 0.03, y * 0.1) * W * 0.6 + x * 0.05, { soft: 0.05, dur: 1100 }),
+    watercolor: (() => { let sx, sy; return seep((x, y, W, H, n) => { if (sx == null || x === 0 && y === 0) { sx = Math.random() * W; sy = H / 2; } return Math.hypot(x - sx, (y - sy) * 1.5) + n(x * 0.06, y * 0.06) * W * 0.3; }, { soft: 0.05, rim: true, pigment: true, dur: 1150 }); })(),
+    inkBleed: (() => { let sx; return seep((x, y, W, H, n) => { if (sx == null || x === 0 && y === 0) sx = Math.random() * W; return Math.abs(x - sx) * 0.8 + Math.abs(y - H / 2) * 2 + (n(x * 0.15, y * 0.15) - 0.5) * W * 0.25 + n(x * 0.02, 0) * W * 0.3; }, { soft: 0.035, rim: true, dur: 1050 }); })(),
+    // 그림 그리기 6
+    brushZigzag: strokes((W, H) => zig(4, W, H, 6), { width: (W, H) => H / 2.4, bristles: 9 }),
+    brushFence: strokes((W, H) => { const a = []; const n = Math.max(6, Math.round(W / 28)); for (let i = 0; i <= n; i++) { const x = (i / n) * W; a.push([x, i % 2 ? H + 6 : -6]); } return a; }, { width: (W) => W / 6, bristles: 8, dur: 1100 }),
+    crayon: strokes((W, H) => { const a = []; const n = Math.max(14, Math.round(W / 12)); for (let i = 0; i <= n; i++) a.push([(i / n) * W + (Math.random() - 0.5) * 6, i % 2 ? H + 2 : -2]); return a; }, { width: () => 9, bristles: 12, alpha: 0.75, dur: 1150 }),
+    marker: strokes((W, H) => [[-8, H * 0.3], [W + 8, H * 0.28], [W + 8, H * 0.72], [-8, H * 0.7]], { width: (W, H) => H * 0.62, bristles: 4, alpha: 0.8, dur: 1000 }),
+    hatch: strokes((W, H) => { const a = []; const n = Math.max(10, Math.round(W / 10)); for (let i = 0; i <= n; i++) { const x = (i / n) * (W + H); a.push(i % 2 ? [x - H, H + 2] : [x, -2]); } return a; }, { width: () => 5, bristles: 5, alpha: 0.85, dur: 1050 }),
+    sprayPaint(g, W, H, P, finish) {
+      const path = zig(3, W, H, 0); const dots = [];
+      animate(g, W, H, P, 1100, (t) => {
+        const k = t * (path.length - 1), i = Math.min(path.length - 2, Math.floor(k)), f = k - i;
+        const nx = path[i][0] + (path[i + 1][0] - path[i][0]) * f, ny = path[i][1] + (path[i + 1][1] - path[i][1]) * f;
+        for (let j = 0; j < 160; j++) { const a = Math.random() * 6.283, r = Math.pow(Math.random(), 0.6) * H * 0.75; dots.push([nx + Math.cos(a) * r, ny + Math.sin(a) * r, P[(Math.random() * P.length) | 0], 0.6 + Math.random() * 1.6]); }
+        for (const d of dots) { g.fillStyle = d[2]; g.globalAlpha = 0.7; g.fillRect(d[0], d[1], d[3], d[3]); }
+        g.globalAlpha = 1;
+      }, finish);
+    },
+  };
+  // 고를 목록: 픽셀(70패턴)은 4칸, 나머지 15가지는 1칸씩
+  const METHOD_POOL = ['pixel', 'pixel', 'pixel', 'pixel', ...Object.keys(METHODS)];
+
   function play(btn, kind) {
     if (btn.dataset.pix) return;
     btn.dataset.pix = '1';
@@ -120,9 +266,21 @@
     btn.appendChild(cv);
     const g = cv.getContext('2d');
     g.scale(dpr, dpr);
+    const W = r.width, H = r.height;
+    const cssPal = getComputedStyle(btn).getPropertyValue(kind === 'ok' ? '--ok-pix' : '--no-pix').split(',').map((x) => x.trim()).filter(Boolean);
+    const P = cssPal.length ? cssPal : PAL[kind];
+    const finish = () => setTimeout(() => {
+      btn.classList.remove('pix-run');
+      cv.style.transition = 'opacity .35s';
+      cv.style.opacity = '0';
+      setTimeout(() => cv.remove(), 380);
+    }, 140);
+    // 채우는 방법: 픽셀(70패턴) 또는 그라데이션·물 스밈·그림 그리기 계열 중 하나 (직전과 다르게)
+    let mi; if (forcedMethod != null) { mi = forcedMethod; forcedMethod = null; } else do { mi = (Math.random() * METHOD_POOL.length) | 0; } while (METHOD_POOL.length > 1 && METHOD_POOL[mi] === lastMethod);
+    const method = METHOD_POOL[mi]; lastMethod = method;
+    if (method !== 'pixel') { btn.dataset.pixPattern = method; METHODS[method](g, W, H, P, finish); return; }
     // 3px 격자 칸을 빠짐없이 채운다. 채우는 순서·날아오는 방향은 70가지 패턴 중 하나(직전과 겹치지 않게).
     const S = 2;
-    const W = r.width, H = r.height;
     const cols = Math.ceil(W / S), rows = Math.ceil(H / S);
     let pi; if (forced != null) { pi = forced; forced = null; } else do { pi = (Math.random() * PATTERNS.length) | 0; } while (PATTERNS.length > 1 && pi === lastPattern);
     lastPattern = pi;
@@ -145,8 +303,6 @@
     }
     const SPREAD = 620, DUR = 300, t0 = performance.now();
     const ease = (t) => 1 - Math.pow(1 - t, 3);
-    const cssPal = getComputedStyle(btn).getPropertyValue(kind === 'ok' ? '--ok-pix' : '--no-pix').split(',').map((x) => x.trim()).filter(Boolean);
-    const P = cssPal.length ? cssPal : PAL[kind];
     btn.dataset.pixPattern = (pat.name || String(pi)) + '+' + (sizeMode.name || si);
     function frame(now) {
       const el = now - t0;
@@ -163,17 +319,12 @@
         g.fillRect(c.x + c.ox * (1 - t), c.y + c.oy * (1 - t), sz, sz);
       }
       if (!done) return requestAnimationFrame(frame);
-      setTimeout(() => {
-        btn.classList.remove('pix-run');
-        cv.style.transition = 'opacity .35s';
-        cv.style.opacity = '0';
-        setTimeout(() => cv.remove(), 380);
-      }, 140);
+      finish();
     }
     requestAnimationFrame(frame);
   }
 
-  window.PIXOK = { play, count: () => PATTERNS.length, sizes: () => SIZE_MODES.length, force: (i) => { lastPattern = -1; forced = i; } };
+  window.PIXOK = { methods: () => METHOD_POOL.slice(), forceMethod: (name) => { forcedMethod = METHOD_POOL.indexOf(name); lastMethod = null; }, play, count: () => PATTERNS.length, sizes: () => SIZE_MODES.length, force: (i) => { lastPattern = -1; forced = i; } };
   const view = () => document.getElementById('view');
   const mo = new MutationObserver(() => {
     if (!armed || Date.now() - armed > 1500) return;
