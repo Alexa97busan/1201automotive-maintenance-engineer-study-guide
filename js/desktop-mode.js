@@ -65,12 +65,81 @@
     try { localStorage.setItem(FOLDER_KEY, JSON.stringify(list)); } catch (e) { /* 저장 불가 환경 */ }
   }
 
+  function folderItem(f) {
+    const n = (f.items || []).length;
+    return { kind: 'folder', key: 'folder:' + f.id, label: f.name, sub: n ? `폴더 · 아이콘 ${n}개` : '폴더 · 비어 있음', id: f.id };
+  }
+
+  // 폴더 안에 들어간 아이콘 key (바탕화면에는 그리지 않는다)
+  function keysInFolders() {
+    const set = new Set();
+    folders().forEach((f) => (f.items || []).forEach((k) => set.add(k)));
+    return set;
+  }
+
+  // 바탕화면에 보이는 아이콘
   function allItems() {
-    return ITEMS.concat(folders().map((f) => ({ kind: 'folder', key: 'folder:' + f.id, label: f.name, sub: '폴더', id: f.id })));
+    const inside = keysInFolders();
+    return ITEMS.filter((it) => !inside.has(it.key)).concat(folders().map(folderItem));
   }
 
   function itemByKey(key) {
-    return allItems().find((it) => it.key === key) || null;
+    return ITEMS.concat(folders().map(folderItem)).find((it) => it.key === key) || null;
+  }
+
+  function folderOf(key) {
+    return folders().find((f) => (f.items || []).includes(key)) || null;
+  }
+
+  // 아이콘을 폴더에 넣는다. 폴더는 폴더 안에 넣지 않는다.
+  function moveIntoFolder(fid, keys) {
+    const list = folders();
+    const dest = list.find((f) => f.id === fid);
+    if (!dest) return [];
+    const ok = keys.filter((k) => !k.startsWith('folder:') && ITEMS.some((it) => it.key === k));
+    if (!ok.length) return [];
+    list.forEach((f) => { f.items = (f.items || []).filter((k) => !ok.includes(k)); });
+    dest.items = (dest.items || []).concat(ok);
+    saveFolders(list);
+    ok.forEach((k) => {
+      const el = iconEls.get(k);
+      if (el) el.remove();
+      iconEls.delete(k);
+      delete layout[k];
+      selected.delete(k);
+    });
+    saveLayout();
+    refreshFolders();
+    return ok;
+  }
+
+  // 폴더에서 꺼내 바탕화면 (x, y) 근처 빈 자리에 놓는다
+  function takeOut(key, x, y) {
+    const list = folders();
+    list.forEach((f) => { f.items = (f.items || []).filter((k) => k !== key); });
+    saveFolders(list);
+    const it = itemByKey(key);
+    if (it && !iconEls.has(key)) {
+      iconsEl.appendChild(createIconEl(it));
+      const others = Object.keys(layout).filter((k) => k !== key).map((k) => layout[k]);
+      const spot = freeSpot(x - ICON_W / 2, y - ICON_H / 2, others);
+      placeIcon(key, spot[0], spot[1]);
+      saveLayout();
+      setSelected([key]);
+    }
+    refreshFolders();
+  }
+
+  // 열린 폴더 창 내용과 폴더 아이콘 설명(개수)을 새로 그린다
+  function refreshFolders() {
+    folders().forEach((f) => {
+      const key = 'folder:' + f.id;
+      const el = iconEls.get(key);
+      if (el) el.title = folderItem(f).sub;
+      const w = wins.get(key);
+      const panel = w && w.el.querySelector('[data-folder]');
+      if (panel) fillFolderPanel(panel, f);
+    });
   }
 
   function iconImg(it) {
@@ -186,6 +255,7 @@
     let moved = false;
     let dx = 0;
     let dy = 0;
+    let drop = null; // 놓을 폴더 { fid, el }
     el.setPointerCapture(e.pointerId);
     const move = (ev) => {
       if (!moved) {
@@ -193,6 +263,12 @@
         moved = true;
         starts.forEach((s) => s.el.classList.add('dragging'));
       }
+      const d = group.some((k) => !k.startsWith('folder:')) ? folderDropAt(ev.clientX, ev.clientY, group) : null;
+      if ((d && d.el) !== (drop && drop.el)) {
+        if (drop) drop.el.classList.remove('drop-target');
+        if (d) d.el.classList.add('drop-target');
+      }
+      drop = d;
       dx = clamp(Math.round(ev.clientX - sx), lo.x, hi.x);
       dy = clamp(Math.round(ev.clientY - sy), lo.y, hi.y);
       starts.forEach((s) => {
@@ -207,6 +283,13 @@
       starts.forEach((s) => s.el.classList.remove('dragging'));
       if (!moved) return;
       justDragged = true;
+      if (drop) {
+        drop.el.classList.remove('drop-target');
+        const inn = moveIntoFolder(drop.fid, group);
+        starts.filter((s) => !inn.includes(s.k)).forEach((s) => placeIcon(s.k, s.x, s.y));
+        saveLayout();
+        return;
+      }
       const targets = {};
       starts.forEach((s) => { targets[s.k] = [s.x + dx, s.y + dy]; });
       dropGroup(targets);
@@ -214,6 +297,68 @@
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
+  }
+
+  // (x, y) 아래에 있는 폴더 아이콘 또는 열린 폴더 창. skip 에 든 아이콘은 건너뛴다.
+  function folderDropAt(x, y, skip) {
+    for (const node of document.elementsFromPoint(x, y)) {
+      const ic = node.closest && node.closest('.dm-icon:not(.dm-fitem)');
+      if (ic && ic.dataset.key.startsWith('folder:') && !skip.includes(ic.dataset.key)) return { fid: ic.dataset.key.slice(7), el: ic };
+      const win = node.closest && node.closest('.dm-win');
+      if (win) {
+        const panel = win.querySelector('[data-folder]');
+        return panel ? { fid: panel.dataset.folder, el: win } : null;
+      }
+    }
+    return null;
+  }
+
+  // 폴더 창 안 아이콘 끌기: 창 밖에 놓으면 바탕화면으로 꺼내고, 다른 폴더 위면 그 폴더로 옮긴다
+  function startFolderItemDrag(item, e) {
+    const key = item.dataset.key;
+    const from = item.closest('[data-folder]').dataset.folder;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    let ghost = null;
+    let drop = null;
+    item.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      if (!ghost) {
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+        const r = item.getBoundingClientRect();
+        ghost = item.cloneNode(true);
+        ghost.classList.add('dm-ghost');
+        ghost.style.width = r.width + 'px';
+        ghost.style.height = r.height + 'px';
+        document.body.appendChild(ghost);
+        item.classList.add('dragging');
+      }
+      ghost.style.left = (ev.clientX - ICON_W / 2) + 'px';
+      ghost.style.top = (ev.clientY - 36) + 'px';
+      const d = folderDropAt(ev.clientX, ev.clientY, []);
+      const nd = d && d.fid !== from ? d : null;
+      if ((nd && nd.el) !== (drop && drop.el)) {
+        if (drop) drop.el.classList.remove('drop-target');
+        if (nd) nd.el.classList.add('drop-target');
+      }
+      drop = nd;
+    };
+    const up = (ev) => {
+      item.removeEventListener('pointermove', move);
+      item.removeEventListener('pointerup', up);
+      item.removeEventListener('pointercancel', up);
+      item.classList.remove('dragging');
+      if (!ghost) return;
+      ghost.remove();
+      justDragged = true;
+      if (drop) { drop.el.classList.remove('drop-target'); moveIntoFolder(drop.fid, [key]); return; }
+      if (ev.type !== 'pointerup') return;
+      const overWin = document.elementsFromPoint(ev.clientX, ev.clientY).some((n) => n.closest && n.closest('.dm-win'));
+      if (!overWin) takeOut(key, ev.clientX, ev.clientY);
+    };
+    item.addEventListener('pointermove', move);
+    item.addEventListener('pointerup', up);
+    item.addEventListener('pointercancel', up);
   }
 
   function setSelected(keys) {
@@ -265,10 +410,10 @@
     desk.addEventListener('pointercancel', up);
   }
 
-  function createIconEl(it) {
+  function createIconEl(it, inFolder) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'dm-icon';
+    b.className = inFolder ? 'dm-icon dm-fitem' : 'dm-icon';
     b.dataset.key = it.key;
     b.title = it.sub || '';
     const img = document.createElement('span');
@@ -278,7 +423,7 @@
     label.className = 'dm-ico-label';
     label.textContent = it.label + (it.kind === 'ext' ? ' ↗' : '');
     b.append(img, label);
-    iconEls.set(it.key, b);
+    if (!inFolder) iconEls.set(it.key, b);
     return b;
   }
 
@@ -297,9 +442,9 @@
     let n = 2;
     while (list.some((f) => f.name === name)) name = '새 폴더 ' + n++;
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    list.push({ id, name });
+    list.push({ id, name, items: [] });
     saveFolders(list);
-    const it = { kind: 'folder', key: 'folder:' + id, label: name, sub: '폴더', id };
+    const it = folderItem({ id, name, items: [] });
     iconsEl.appendChild(createIconEl(it));
     const spot = freeSpot(x - ICON_W / 2, y - ICON_H / 2, Object.values(layout));
     placeIcon(it.key, spot[0], spot[1]);
@@ -307,9 +452,13 @@
     setSelected([it.key]);
   }
 
+  // 폴더를 지우면 안에 있던 아이콘은 폴더 자리 근처로 나온다
   function deleteFolder(id) {
-    saveFolders(folders().filter((f) => f.id !== id));
+    const f = folders().find((x) => x.id === id);
     const key = 'folder:' + id;
+    const at = layout[key] || [PAD, PAD];
+    const inner = (f && f.items) || [];
+    saveFolders(folders().filter((x) => x.id !== id));
     if (wins.has(key)) close(key);
     const el = iconEls.get(key);
     if (el) el.remove();
@@ -317,6 +466,7 @@
     delete layout[key];
     selected.delete(key);
     saveLayout();
+    inner.forEach((k) => takeOut(k, at[0] + ICON_W / 2, at[1] + ICON_H / 2));
   }
 
   /* ---------- 우클릭 메뉴 ---------- */
@@ -324,7 +474,7 @@
 
   function showCtx(x, y, list) {
     ctxItems = list;
-    ctx.innerHTML = list.map((it, i) => `<button type="button" class="dm-ctx-item" data-i="${i}">${it.label}</button>`).join('');
+    ctx.innerHTML = list.map((it, i) => `<button type="button" class="dm-ctx-item" data-i="${i}">${it.label.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</button>`).join('');
     ctx.hidden = false;
     const w = ctx.offsetWidth;
     const h = ctx.offsetHeight;
@@ -512,11 +662,29 @@
     return node;
   }
 
-  function folderPanel() {
+  function folderPanel(id) {
     const node = document.createElement('div');
-    node.className = 'dm-panel';
-    node.innerHTML = '<p>비어 있는 폴더입니다.</p>';
+    node.className = 'dm-panel dm-folder-panel';
+    node.dataset.folder = id;
+    const f = folders().find((x) => x.id === id);
+    if (f) fillFolderPanel(node, f);
     return node;
+  }
+
+  function fillFolderPanel(node, f) {
+    const its = (f.items || []).map(itemByKey).filter(Boolean);
+    node.innerHTML = '';
+    if (!its.length) {
+      node.innerHTML = '<p class="dm-folder-empty">비어 있는 폴더입니다.<br>바탕화면 아이콘을 이 창이나 폴더 아이콘 위로 끌어다 놓으면 들어갑니다.</p>';
+      return;
+    }
+    const grid = document.createElement('div');
+    grid.className = 'dm-folder-grid';
+    its.forEach((it) => grid.appendChild(createIconEl(it, true)));
+    const tip = document.createElement('p');
+    tip.className = 'dm-folder-tip';
+    tip.textContent = '아이콘을 창 밖 바탕화면으로 끌어내면 폴더에서 꺼낼 수 있습니다.';
+    node.append(grid, tip);
   }
 
   function syncPanels(s) {
@@ -609,7 +777,7 @@
     if (it.kind === 'themenext') { nextTheme(); return; }
     if (wins.has(it.key)) { focus(it.key); return; }
     if (it.kind === 'settings') { createWin(it.key, it.label, { node: settingsPanel() }); if (window.THEME) syncPanels(window.THEME.get()); return; }
-    if (it.kind === 'folder') { createWin(it.key, it.label, { node: folderPanel() }); return; }
+    if (it.kind === 'folder') { createWin(it.key, it.label, { node: folderPanel(it.id), w: 480, h: 340 }); return; }
     if (it.kind === 'fontsize') { createWin(it.key, it.label, { node: fontPanel(), w: 400, h: 330 }); if (window.THEME) syncPanels(window.THEME.get()); return; }
     createWin(it.key, it.label, { src: new URL(EMBED_Q + it.href, location.href).href });
   }
@@ -1010,6 +1178,13 @@
   desk.addEventListener('pointerdown', (e) => {
     justDragged = false;
     if (e.button !== 0) return;
+    const fitem = e.target.closest('.dm-fitem');
+    if (fitem) {
+      const wk = keyOf(fitem.closest('.dm-win'));
+      if (wk !== null) focus(wk);
+      startFolderItemDrag(fitem, e);
+      return;
+    }
     const icon = e.target.closest('.dm-icon');
     if (icon) {
       const key = icon.dataset.key;
@@ -1068,6 +1243,17 @@
   });
 
   desk.addEventListener('contextmenu', (e) => {
+    const fitem = e.target.closest('.dm-fitem');
+    if (fitem) {
+      e.preventDefault();
+      const it = itemByKey(fitem.dataset.key);
+      if (!it) return;
+      showCtx(e.clientX, e.clientY, [
+        { label: '열기', run: () => open(it) },
+        { label: '바탕화면으로 꺼내기', run: () => takeOut(it.key, e.clientX + 140, e.clientY) },
+      ]);
+      return;
+    }
     if (e.target.closest('.dm-win')) return;
     e.preventDefault();
     const icon = e.target.closest('.dm-icon');
@@ -1080,6 +1266,12 @@
           { label: '열기', run: () => open(it) },
           { label: '삭제', run: () => deleteFolder(it.id) },
         ]);
+      } else if (it) {
+        const keys = [...selected].filter((k) => !k.startsWith('folder:'));
+        const menu = [{ label: '열기', run: () => open(it) }];
+        folders().forEach((f) => menu.push({ label: `'${f.name}'에 넣기` + (keys.length > 1 ? ` (${keys.length}개)` : ''), run: () => moveIntoFolder(f.id, keys) }));
+        if (menu.length === 1) menu.push({ label: '새 폴더에 넣기', run: () => { newFolder(e.clientX + ICON_W, e.clientY); const f = folders().pop(); moveIntoFolder(f.id, keys); } });
+        showCtx(e.clientX, e.clientY, menu);
       } else {
         hideCtx();
       }

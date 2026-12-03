@@ -859,3 +859,15 @@ html[data-theme="matrix"] .dm-icon:hover .dm-ico-label::before, html[data-theme=
 html[data-theme="matrix"] .dm-icon:hover .dm-ico-label::after, html[data-theme="matrix"] .dm-icon.sel .dm-ico-label::after { content: "▌"; margin-left: 1px; animation: mx-ico-cursor .8s steps(1) infinite; }
 html[data-theme="matrix"] .dm-ico-label { text-shadow: 0 0 6px rgba(var(--ph-rgb), .6); }
 @media (prefers-reduced-motion: reduce) { html[data-theme="matrix"] .dm-ico-img, html[data-theme="matrix"] .dm-ico-img::after { animation: none !important; } }
+
+/* ===== 폴더 안 아이콘 ===== */
+.dm-folder-panel { gap: 8px; }
+.dm-folder-grid { display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; }
+.dm-icon.dm-fitem { position: relative; left: auto; top: auto; flex: none; }
+.dm-icon.dm-fitem.dragging { opacity: .35; }
+.dm-folder-empty, .dm-folder-tip { margin: 0; opacity: .7; font-size: .9em; line-height: 1.6; }
+.dm-folder-tip { margin-top: auto; }
+.dm-ghost { position: fixed; z-index: 9999; pointer-events: none; opacity: .85; margin: 0; }
+.dm-icon.drop-target { border: 2px dashed currentColor; background: rgba(128, 128, 128, .3); transform: scale(1.06); }
+.dm-win.drop-target { outline: 3px dashed currentColor; outline-offset: -6px; }
+html[data-theme="matrix"] .dm-icon.drop-target, html[data-theme="matrix"] .dm-win.drop-target { border-color: var(--matrix-phosphor); outline-color: var(--matrix-phosphor); box-shadow: 0 0 18px rgba(var(--ph-rgb), .6); }
