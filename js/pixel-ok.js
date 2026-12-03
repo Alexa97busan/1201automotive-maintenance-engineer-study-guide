@@ -393,6 +393,7 @@
     const no = v.querySelector('.choice.no-ok' + q);
     armed = 0;
     requestAnimationFrame(() => { play(ok, 'ok'); if (no) play(no, 'no'); });
+    if (window.FEEDBACK) window.FEEDBACK.grade(no ? 'no' : 'ok');
   });
   function start() { const v = view(); if (v) mo.observe(v, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

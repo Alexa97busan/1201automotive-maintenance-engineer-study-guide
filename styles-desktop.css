@@ -719,3 +719,13 @@ html body .choice.ok.pix-run .no, html body .choice.no-ok.pix-run .no { color: i
 .count-opt:hover { opacity: 1; transform: translateY(-1px); }
 .count-opt.on { opacity: 1; background: var(--ok-bg, #2fa84f); color: var(--ok-fg, #fff); border-color: var(--ok-bd, currentColor); box-shadow: var(--ok-sh, none); }
 @media (max-width: 560px) { .count-seg { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* 채점 피드백 알림 (js/feedback.js): 연속 정답·진도. 테마 정답 색을 따른다 */
+.fb-toast { position: fixed; left: 50%; top: 18%; z-index: 9999; transform: translate(-50%, -10px) scale(.92); opacity: 0; pointer-events: none;
+  padding: 12px 22px; font-weight: 700; font-size: 1.15em; letter-spacing: .02em; white-space: nowrap;
+  background: var(--ok-bg, #2fa84f); color: var(--ok-fg, #fff); border: 2px solid var(--ok-bd, currentColor); box-shadow: var(--ok-sh, 0 6px 20px rgba(0,0,0,.25));
+  transition: opacity .25s, transform .35s cubic-bezier(.2, 1.6, .4, 1); }
+.fb-toast.in { opacity: 1; transform: translate(-50%, 0) scale(1); }
+html[data-theme="matrix"] .fb-toast { font-family: var(--font-mono); background: rgba(0, 0, 0, .85); color: var(--matrix-phosphor); border: 1px solid var(--matrix-phosphor); box-shadow: var(--glow); text-shadow: 0 0 8px rgba(var(--ph-rgb), .8); }
+html[data-theme="mac"] .fb-toast, html[data-theme="dear"] .fb-toast { font-family: var(--font-pixel); }
+@media (prefers-reduced-motion: reduce) { .fb-toast { transition: opacity .2s; transform: translate(-50%, 0); } }

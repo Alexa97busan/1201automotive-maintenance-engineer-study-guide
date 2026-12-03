@@ -4,7 +4,7 @@
 (function () {
   const KEY = 'study-theme-v1';
   const root = document.documentElement;
-  const DEFAULTS = { theme: 'dear', ver: 2, palette: 'green', crt: true, curve: false, rain: true, decode: true, glitch: true, mode: 'desktop', icons: 'auto', fs: 100 };
+  const DEFAULTS = { theme: 'dear', ver: 2, palette: 'green', crt: true, curve: false, rain: true, decode: true, glitch: true, sound: true, haptic: true, mode: 'desktop', icons: 'auto', fs: 100 };
   /* 데스크탑 창 안에 띄운 앱(?embed=1)은 설정만 따르고 데스크탑 모드·설정 바는 쓰지 않는다 */
   const EMBED = new URLSearchParams(location.search).has('embed');
   root.classList.toggle('embed', EMBED);

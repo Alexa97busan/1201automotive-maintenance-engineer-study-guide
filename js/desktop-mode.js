@@ -460,7 +460,10 @@
         <label class="dm-row dm-check"><input type="checkbox" data-k="rain"> 디지털 레인</label>
         <label class="dm-row dm-check"><input type="checkbox" data-k="decode"> 글자 해독 효과</label>
         <label class="dm-row dm-check"><input type="checkbox" data-k="glitch"> 가끔 화면 글리치</label>
-      </div>`;
+      </div>
+      <div class="dm-sec">채점 피드백 <small>테마마다 다른 소리·진동</small></div>
+      <label class="dm-row dm-check"><input type="checkbox" data-k="sound"> 소리</label>
+      <label class="dm-row dm-check"><input type="checkbox" data-k="haptic"> 진동 <small>(지원 기기만)</small></label>`;
   }
 
   function settingsPanel() {
