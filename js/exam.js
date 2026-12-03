@@ -21,6 +21,18 @@
       fetch('data/theory/theory.json').then((r) => r.json()),
       fetch('data/hints.json').then((r) => r.json()).catch(() => ({})),
     ]);
+    // AI 캠퍼스 문제(Ai-1~6)도 단원·오답 풀이에 넣는다: 객관식·O/X·단답·계산형 (선긋기·서술형은 실전 모의고사에서만)
+    const ai = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => fetch('data/exam_ai' + n + '.json?v=20261203z').then((r) => r.json()).catch(() => null)));
+    ai.forEach((ex, k) => {
+      if (!ex) return;
+      ex.questions.forEach((q) => {
+        if (!['mc', 'ox', 'short', 'calc'].includes(q.type)) return;
+        const base = { id: 'ai' + (k + 1) + '-q' + String(q.n).padStart(2, '0'), exam_no: ex.title, q_no: q.n, chapter_id: 'ai', question: q.q, explanation: q.explanation || '', ai: true };
+        if (q.type === 'mc') qs.push(Object.assign(base, { choices: q.choices, answer: q.answer }));
+        else if (q.type === 'ox') qs.push(Object.assign(base, { choices: ['O', 'X'], answer: q.answer === 'O' ? 1 : 2 }));
+        else qs.push(Object.assign(base, { choices: [], subj: q.type, answer: q.answer, accept: q.accept || [] }));
+      });
+    });
     questions = qs;
     hints = hs || {};
     idx.chapters.forEach((c) => { chapterTitles[c.chapter_id] = c.title; });
@@ -348,6 +360,11 @@
   }
 
   /* ---------- 단원·오답 풀이 ---------- */
+  const AI_CH = 'ai';
+  const chTitle = (c) => (c === AI_CH ? 'AI 캠퍼스 문제' : chapterTitles[c] || '');
+  const chLabel = (c) => (c === AI_CH ? 'AI 캠퍼스 문제' : c + '장 ' + (chapterTitles[c] || ''));
+  const subjNorm = (s) => String(s || '').toLowerCase().replace(/[\s()]/g, '');
+  const subjOk = (q, a) => !!a && (q.accept || []).some((g) => g.every((re) => new RegExp(re).test(subjNorm(a))));
   function practiceList() {
     const cbt = ST().cbt;
     return questions.filter((q) => {
@@ -370,7 +387,7 @@
     const cbt = ST().cbt;
     const list = practiceList();
     if (practice.idx >= list.length) practice.idx = 0;
-    const chapterOpts = ['all'].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)));
+    const chapterOpts = ['all'].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)), questions.some((q) => q.ai) ? [AI_CH] : []);
     const view = document.getElementById('view');
     const solvedCnt = questions.filter((q) => cbt.attempts[q.id]).length;
     const okCnt = questions.filter((q) => cbt.attempts[q.id] && cbt.attempts[q.id].correct).length;
@@ -383,8 +400,8 @@
         <div class="card">
           <div class="q-head">
             <span class="chip ink">${practice.idx + 1} / ${list.length}</span>
-            <span class="chip">${q.exam_no}회 ${q.q_no}번</span>
-            <span class="chip">${esc(chapterTitles[q.chapter_id] || '')}</span>
+            <span class="chip">${q.ai ? esc(q.exam_no) + ' · ' + q.q_no + '번' : q.exam_no + '회 ' + q.q_no + '번'}</span>
+            <span class="chip">${esc(chTitle(q.chapter_id))}</span>
             ${cbt.wrongIds[q.id] ? '<span class="chip">오답</span>' : ''}
             <span class="q-nav">
               <button class="btn sm" data-pprev="1" ${practice.idx === 0 ? 'disabled' : ''} title="이전 문제">◀ 이전</button>
@@ -395,6 +412,9 @@
             <div class="q-stem">${esc(q.question)}</div>
             <button class="q-star ${cbt.bookmarks[q.id] ? 'on' : ''}" data-bookmark="${esc(q.id)}" aria-pressed="${cbt.bookmarks[q.id] ? 'true' : 'false'}" title="${cbt.bookmarks[q.id] ? '북마크 해제' : '북마크'}">${cbt.bookmarks[q.id] ? '★' : '☆'}</button>
           </div>
+          ${q.subj ? `<div class="row" style="gap:8px;margin:6px 0">
+              <input class="sp-in" id="pr-subj" style="flex:1" placeholder="${q.subj === 'calc' ? '계산식과 정답' : '정답'}" value="${answered ? esc(a.selected) : ''}" ${answered ? 'disabled' : ''} />
+              ${answered ? '' : '<button class="btn sm" data-subj="1">⚡ 채점하기</button>'}</div>` : ''}
           ${q.choices.map((c, i) => {
             let cls = '';
             if (answered) {
@@ -403,7 +423,7 @@
             }
             return `<button class="choice ${cls}" data-pick="${i + 1}" ${answered ? 'disabled' : ''}><span class="no">${i + 1}</span><span class="txt">${esc(c)}</span></button>`;
           }).join('')}
-          ${answered ? `<div class="answer-line">정답: <span class="ans">${q.answer}</span> · ${a.correct ? '<span class="verdict v-ok">✓ 맞았습니다</span>' : '<span class="verdict v-no">✗ 틀렸습니다</span>'}</div>
+          ${answered ? `<div class="answer-line">정답: <span class="ans">${q.subj ? esc(q.answer) : q.ai && q.choices.length === 2 && q.choices[0] === 'O' ? q.choices[q.answer - 1] : q.answer}</span> · ${a.correct ? '<span class="verdict v-ok">✓ 맞았습니다</span>' : '<span class="verdict v-no">✗ 틀렸습니다</span>'}</div>
             <div class="explain"><p>${esc(q.explanation)}</p></div>${hintHtml(q, a.selected)}` : ''}
           <div class="row" style="margin-top:14px">
             ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}" data-theory-win="이론 ${esc(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
@@ -413,23 +433,23 @@
         </div>`;
     }
     view.innerHTML = `
-      <div class="page-title"><span class="label">CBT 문항 300 · 단원별 · 오답 · 북마크</span>단원·오답 풀이</div>
+      <div class="page-title"><span class="label">CBT 문항 ${questions.length} · 단원별 · AI 캠퍼스 · 오답 · 북마크</span>단원·오답 풀이</div>
       <details class="pr-panel" ${practicePanelOpen() ? 'open' : ''}>
         <summary class="pr-sum">
           <span class="pr-sum-arrow" aria-hidden="true">▸</span>
-          <span>풀이 <b>${solvedCnt}/300</b></span><span>오답 <b>${Object.keys(cbt.wrongIds).length}</b></span><span>북마크 <b>${Object.keys(cbt.bookmarks).length}</b></span>
-          <span class="pr-sum-filter">${practice.chapter === 'all' ? '전체 단원' : practice.chapter + '장 ' + esc(chapterTitles[practice.chapter] || '')} · ${({ all: '전체', wrong: '오답', bookmark: '북마크', unsolved: '미풀이' })[practice.mode] || '전체'}</span>
+          <span>풀이 <b>${solvedCnt}/${questions.length}</b></span><span>오답 <b>${Object.keys(cbt.wrongIds).length}</b></span><span>북마크 <b>${Object.keys(cbt.bookmarks).length}</b></span>
+          <span class="pr-sum-filter">${practice.chapter === 'all' ? '전체 단원' : esc(chLabel(practice.chapter))} · ${({ all: '전체', wrong: '오답', bookmark: '북마크', unsolved: '미풀이' })[practice.mode] || '전체'}</span>
           <span class="pr-sum-hint">${practicePanelOpen() ? '접기' : '펼치기'}</span>
         </summary>
       <div class="grid" style="margin-bottom:14px">
-        <div class="card"><div class="label">풀이</div><div class="stat-num">${solvedCnt}/300</div><div class="stat-sub">정답 ${okCnt}</div></div>
+        <div class="card"><div class="label">풀이</div><div class="stat-num">${solvedCnt}/${questions.length}</div><div class="stat-sub">정답 ${okCnt}</div></div>
         <div class="card"><div class="label">오답노트</div><div class="stat-num">${Object.keys(cbt.wrongIds).length}</div></div>
         <div class="card"><div class="label">북마크</div><div class="stat-num">${Object.keys(cbt.bookmarks).length}</div></div>
       </div>
       <div class="card">
         <div class="row">
           <label class="label">단원
-            <select id="pr-ch">${chapterOpts.map((c) => `<option value="${c}" ${practice.chapter === c ? 'selected' : ''}>${c === 'all' ? '전체' : c + '장 ' + esc(chapterTitles[c])}</option>`).join('')}</select>
+            <select id="pr-ch">${chapterOpts.map((c) => `<option value="${c}" ${practice.chapter === c ? 'selected' : ''}>${c === 'all' ? '전체' : esc(chLabel(c))}</option>`).join('')}</select>
           </label>
           <div class="row">${[['all', '전체'], ['wrong', '오답'], ['bookmark', '북마크'], ['unsolved', '미풀이']].map(([k, l]) => `<button class="btn sm ${practice.mode === k ? 'on' : ''}" data-pmode="${k}">${l}</button>`).join('')}</div>
         </div>
@@ -458,6 +478,16 @@
         if (c.bookmarks[cur.id]) delete c.bookmarks[cur.id]; else c.bookmarks[cur.id] = true;
         STUDY.save(); return renderPractice();
       }
+      if (t.dataset.subj && cur && cur.subj) {
+        const inp = view.querySelector('#pr-subj'); const v = inp ? inp.value.trim() : '';
+        if (!v) { if (inp) inp.focus(); return; }
+        const c = ST().cbt; const ok = subjOk(cur, v); const prev = c.attempts[cur.id] || {};
+        c.attempts[cur.id] = { selected: v, correct: ok, ts: Date.now(), srs: STUDY.normSrs(prev.srs) };
+        if (ok) delete c.wrongIds[cur.id]; else c.wrongIds[cur.id] = true;
+        STUDY.save();
+        if (window.FEEDBACK) FEEDBACK.grade(ok ? 'ok' : 'no');
+        return renderPractice();
+      }
       if (t.dataset.pick && cur) {
         const c = ST().cbt;
         const sel = Number(t.dataset.pick);
@@ -476,6 +506,7 @@
     bindKeys.done = true;
     document.addEventListener('keydown', (e) => {
       if (location.hash.indexOf('#/practice') !== 0) return;
+      if (e.key === 'Enter' && e.target.id === 'pr-subj') { const b = document.querySelector('[data-subj]'); if (b) b.click(); return; }
       if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       const cur = practiceList()[practice.idx];
       if (cur && /^[1-4]$/.test(e.key) && !ST().cbt.attempts[cur.id]) {

@@ -43,7 +43,7 @@
       const a = attempts[qid];
       if (!a || typeof a !== 'object') return;
       out.attempts[qid] = {
-        selected: Number(a.selected) || 0,
+        selected: typeof a.selected === 'string' ? a.selected.slice(0, 200) : Number(a.selected) || 0,  // 단답·계산형(AI 캠퍼스)은 쓴 답 그대로
         correct: !!a.correct,
         ts: Number(a.ts) || 0,
         srs: normSrs(a.srs),
