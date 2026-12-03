@@ -44,6 +44,12 @@
   const FOLDER_SVG = '<svg class="dm-folder-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">'
     + '<path d="M1 3h5l1 1h8v9H1z" fill="none" stroke="currentColor"/><path d="M1 6h14" stroke="currentColor"/></svg>';
 
+  // 메모장 아이콘: 줄 쳐진 종이 + 접힌 모서리 + 연필
+  const MEMO_SVG = '<svg class="dm-folder-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">'
+    + '<path d="M3 1.5h7l3 3v10H3z" fill="none" stroke="currentColor"/><path d="M10 1.5v3h3" fill="none" stroke="currentColor"/>'
+    + '<path d="M5 6.5h6M5 8.5h6M5 10.5h4" stroke="currentColor" opacity=".7"/><path d="M9 13l4-4 1 1-4 4H9z" fill="currentColor"/></svg>';
+  const MEMO_KEY = 'study-desk-memos-v1';
+
   /* 앱·설정 항목 (시작 메뉴에도 쓴다). 폴더는 사용자가 만든 것이라 따로 저장한다. */
   function items() {
     const apps = (window.DESK && window.DESK.apps) || [];
@@ -65,6 +71,23 @@
     try { localStorage.setItem(FOLDER_KEY, JSON.stringify(list)); } catch (e) { /* 저장 불가 환경 */ }
   }
 
+  function memos() {
+    try { return JSON.parse(localStorage.getItem(MEMO_KEY)) || []; } catch (e) { return []; }
+  }
+
+  function saveMemos(list) {
+    try { localStorage.setItem(MEMO_KEY, JSON.stringify(list)); } catch (e) { /* 저장 불가 환경 */ }
+  }
+
+  function memoItem(m) {
+    return { kind: 'memo', key: 'memo:' + m.id, label: m.name, sub: '메모장', id: m.id };
+  }
+
+  // 앱 + 메모 (폴더에 넣을 수 있는 것)
+  function baseItems() {
+    return ITEMS.concat(memos().map(memoItem));
+  }
+
   function folderItem(f) {
     const n = (f.items || []).length;
     return { kind: 'folder', key: 'folder:' + f.id, label: f.name, sub: n ? `폴더 · 아이콘 ${n}개` : '폴더 · 비어 있음', id: f.id };
@@ -80,11 +103,11 @@
   // 바탕화면에 보이는 아이콘
   function allItems() {
     const inside = keysInFolders();
-    return ITEMS.filter((it) => !inside.has(it.key)).concat(folders().map(folderItem));
+    return baseItems().filter((it) => !inside.has(it.key)).concat(folders().map(folderItem));
   }
 
   function itemByKey(key) {
-    return ITEMS.concat(folders().map(folderItem)).find((it) => it.key === key) || null;
+    return baseItems().concat(folders().map(folderItem)).find((it) => it.key === key) || null;
   }
 
   function folderOf(key) {
@@ -96,7 +119,7 @@
     const list = folders();
     const dest = list.find((f) => f.id === fid);
     if (!dest) return [];
-    const ok = keys.filter((k) => !k.startsWith('folder:') && ITEMS.some((it) => it.key === k));
+    const ok = keys.filter((k) => !k.startsWith('folder:') && baseItems().some((it) => it.key === k));
     if (!ok.length) return [];
     list.forEach((f) => { f.items = (f.items || []).filter((k) => !ok.includes(k)); });
     dest.items = (dest.items || []).concat(ok);
@@ -144,6 +167,7 @@
 
   function iconImg(it) {
     if (it.kind === 'folder') return FOLDER_SVG;
+    if (it.kind === 'memo') return MEMO_SVG;
     const n = PX[it.key];
     if (!n) return '';
     return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png?v=2" alt="" />`
@@ -450,6 +474,131 @@
     placeIcon(it.key, spot[0], spot[1]);
     saveLayout();
     setSelected([it.key]);
+  }
+
+  // 우클릭 "새 메모장": 바탕화면에 메모 아이콘을 만들고 바로 연다
+  function newMemo(x, y) {
+    const list = memos();
+    let name = '새 메모';
+    let n = 2;
+    while (list.some((m) => m.name === name)) name = '새 메모 ' + n++;
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    list.push({ id, name, text: '' });
+    saveMemos(list);
+    const it = memoItem({ id, name });
+    iconsEl.appendChild(createIconEl(it));
+    const spot = freeSpot(x - ICON_W / 2, y - ICON_H / 2, Object.values(layout));
+    placeIcon(it.key, spot[0], spot[1]);
+    saveLayout();
+    setSelected([it.key]);
+    open(it);
+  }
+
+  function deleteMemo(id) {
+    const key = 'memo:' + id;
+    const m = memos().find((x) => x.id === id);
+    if (m && m.text && m.text.trim() && !window.confirm(`'${m.name}' 메모를 지울까요? 적은 내용도 함께 지워집니다.`)) return;
+    saveMemos(memos().filter((x) => x.id !== id));
+    const list = folders();
+    list.forEach((f) => { f.items = (f.items || []).filter((k) => k !== key); });
+    saveFolders(list);
+    if (wins.has(key)) close(key);
+    const el = iconEls.get(key);
+    if (el) el.remove();
+    iconEls.delete(key);
+    delete layout[key];
+    selected.delete(key);
+    saveLayout();
+    refreshFolders();
+  }
+
+  // 메모장 창: 글을 적으면 0.4초 뒤 자동 저장
+  function memoPanel(id) {
+    const node = document.createElement('div');
+    node.className = 'dm-panel dm-memo-panel';
+    const m = memos().find((x) => x.id === id) || { text: '' };
+    const ta = document.createElement('textarea');
+    ta.className = 'dm-memo-text';
+    ta.value = m.text || '';
+    ta.spellcheck = false;
+    ta.placeholder = '여기에 메모를 적으세요. 자동으로 저장됩니다.';
+    const st = document.createElement('div');
+    st.className = 'dm-memo-status';
+    const count = () => { st.textContent = `${ta.value.length}자`; };
+    count();
+    let timer = 0;
+    const save = () => {
+      const list = memos();
+      const t = list.find((x) => x.id === id);
+      if (!t) return;
+      t.text = ta.value;
+      saveMemos(list);
+      st.textContent = `${ta.value.length}자 · 저장됨`;
+    };
+    ta.addEventListener('input', () => { count(); clearTimeout(timer); timer = setTimeout(save, 400); });
+    ta.addEventListener('blur', () => { clearTimeout(timer); save(); });
+    node.append(ta, st);
+    setTimeout(() => ta.focus(), 0);
+    return node;
+  }
+
+  // 폴더 이름 바꾸기: 아이콘 이름 자리에 입력칸을 띄운다. Enter·바깥 클릭 = 저장, Esc = 취소
+  function renameFolder(id) { renameItem('folder:' + id); }
+
+  function renameItem(key) {
+    const isMemo = key.startsWith('memo:');
+    const id = key.slice(key.indexOf(':') + 1);
+    const load = isMemo ? memos : folders;
+    const store = isMemo ? saveMemos : saveFolders;
+    const f = load().find((x) => x.id === id);
+    let el = iconEls.get(key);
+    if (!el) { const fi = document.querySelector(`.dm-fitem[data-key="${key}"]`); el = fi; }
+    if (!el || !f) return;
+    const old = document.querySelector('.dm-rename');
+    if (old) old.blur();
+    const label = el.querySelector('.dm-ico-label');
+    const r = label.getBoundingClientRect();
+    const inp = document.createElement('input');
+    inp.className = 'dm-rename';
+    inp.type = 'text';
+    inp.maxLength = 30;
+    inp.value = f.name;
+    inp.setAttribute('aria-label', isMemo ? '메모 이름' : '폴더 이름');
+    inp.style.left = Math.max(4, r.left + r.width / 2 - 70) + 'px';
+    inp.style.top = r.top + 'px';
+    document.body.appendChild(inp);
+    label.style.visibility = 'hidden';
+    inp.focus();
+    inp.select();
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true;
+      label.style.visibility = '';
+      const name = inp.value.trim().replace(/\s+/g, ' ');
+      inp.remove();
+      if (!save || !name || name === f.name) return;
+      const list = load();
+      const t = list.find((x) => x.id === id);
+      if (!t) return;
+      t.name = name;
+      store(list);
+      label.textContent = name;
+      refreshFolders();
+      const w = wins.get(key);
+      if (w) {
+        w.title = name;
+        w.el.setAttribute('aria-label', name);
+        w.el.querySelector('.dm-win-title').textContent = name;
+        renderRunning();
+      }
+    };
+    inp.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    });
+    inp.addEventListener('blur', () => finish(true));
   }
 
   // 폴더를 지우면 안에 있던 아이콘은 폴더 자리 근처로 나온다
@@ -777,6 +926,7 @@
     if (it.kind === 'themenext') { nextTheme(); return; }
     if (wins.has(it.key)) { focus(it.key); return; }
     if (it.kind === 'settings') { createWin(it.key, it.label, { node: settingsPanel() }); if (window.THEME) syncPanels(window.THEME.get()); return; }
+    if (it.kind === 'memo') { createWin(it.key, it.label, { node: memoPanel(it.id), w: 460, h: 380 }); return; }
     if (it.kind === 'folder') { createWin(it.key, it.label, { node: folderPanel(it.id), w: 480, h: 340 }); return; }
     if (it.kind === 'fontsize') { createWin(it.key, it.label, { node: fontPanel(), w: 400, h: 330 }); if (window.THEME) syncPanels(window.THEME.get()); return; }
     createWin(it.key, it.label, { src: new URL(EMBED_Q + it.href, location.href).href });
@@ -1029,9 +1179,13 @@
     },
   };
 
+  function esc(t) {
+    return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
   function renderRunning() {
     running.innerHTML = [...wins].map(([k, w]) =>
-      `<button type="button" class="dm-task-btn${k === activeKey && !w.min ? ' on' : ''}" data-key="${k}">${w.title}</button>`).join('');
+      `<button type="button" class="dm-task-btn${k === activeKey && !w.min ? ' on' : ''}" data-key="${k}">${esc(w.title)}</button>`).join('');
   }
 
   /* ---------- 좌우 붙이기 ---------- */
@@ -1251,7 +1405,7 @@
       showCtx(e.clientX, e.clientY, [
         { label: '열기', run: () => open(it) },
         { label: '바탕화면으로 꺼내기', run: () => takeOut(it.key, e.clientX + 140, e.clientY) },
-      ]);
+      ].concat(it.kind === 'memo' ? [{ label: '이름 바꾸기', run: () => renameItem(it.key) }, { label: '삭제', run: () => deleteMemo(it.id) }] : []));
       return;
     }
     if (e.target.closest('.dm-win')) return;
@@ -1264,13 +1418,16 @@
       if (it && it.kind === 'folder') {
         showCtx(e.clientX, e.clientY, [
           { label: '열기', run: () => open(it) },
+          { label: '이름 바꾸기', run: () => renameFolder(it.id) },
           { label: '삭제', run: () => deleteFolder(it.id) },
         ]);
       } else if (it) {
         const keys = [...selected].filter((k) => !k.startsWith('folder:'));
         const menu = [{ label: '열기', run: () => open(it) }];
+        if (it.kind === 'memo') menu.push({ label: '이름 바꾸기', run: () => renameItem(it.key) }, { label: '삭제', run: () => deleteMemo(it.id) });
+        const extra = menu.length;
         folders().forEach((f) => menu.push({ label: `'${f.name}'에 넣기` + (keys.length > 1 ? ` (${keys.length}개)` : ''), run: () => moveIntoFolder(f.id, keys) }));
-        if (menu.length === 1) menu.push({ label: '새 폴더에 넣기', run: () => { newFolder(e.clientX + ICON_W, e.clientY); const f = folders().pop(); moveIntoFolder(f.id, keys); } });
+        if (menu.length === extra) menu.push({ label: '새 폴더에 넣기', run: () => { newFolder(e.clientX + ICON_W, e.clientY); const f = folders().pop(); moveIntoFolder(f.id, keys); } });
         showCtx(e.clientX, e.clientY, menu);
       } else {
         hideCtx();
@@ -1280,6 +1437,7 @@
     setSelected([]);
     showCtx(e.clientX, e.clientY, [
       { label: '새 폴더', run: () => newFolder(e.clientX, e.clientY) },
+      { label: '새 메모장', run: () => newMemo(e.clientX, e.clientY) },
     ]);
   });
 
@@ -1309,6 +1467,12 @@
     if (!ctx.contains(e.target)) hideCtx();
   });
   document.addEventListener('keydown', (e) => {
+    // F2: 선택한 폴더 하나의 이름 바꾸기
+    if (e.key === 'F2' && selected.size === 1) {
+      const k = [...selected][0];
+      if (/^(folder|memo):/.test(k)) { e.preventDefault(); renameItem(k); }
+      return;
+    }
     if (e.key !== 'Escape') return;
     closeMenu();
     hideCtx();

@@ -871,3 +871,14 @@ html[data-theme="matrix"] .dm-ico-label { text-shadow: 0 0 6px rgba(var(--ph-rgb
 .dm-icon.drop-target { border: 2px dashed currentColor; background: rgba(128, 128, 128, .3); transform: scale(1.06); }
 .dm-win.drop-target { outline: 3px dashed currentColor; outline-offset: -6px; }
 html[data-theme="matrix"] .dm-icon.drop-target, html[data-theme="matrix"] .dm-win.drop-target { border-color: var(--matrix-phosphor); outline-color: var(--matrix-phosphor); box-shadow: 0 0 18px rgba(var(--ph-rgb), .6); }
+.dm-rename { position: fixed; z-index: 9999; width: 140px; box-sizing: border-box; padding: 2px 4px; font: inherit; font-size: 13px; text-align: center; color: #000; background: #fff; border: 1px solid #000; outline: 2px solid rgba(0, 0, 0, .25); }
+html[data-theme="matrix"] .dm-rename { color: var(--matrix-phosphor); background: var(--matrix-void); border-color: var(--matrix-phosphor); outline-color: rgba(var(--ph-rgb), .4); }
+
+/* ===== 메모장 ===== */
+.dm-memo-panel { padding: 0; gap: 0; }
+.dm-memo-text { flex: 1; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: none; padding: 14px 16px; font: inherit; font-size: 15px; line-height: 1.7; color: inherit; background: transparent;
+  background-image: repeating-linear-gradient(transparent 0 calc(1.7em - 1px), rgba(128, 128, 128, .22) calc(1.7em - 1px) 1.7em); background-attachment: local; background-position: 0 14px; }
+.dm-memo-status { padding: 4px 12px; font-size: 12px; opacity: .65; border-top: 1px solid rgba(128, 128, 128, .3); text-align: right; }
+html[data-theme="matrix"] .dm-memo-text { color: var(--matrix-phosphor); caret-color: var(--matrix-phosphor); text-shadow: 0 0 4px rgba(var(--ph-rgb), .5);
+  background-image: repeating-linear-gradient(transparent 0 calc(1.7em - 1px), rgba(var(--ph-rgb), .15) calc(1.7em - 1px) 1.7em); }
+html[data-theme="mac"] .dm-memo-text { font-family: var(--font-pixel); }
