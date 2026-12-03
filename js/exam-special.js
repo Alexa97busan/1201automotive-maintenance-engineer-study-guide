@@ -16,7 +16,7 @@
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { draft: {}, history: {} }; } catch (e) { return { draft: {}, history: {} }; } }
   function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
   async function get(id) {
-    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261203v').then((r) => r.json()); }
+    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261203w').then((r) => r.json()); }
     return cache[id];
   }
   const norm = (s) => String(s || '').toLowerCase().replace(/[\s()]/g, '');
@@ -37,9 +37,17 @@
     if (m === 'x') return false;
     return auto(q, h.answers[q.n]);
   }
+  // 문항이 많은 회차(pick)는 풀 때마다 무작위로 골라 낸다. 개수는 실전 모의고사 목록의 「몇 문제 풀까요?」 설정을 따른다.
+  function pickCount() { const n = Number(localStorage.getItem('study-exam-count')); return [10, 20, 30, 40, 50, 60].includes(n) ? n : 60; }
+  function qsOf(ex, sel) {
+    if (!sel) return ex.questions;
+    const set = new Set(sel);
+    return ex.questions.filter((q) => set.has(q.n)).map((q, i) => Object.assign({}, q, { _i: i + 1 }));
+  }
   function score(ex, h) {
-    const ok = ex.questions.filter((q) => verdict(q, h) === true).length;
-    return { ok, total: ex.questions.length, pct: Math.round((ok / ex.questions.length) * 100) };
+    const qs = qsOf(ex, h.sel);
+    const ok = qs.filter((q) => verdict(q, h) === true).length;
+    return { ok, total: qs.length, pct: Math.round((ok / qs.length) * 100) };
   }
 
   function answerText(q, a) {
@@ -100,7 +108,7 @@
           <button class="btn sm ${h.marks && h.marks[q.n] === 'x' ? 'on' : ''}" data-mark="x" data-q="${q.n}">틀림</button></div>` : ''}`;
     }
     return `<div class="card" id="sp-q${q.n}">
-      <div class="q-head"><span class="chip ink">${String(q.n).padStart(2, '0')}</span>${q.tag ? `<span class="chip">${esc(q.tag)}</span>` : ''}</div>
+      <div class="q-head"><span class="chip ink">${String(q._i || q.n).padStart(2, '0')}</span>${q.tag ? `<span class="chip">${esc(q.tag)}</span>` : ''}</div>
       <div class="q-stem">${esc(q.q)}</div>
       ${q.img ? `<img src="${q.img}" alt="${q.n}번 그림" style="max-width:100%;background:#fff;margin:6px 0 10px;border:1px solid currentColor" />` : ''}
       ${qBody(q, a, graded)}
@@ -116,27 +124,36 @@
     const view = document.getElementById('view');
     if (h) {
       const sc = score(ex, h);
-      const pending = ex.questions.filter((q) => verdict(q, h) === null).length;
+      const hq = qsOf(ex, h.sel);
+      const pending = hq.filter((q) => verdict(q, h) === null).length;
       view.innerHTML = `
         <div class="page-title"><span class="label">${esc(ex.subtitle)} · 채점 결과</span>${ex.noPrefix ? '' : '실전 모의고사 '}${esc(ex.title)}</div>
         <div class="card"><div class="stat-num">${sc.pct}<small style="font-size:14px">점</small></div>
           <div class="stat-sub">정답 ${sc.ok}/${sc.total}${pending ? ` · 직접 판정 남음 ${pending}` : ''} · ${new Date(h.ts).toLocaleString('ko-KR')}</div>
           <div class="row" style="margin-top:12px"><a class="btn sm" href="#/exam">모의고사 목록</a><span style="flex:1"></span><button class="btn sm" data-retry="1">다시 풀기</button></div></div>
-        ${ex.questions.map((q) => card(q, h.answers[q.n], h)).join('')}`;
+        ${hq.map((q) => card(q, h.answers[q.n], h)).join('')}`;
     } else {
+      st.sel = st.sel || {};
+      if (ex.pick && !st.sel[id]) {
+        const all = ex.questions.map((q) => q.n);
+        for (let i = all.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [all[i], all[j]] = [all[j], all[i]]; }
+        st.sel[id] = all.slice(0, Math.min(pickCount(), all.length)).sort((a, b) => a - b); save(st);
+      }
+      const qs = qsOf(ex, st.sel[id]);
       const ans = st.draft[id] || {};
       const instant = instantOn();
       const chk = (st.dchk && st.dchk[id]) || {};
       const live = { answers: ans, marks: (st.dmarks && st.dmarks[id]) || {} };
-      const ok = ex.questions.filter((q) => chk[q.n] && verdict(q, live) === true).length;
-      const done = ex.questions.filter((q) => { const a = ans[q.n]; return a != null && a !== '' && !(Array.isArray(a) && !a.some(Boolean)); }).length;
+      const ok = qs.filter((q) => chk[q.n] && verdict(q, live) === true).length;
+      const done = qs.filter((q) => { const a = ans[q.n]; return a != null && a !== '' && !(Array.isArray(a) && !a.some(Boolean)); }).length;
       view.innerHTML = `
         <div class="page-title"><span class="label">${esc(ex.subtitle)}</span>${ex.noPrefix ? '' : '실전 모의고사 '}${esc(ex.title)}</div>
-        <div class="card"><div class="row"><span class="mono">응답 <span id="spDone">${done}</span>/${ex.questions.length}</span>${instant ? `<span class="mono" style="margin-left:10px">맞음 ${ok}</span>` : ''}<span style="flex:1"></span>
+        <div class="card"><div class="row"><span class="mono">응답 <span id="spDone">${done}</span>/${qs.length}</span>${instant ? `<span class="mono" style="margin-left:10px">맞음 ${ok}</span>` : ''}<span style="flex:1"></span>
           <button class="btn sm instant-btn ${instant ? 'on' : ''}" data-instant="1" aria-pressed="${instant}" title="고르거나 채점하기를 누르면 바로 정답·해설을 보여 줍니다">⚡ 바로 채점 ${instant ? 'ON' : 'OFF'}</button>
           <a class="btn sm" href="#/exam">목록</a></div>
           <p class="muted" style="margin-top:8px">${instant ? '바로 채점 ON: 객관식은 고르는 즉시, 선긋기는 셋 다 고르면, 주관식은 「채점하기」를 누르면 정답·해설이 나옵니다. 채점된 문항은 답을 바꿀 수 없습니다. ' : ''}입력한 답은 자동 저장됩니다. 제출하면 객관식·단답·계산형은 자동 채점되고, 서술형은 결과 화면에서 직접 판정합니다.</p></div>
-        ${ex.questions.map((q) => chk[q.n] ? card(q, ans[q.n], live) : card(q, ans[q.n], null, instant && !['mc', 'ox', 'match'].includes(q.type))).join('')}
+        ${ex.pick ? `<p class="muted" style="margin:0 0 10px">전체 ${ex.questions.length}문항 중 무작위 ${qs.length}문항 · 문항 수는 실전 모의고사 목록의 「몇 문제 풀까요?」에서 바꿉니다 (다음 응시부터 적용)</p>` : ''}
+        ${qs.map((q) => chk[q.n] ? card(q, ans[q.n], live) : card(q, ans[q.n], null, instant && !['mc', 'ox', 'match'].includes(q.type))).join('')}
         <div class="card"><div class="row"><span style="flex:1"></span><button class="btn primary" data-submit="1">제출하고 채점</button></div></div>`;
     }
     const setAns = (n, v) => { const s = load(); (s.draft[id] = s.draft[id] || {})[n] = v; save(s); };
@@ -162,14 +179,16 @@
       if (!t) return;
       if (t.dataset.submit) {
         const s = load(); const ans = s.draft[id] || {};
-        const miss = ex.questions.filter((q) => ans[q.n] == null || ans[q.n] === '').length;
+        const sel = s.sel && s.sel[id];
+        const miss = qsOf(ex, sel).filter((q) => ans[q.n] == null || ans[q.n] === '').length;
         if (miss && !confirm(`안 푼 문항이 ${miss}개 있습니다. 제출할까요?`)) return;
-        s.history[id] = { answers: ans, marks: (s.dmarks && s.dmarks[id]) || {}, ts: Date.now() };
+        s.history[id] = { answers: ans, marks: (s.dmarks && s.dmarks[id]) || {}, ts: Date.now(), sel: sel || null };
+        if (s.sel) delete s.sel[id];
         delete s.draft[id]; if (s.dchk) delete s.dchk[id]; if (s.dmarks) delete s.dmarks[id]; save(s); window.scrollTo(0, 0); return render(id);
       }
       if (t.dataset.retry) {
         if (!confirm('채점 기록을 지우고 다시 풀까요?')) return;
-        const s = load(); delete s.history[id]; delete s.draft[id]; if (s.dchk) delete s.dchk[id]; if (s.dmarks) delete s.dmarks[id]; save(s); window.scrollTo(0, 0); return render(id);
+        const s = load(); delete s.history[id]; delete s.draft[id]; if (s.sel) delete s.sel[id]; if (s.dchk) delete s.dchk[id]; if (s.dmarks) delete s.dmarks[id]; save(s); window.scrollTo(0, 0); return render(id);
       }
       if (t.dataset.instant) {
         localStorage.setItem(INSTANT_KEY, instantOn() ? '0' : '1'); return rerender();
@@ -193,7 +212,7 @@
         t.parentElement.querySelectorAll('button[data-q]').forEach((b) => b.classList.toggle('sel', b === t));
         const s = load(); const ans = s.draft[id] || {};
         const el = document.getElementById('spDone');
-        if (el) el.textContent = ex.questions.filter((x) => ans[x.n] != null && ans[x.n] !== '').length;
+        if (el) el.textContent = qsOf(ex, s.sel && s.sel[id]).filter((x) => ans[x.n] != null && ans[x.n] !== '').length;
       }
     };
   }
