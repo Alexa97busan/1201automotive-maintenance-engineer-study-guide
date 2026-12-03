@@ -909,15 +909,15 @@ html[data-theme="reel"] :is(.dm-px-new, .dm-px-matrix) { mix-blend-mode: multipl
 /* 정답·오답 색: 정답 = 노랑(명중), 오답 = 핏빛 */
 html[data-theme="reel"] { --ok-bg: #F4C20D; --ok-fg: #0E0B08; --ok-bd: #0E0B08; --ok-sh: 3px 3px 0 #0E0B08; --no-bg: #C1121F; --no-fg: #FFF6DC; --no-bd: #0E0B08; --no-sh: 3px 3px 0 #0E0B08;
   --ok-pix: #FFE27A,#FFF3C4,#F4C20D,#17110B,#C99A00; --no-pix: #FF6B6B,#E0303A,#C1121F,#4A050C,#FFD9A0; }
-html[data-theme="reel"] .verdict { font-family: 'Black Han Sans', sans-serif; transform: skewX(-10deg); box-shadow: 3px 3px 0 #0E0B08; padding: 1px 10px; }
-html[data-theme="reel"] .choice.ok::after { content: "✔ 명중" !important; font-family: 'Black Han Sans', sans-serif; letter-spacing: .02em; }
-html[data-theme="reel"] .choice.no-ok::after { content: "✖ 빗나감"; margin-left: auto; font-family: 'Black Han Sans', sans-serif; }
+html[data-theme="reel"] .verdict { font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif; font-weight: 900; box-shadow: 3px 3px 0 #0E0B08; padding: 1px 10px; }
+html[data-theme="reel"] .choice.ok::after { content: "✔ 명중" !important; font-family: 'Pretendard Variable', Pretendard, sans-serif; font-weight: 900; }
+html[data-theme="reel"] .choice.no-ok::after { content: "✖ 빗나감"; margin-left: auto; font-family: 'Pretendard Variable', Pretendard, sans-serif; font-weight: 900; }
 html[data-theme="reel"] .count-opt { background: #FFF6DC; color: #0E0B08; border: 2px solid #0E0B08; opacity: 1; font-family: 'Bebas Neue', 'Black Han Sans', sans-serif; }
 html[data-theme="reel"] .count-opt b, html[data-theme="reel"] .count-opt strong { font-size: 1.4em; letter-spacing: .04em; }
 html[data-theme="reel"] .count-opt:hover { background: #F4C20D; transform: rotate(-2deg); }
 html[data-theme="reel"] .count-opt.on { background: #0E0B08; color: #F4C20D; box-shadow: 4px 4px 0 #C1121F; transform: skewX(-8deg); }
 html[data-theme="reel"] .count-opt.on small::after { content: " ◆"; color: #C1121F; }
-html[data-theme="reel"] .fb-toast { font-family: 'Black Han Sans', sans-serif; font-size: 20px; letter-spacing: .01em; background: #0E0B08; color: #F4C20D; border: 3px solid #F4C20D; box-shadow: 6px 6px 0 #C1121F; border-radius: 0; transform-origin: center; }
+html[data-theme="reel"] .fb-toast { font-family: 'Pretendard Variable', Pretendard, sans-serif; font-weight: 900; font-size: 20px; letter-spacing: -.01em; background: #0E0B08; color: #F4C20D; border: 3px solid #F4C20D; box-shadow: 6px 6px 0 #C1121F; border-radius: 0; transform-origin: center; }
 html[data-theme="reel"] .fb-toast.in { animation: reelSlam .35s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes reelSlam { from { transform: translate(-50%, 0) scale(1.8) rotate(-4deg); opacity: 0; } to { transform: translate(-50%, 0) scale(1) rotate(0); opacity: 1; } }
 /* 점수: 숫자가 멈추면 쾅 내려찍힌다 */
@@ -942,6 +942,10 @@ html.theme-sweeping[data-theme="reel"]::view-transition-old(root) { animation: t
 html[data-theme="reel"] #theme-fx .ts-band, html[data-theme="reel"] #theme-fx .ts-name { display: none; }
 #theme-fx .ts-slash { position: absolute; left: -10vw; top: 100vh; width: 160vmax; height: 4px; transform-origin: 0 50%; transform: rotate(-38deg) scaleX(0);
   background: linear-gradient(90deg, transparent, #FFFFFF 12%, #FFF6DC 80%, transparent); box-shadow: 0 0 14px #FFFFFF, 0 0 40px #F4C20D, 0 0 80px #C1121F; animation: tsSlash 520ms cubic-bezier(.9, 0, .1, 1) both; }
+#theme-fx .ts-katana { position: absolute; left: 0; top: 100vh; width: 70vmin; aspect-ratio: 1000 / 60; background: url("assets/reel/katana.svg") center / 100% 100% no-repeat; transform-origin: 0 50%;
+  filter: drop-shadow(0 0 10px #FFF6DC) drop-shadow(6px 8px 0 rgba(0,0,0,.4)); animation: tsKatana 560ms cubic-bezier(.9, 0, .1, 1) both; }
+@keyframes tsKatana { 0% { transform: rotate(-38deg) translateX(-80vmin); opacity: 1; } 70% { opacity: 1; } 100% { transform: rotate(-38deg) translateX(170vmax); opacity: 0; } }
+#theme-fx .ts-card b { font-family: 'Black Han Sans', sans-serif; }
 @keyframes tsSlash { 0% { transform: rotate(-38deg) scaleX(0); opacity: 1; } 45% { transform: rotate(-38deg) scaleX(1); opacity: 1; } 100% { transform: rotate(-38deg) scaleX(1); opacity: 0; } }
 #theme-fx .ts-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 18px 40px 16px; background: #0E0B08; border: 4px solid #F4C20D; box-shadow: 10px 10px 0 #C1121F; text-align: center; animation: tsCard 1900ms steps(1) both; }
 #theme-fx .ts-card small { display: block; font: 400 18px/1 'Bebas Neue', sans-serif; letter-spacing: .4em; color: #C1121F; margin-bottom: 8px; }

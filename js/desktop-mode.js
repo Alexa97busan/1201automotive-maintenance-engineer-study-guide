@@ -950,7 +950,7 @@
       + '<div class="ts-door l"><i class="dk"></i><i class="ed"></i><i class="fr"></i><i class="sh"></i></div>'
       + '<div class="ts-door r"><i class="dk"></i><i class="ed"></i><i class="fr"></i><i class="sh"></i></div></div>';
     if (theme === 'matrix') html += '<div class="ts-scan"></div>';
-    if (theme === 'reel') html += '<div class="ts-grain"></div><div class="ts-slash"></div><div class="ts-card"><small>CHAPTER ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][(Math.random() * 7) | 0] + '</small><b>' + esc(name) + '</b></div>';
+    if (theme === 'reel') html += '<div class="ts-grain"></div><div class="ts-slash"></div><div class="ts-katana"></div><div class="ts-card"><small>CHAPTER ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][(Math.random() * 7) | 0] + '</small><b>' + esc(name) + '</b></div>';
     html += '<div class="ts-band"></div><div class="ts-name"></div>';
     if (theme === 'win' || theme === 'mac') {
       html += '<div class="ts-dlg"><div class="ts-dlg-bar"><span>' + (theme === 'win' ? '테마 적용' : '제어판') + '</span><u>×</u></div>'

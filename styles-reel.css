@@ -14,8 +14,10 @@
   --line1: 1px solid var(--d-ink);
   --shadow: 6px 6px 0 var(--r-red);
   --shadow-sm: 3px 3px 0 var(--d-ink);
-  --font-pixel: 'Bebas Neue', 'Black Han Sans', 'Noto Sans KR', sans-serif;
-  --font-body: 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  /* 영문·숫자는 Bebas Neue, 한글은 가독성 좋은 Pretendard(굵게). 아주 굵은 Black Han Sans 는 큰 제목에만 */
+  --font-pixel: 'Bebas Neue', 'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif;
+  --font-body: 'Pretendard Variable', Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --font-kr-bold: 'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif;
   --font-title: 'Black Han Sans', 'Bebas Neue', 'Noto Sans KR', sans-serif;
   --matrix-void: var(--d-paper);
   --matrix-bloom: var(--d-ink);
@@ -267,48 +269,54 @@ input:focus, select:focus, textarea:focus { outline: 3px solid var(--r-yellow); 
 .toggle input { accent-color: var(--r-red); }
 
 /* ================= 바탕화면 ================= */
-#live-reel { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: var(--r-black); }
+#live-reel { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: #FFD400; }
 html.embed #live-reel { display: none; }
-/* 하늘·지는 붉은 해·지평선 */
-#live-reel .lr-sky { position: absolute; inset: 0;
-  background:
-    linear-gradient(180deg, transparent 0 61%, #0B0705 61% 100%),
-    radial-gradient(circle at 66% 61%, #FFD25A 0 3vmin, #F06A1E 9vmin, #C1121F 19vmin, #8E0B16 21vmin, transparent 21.3vmin),
-    radial-gradient(circle at 66% 61%, rgba(193,18,31,.35), transparent 45vmin),
-    repeating-linear-gradient(0deg, transparent 0 3px, rgba(0,0,0,.25) 3px 4px),
-    linear-gradient(180deg, #1B0D07 0%, #5A1A0C 42%, #B8461A 60%, #0B0705 61%); }
-/* 해 위를 가로지르는 검은 띠구름 */
-#live-reel .lr-cloud { position: absolute; left: 42%; width: 50%; height: 1.4vmin; background: #0B0705; border-radius: 99px; opacity: .92; }
-#live-reel .lr-cloud.c1 { top: 52%; left: 50%; width: 34%; }
-#live-reel .lr-cloud.c2 { top: 56.5%; left: 44%; width: 40%; height: 1vmin; }
-/* 지평선 위 실루엣: 바람에 기운 나무와 오래된 자동차 */
-#live-reel .lr-land { position: absolute; left: 0; right: 0; top: calc(61% - 9vmin); height: 9vmin;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath fill='%230B0705' d='M0 40V34l20-2 30 1 40-3 30 2 20-1 6-14 3-6 2 6 1 9 4-12 2 12 6 9 30 1 40-2 60 1 v-6h4l2-5h22l6 5h10v6h44l40 1v9z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat; }
-/* 하늘을 가르는 칼자국 한 줄 (가끔 번쩍) */
-#live-reel .lr-slash { position: absolute; left: -10%; top: 30%; width: 120%; height: 2px; background: linear-gradient(90deg, transparent, #FFF6DC 30%, #FFFFFF 50%, #FFF6DC 70%, transparent); box-shadow: 0 0 12px #FFF6DC, 0 0 30px #F4C20D; transform: rotate(-14deg) scaleX(0); transform-origin: left; animation: lrSlash 11s cubic-bezier(.8,0,.2,1) infinite 3s; }
-@keyframes lrSlash { 0% { transform: rotate(-14deg) scaleX(0); opacity: 1; } 2% { transform: rotate(-14deg) scaleX(1); opacity: 1; } 9% { opacity: 0; transform: rotate(-14deg) scaleX(1); } 100% { opacity: 0; transform: rotate(-14deg) scaleX(1); } }
-/* 필름 가장자리 톱니 구멍 */
-#live-reel .lr-strip { position: absolute; top: 0; bottom: 0; width: 26px; background: #050403 radial-gradient(circle, transparent 0, transparent 0) ; }
-#live-reel .lr-strip::before { content: ""; position: absolute; inset: 0 6px; background: repeating-linear-gradient(180deg, transparent 0 10px, rgba(242,230,201,.85) 10px 22px, transparent 22px 34px); border-radius: 3px; animation: lrRoll 1.2s linear infinite; -webkit-mask: linear-gradient(#000,#000); }
-#live-reel .lr-strip.l { left: 0; border-right: 2px solid #2A1A0C; }
-#live-reel .lr-strip.r { right: 0; border-left: 2px solid #2A1A0C; }
-@keyframes lrRoll { from { background-position: 0 0; } to { background-position: 0 34px; } }
-/* 필름 그레인(계속 흔들림)·스크래치·깜빡임·가장자리 어둠 */
-#live-reel .lr-grain { position: absolute; inset: -60px; background: var(--r-grain); background-size: 160px; opacity: .45; animation: lrGrain .5s steps(1) infinite; }
+/* 포스터처럼 꽉 찬 노랑 + 종이 결 */
+#live-reel .lr-field { position: absolute; inset: 0; background: radial-gradient(ellipse at 60% 40%, #FFE14D, #FFD400 55%, #F2B900 100%); }
+/* 아주 굵은 검정 글자 두 줄 (합 / 격) — 오른쪽에 꽉 차게 */
+#live-reel .lr-type { position: absolute; right: 4vw; top: 50%; transform: translateY(-52%); display: flex; flex-direction: column; align-items: flex-end;
+  font: 400 min(36vh, 24vw)/0.86 'Black Han Sans', sans-serif; color: #0E0B08; letter-spacing: -.02em; }
+#live-reel .lr-type span { display: block; }
+#live-reel .lr-type small { display: block; margin-top: 2.2vh; font: 700 min(2.4vh, 1.6vw)/1 'Bebas Neue', sans-serif; letter-spacing: .5em; color: #0E0B08; }
+/* 글자를 사선으로 가르는 핏자국 칼자국 */
+#live-reel .lr-cut { position: absolute; right: 2vw; top: 50%; width: min(56vh, 40vw); height: 1.3vh; background: linear-gradient(90deg, transparent, #B5101D 8%, #B5101D 88%, transparent);
+  transform: translateY(-50%) rotate(-62deg); transform-origin: center; border-radius: 50%; filter: drop-shadow(0 0 1px #6E0710); }
+#live-reel .lr-splat { position: absolute; background: center / contain no-repeat; }
+#live-reel .lr-splat.s1 { right: min(30vh, 21vw); top: 14vh; width: min(34vh, 24vw); height: min(26vh, 18vw); background-image: url("assets/reel/splat-a.svg"); }
+#live-reel .lr-splat.s2 { right: 22vw; bottom: 5vh; width: min(30vh, 22vw); height: min(23vh, 16vw); background-image: url("assets/reel/splat-b.svg"); }
+#live-reel .lr-splat.s3 { left: 34vw; top: 6vh; width: 16vh; height: 12vh; background-image: url("assets/reel/splat-c.svg"); opacity: .9; }
+/* 일본도: 화면을 대각선으로 가로질러 놓여 있고, 칼날 위로 빛이 가끔 미끄러진다 */
+#live-reel .lr-katana { position: absolute; left: 14vw; top: 63vh; width: min(110vh, 70vw); aspect-ratio: 1000 / 60; transform: rotate(-17deg); transform-origin: left center;
+  background: url("assets/reel/katana.svg") center / 100% 100% no-repeat; filter: drop-shadow(8px 10px 0 rgba(14,11,8,.35)); }
+#live-reel .lr-katana::after { content: ""; position: absolute; left: 27%; right: 2%; top: 22%; height: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent); background-size: 18% 100%; background-repeat: no-repeat;
+  animation: lrGlint 6s cubic-bezier(.6,0,.3,1) infinite 1.5s; mix-blend-mode: screen; }
+@keyframes lrGlint { 0% { background-position: -20% 0; } 14% { background-position: 120% 0; } 100% { background-position: 120% 0; } }
+/* 세로 띠: 검정 바탕 노란 일본어 (영화 포스터의 세로 제목 띠) */
+#live-reel .lr-vert { position: absolute; right: 0; top: 0; bottom: 44px; width: 46px; background: #0E0B08; color: #FFD400; writing-mode: vertical-rl;
+  display: flex; align-items: center; justify-content: space-around; font: 400 22px/1 'Black Han Sans', 'Noto Sans KR', sans-serif; letter-spacing: .5em; }
+#live-reel .lr-vert i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: #C1121F; }
+/* 왼쪽 아래 작은 일러스트 패널: 눈 내리는 밤의 정원과 붉은 해 */
+#live-reel .lr-panel { position: absolute; left: 40vw; bottom: 64px; width: 130px; height: 180px; border: 4px solid #0E0B08; box-shadow: 6px 6px 0 #C1121F;
+  background: radial-gradient(circle at 50% 38%, #E0303A 0 22px, transparent 23px), linear-gradient(180deg, #13284F, #2E5C9E 70%, #EAF2FA 70%); overflow: hidden; }
+#live-reel .lr-panel::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#FFF 1.2px, transparent 1.6px), radial-gradient(#FFF 1px, transparent 1.4px); background-size: 22px 22px, 15px 15px; background-position: 0 0, 7px 9px; animation: lrSnow 6s linear infinite; }
+#live-reel .lr-panel::after { content: "雪"; position: absolute; left: 8px; bottom: 6px; font: 400 26px/1 'Black Han Sans', serif; color: #0E0B08; }
+@keyframes lrSnow { from { background-position: 0 0, 7px 9px; } to { background-position: 0 220px, 7px 229px; } }
+/* 필름 그레인·스크래치·깜빡임 (노란 화면에서는 은은하게) */
+#live-reel .lr-grain { position: absolute; inset: -60px; background: var(--r-grain); background-size: 160px; opacity: .22; mix-blend-mode: multiply; animation: lrGrain .5s steps(1) infinite; }
 @keyframes lrGrain { 0% { transform: translate(0, 0); } 20% { transform: translate(-23px, 14px); } 40% { transform: translate(31px, -9px); } 60% { transform: translate(-12px, -27px); } 80% { transform: translate(19px, 22px); } }
-#live-reel .lr-scratch { position: absolute; top: -5%; bottom: -5%; width: 1px; background: rgba(255,246,220,.55); animation: lrScratch 2.7s steps(1) infinite; }
-#live-reel .lr-scratch.s2 { animation-duration: 3.9s; animation-delay: -1.1s; background: rgba(0,0,0,.6); width: 2px; }
-#live-reel .lr-scratch.s3 { animation-duration: 5.3s; animation-delay: -2.2s; }
+#live-reel .lr-scratch { position: absolute; top: -5%; bottom: -5%; width: 1px; background: rgba(14,11,8,.35); animation: lrScratch 2.7s steps(1) infinite; }
+#live-reel .lr-scratch.s2 { animation-duration: 3.9s; animation-delay: -1.1s; width: 2px; background: rgba(255,255,255,.5); }
 @keyframes lrScratch { 0% { left: 18%; opacity: .8; } 12% { left: 18.4%; opacity: 0; } 30% { left: 73%; opacity: .7; } 41% { left: 72.6%; opacity: 0; } 55% { left: 41%; opacity: .6; } 63% { opacity: 0; } 80% { left: 88%; opacity: .5; } 86% { opacity: 0; } }
-#live-reel .lr-flicker { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(255,230,170,.05), rgba(0,0,0,.7) 100%); animation: lrFlicker 3.3s steps(1) infinite; }
-@keyframes lrFlicker { 0%, 100% { opacity: 1; } 7% { opacity: .82; } 8% { opacity: 1; } 47% { opacity: .9; } 48% { opacity: 1; } 71% { opacity: .78; } 72% { opacity: .95; } 73% { opacity: 1; } }
-/* 오프닝 자막 (영화 첫 장면의 인용구 형식) */
-#live-reel .lr-epigraph { position: absolute; right: 60px; bottom: 76px; max-width: 380px; text-align: right; color: rgba(242,230,201,.88); font: 400 15px/1.7 'Noto Serif KR', serif; letter-spacing: .02em; text-shadow: 0 1px 2px #000; }
-#live-reel .lr-epigraph b { display: block; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 13px; letter-spacing: .3em; color: var(--r-yellow); margin-bottom: 4px; }
-#live-reel .lr-epigraph i { display: block; font-style: normal; font-size: 12px; opacity: .7; margin-top: 4px; }
-#live-reel .lr-mark { position: absolute; right: 52px; top: 22px; color: var(--r-yellow); font: 400 22px/1 'Bebas Neue', sans-serif; letter-spacing: .25em; opacity: .85; text-shadow: 2px 2px 0 var(--r-red); }
-html.live-paused #live-reel *, html.live-paused #live-reel *::before { animation-play-state: paused !important; }
-@media (prefers-reduced-motion: reduce) { #live-reel *, #live-reel *::before { animation: none !important; } }
+#live-reel .lr-flicker { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(60,30,0,.35) 100%); animation: lrFlicker 3.3s steps(1) infinite; }
+@keyframes lrFlicker { 0%, 100% { opacity: 1; } 7% { opacity: .7; } 8% { opacity: 1; } 47% { opacity: .85; } 48% { opacity: 1; } 71% { opacity: .65; } 72% { opacity: .9; } 73% { opacity: 1; } }
+/* 오프닝 자막: 검은 상자 속 인용구 (위 가운데) */
+#live-reel .lr-epigraph { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); margin: 0; padding: 10px 18px; background: #0E0B08; color: #FFF6DC; text-align: center;
+  font: 500 15px/1.6 'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif; box-shadow: 5px 5px 0 #C1121F; white-space: nowrap; }
+#live-reel .lr-epigraph b { display: block; font: 400 13px/1 'Bebas Neue', sans-serif; letter-spacing: .35em; color: #FFD400; margin-bottom: 5px; }
+#live-reel .lr-epigraph i { display: block; font-style: normal; font-size: 12px; opacity: .7; margin-top: 3px; }
+html.live-paused #live-reel *, html.live-paused #live-reel *::before, html.live-paused #live-reel *::after { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { #live-reel *, #live-reel *::before, #live-reel *::after { animation: none !important; } }
+@media (max-width: 900px) { #live-reel .lr-panel, #live-reel .lr-epigraph { display: none; } }
 
 /* 아이콘 */
 html[data-theme="reel"] .dm-icon { color: var(--r-bone); }
@@ -339,3 +347,44 @@ html[data-theme="reel"].mode-desktop .dm-task-btn { background: #1E150C; color: 
 html[data-theme="reel"].mode-desktop .dm-task-btn:hover { background: #2E2012; }
 html[data-theme="reel"].mode-desktop .dm-task-btn.on { background: var(--r-red); color: var(--r-bone); border-color: var(--r-yellow); }
 html[data-theme="reel"].mode-desktop .dm-clock { color: var(--r-yellow); font-family: var(--font-pixel); font-size: 18px; letter-spacing: .1em; }
+
+
+/* ================= 한글 가독성 (Pretendard, 기울임·넓은 자간 없음) ================= */
+body { font-family: var(--font-body); font-size: 17px; line-height: 1.78; letter-spacing: -0.005em; font-synthesis: none; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; }
+.label, .page-title .label { font-family: var(--font-pixel); font-weight: 800; letter-spacing: .06em; font-size: 14px; }
+.page-title { transform: none; letter-spacing: -.01em; line-height: 1.15; }
+.nav a { font-weight: 800; letter-spacing: .02em; }
+.nav a.active, .chip, .brand-mark { transform: none; }
+.chip { font-weight: 800; font-size: 13px; letter-spacing: .02em; padding: 1px 8px; line-height: 1.6; }
+.card h3 { font-family: var(--font-kr-bold); font-weight: 900; font-size: 18px; letter-spacing: -.01em; }
+.card h3::before, .card-title-row h3::before { font-weight: 400; transform: none; }
+.btn { font-weight: 800; letter-spacing: .02em; }
+.q-stem { font-size: 19px; font-weight: 700; line-height: 1.65; letter-spacing: -.01em; color: #0E0B08; }
+.choice { font-size: 16.5px; font-weight: 500; line-height: 1.65; }
+.choice .no { font-size: 22px; line-height: 1.2; }
+.explain, .explain p, .block li { font-size: 16.5px; line-height: 1.85; }
+.muted { opacity: .78; }
+th { font-weight: 800; }
+.block-head { font-weight: 800; letter-spacing: .04em; }
+.toast { font-family: var(--font-kr-bold); font-weight: 800; }
+html[data-theme="reel"] .dm-ico-label { font-family: var(--font-kr-bold); font-weight: 800; letter-spacing: -.01em; }
+html[data-theme="reel"] .dm-win-title { font-family: var(--font-kr-bold); font-weight: 900; font-size: 15px; }
+html[data-theme="reel"] .dm-ctx, html[data-theme="reel"].mode-desktop .dm-menu, html[data-theme="reel"].mode-desktop .dm-task-btn { font-family: var(--font-kr-bold); font-weight: 700; }
+
+/* ================= 포스터 디테일 ================= */
+/* 노란 트레이닝복의 검은 옆줄: 창 왼쪽 가장자리 */
+html[data-theme="reel"] .dm-win::before { content: ""; position: absolute; left: -3px; top: 36px; bottom: -3px; width: 7px; background: #FFD400; border-right: 3px solid #0E0B08; z-index: 3; pointer-events: none; }
+/* 카드 오른쪽 위: 칼자국 대신 튄 핏자국 */
+.card::after { width: 92px; height: 70px; right: -18px; top: -26px; background: url("assets/reel/splat-c.svg") center / contain no-repeat; transform: rotate(8deg); box-shadow: none; opacity: .95; }
+/* 틀린 보기 오른쪽에 작은 핏자국 */
+.choice.no-ok { background-image: url("assets/reel/splat-b.svg"); background-repeat: no-repeat; background-position: right 70px center; background-size: auto 140%; background-blend-mode: multiply; }
+/* 페이지 제목 아래 칼 한 자루 */
+.page-title::after { content: ""; display: block; width: min(420px, 70%); aspect-ratio: 1000 / 60; margin-top: 10px; background: url("assets/reel/katana.svg") left center / 100% 100% no-repeat; filter: drop-shadow(3px 4px 0 rgba(0,0,0,.35)); }
+/* 스크롤바: 검정 홈 + 노란 손잡이 */
+html { scrollbar-color: #FFD400 #0E0B08; }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: #0E0B08; }
+::-webkit-scrollbar-thumb { background: #FFD400; border: 2px solid #0E0B08; }
+/* 칼 모양 커서 */
+html, body { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2 L20 17 L17 20 Z' fill='%23F2F4F6' stroke='%23111' stroke-width='1'/%3E%3Cpath d='M17 15 L22 20 M15 17 L20 22' stroke='%23C9962B' stroke-width='2.5'/%3E%3Cpath d='M20 20 L29 29' stroke='%23111' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M22 22 L27 27' stroke='%23F4C20D' stroke-width='1' stroke-dasharray='1.5 1.5'/%3E%3C/svg%3E") 2 2, auto; }
+a, button, .btn, .choice, .dm-icon, label, select { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2 L20 17 L17 20 Z' fill='%23FFD400' stroke='%23111' stroke-width='1'/%3E%3Cpath d='M17 15 L22 20 M15 17 L20 22' stroke='%23C1121F' stroke-width='2.5'/%3E%3Cpath d='M20 20 L29 29' stroke='%23111' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") 2 2, pointer; }
