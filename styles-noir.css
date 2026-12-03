@@ -48,8 +48,11 @@ html[data-variant="noir"] #live-reel .lr-noir { display: block; position: absolu
 #live-reel .ln-frame { position: relative; height: clamp(90px, 12vh, 150px); border: 1px solid var(--n-hair); background: #1A0203 center / cover no-repeat; overflow: hidden; }
 #live-reel .ln-frame.f1 { background-image: url("assets/reel/noir-inset-1.webp?v=1"); background-position: center 50%; }
 #live-reel .ln-frame.f2 { background-image: url("assets/reel/noir-inset-2.webp?v=1"); background-position: center 40%; }
-#live-reel .ln-frame { filter: grayscale(1) contrast(1.4) brightness(.9); }
-#live-reel .ln-frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(184,15,20,.86), rgba(66,4,7,.78)); mix-blend-mode: multiply; }
+/* 크림슨 듀오톤: 은염(흑백) 사진을 밝게 → 크림슨을 곱해서 밝은 곳만 붉게. 마우스를 올리면 베일이 옅어진다(.86→.52) */
+#live-reel .ln-frame::before { content: ""; position: absolute; inset: 0; background: inherit; filter: grayscale(1) contrast(1.25) brightness(2.1); }
+#live-reel .ln-frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, #B80F14, #5C0609); mix-blend-mode: multiply; opacity: .86; transition: opacity .5s var(--n-ease); }
+html[data-variant="noir"] #live-reel .ln-frame { pointer-events: auto; }
+html[data-variant="noir"] #live-reel .ln-frame:hover::after { opacity: .52; }
 #live-reel .ln-frame span { position: absolute; right: 10px; bottom: 8px; z-index: 2; font: 400 10px/1 var(--n-mono); letter-spacing: .14em; color: rgba(255,255,255,.9); background: rgba(5,5,5,.72); padding: 3px 8px; border: 1px solid rgba(255,255,255,.24); }
 /* 화면 전체 필름 그레인 + 비네트 (reel 의 곱하기 그레인 대신 밝은 입자) */
 html[data-theme="reel"][data-variant="noir"]:not(.embed) body::after { background: var(--r-grain); background-size: 160px; opacity: .16; mix-blend-mode: screen; filter: invert(1); animation: nGrain .35s steps(2) infinite; }
