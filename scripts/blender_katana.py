@@ -27,10 +27,23 @@ def ito_pattern(m, b):  # 손잡이 감기: 45도 회전 체커 → 검정 끈 �
     nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], ck.inputs['Vector'])
     nt.links.new(ck.outputs['Color'], b.inputs['Base Color'])
 
-M_STEEL = mat('steel', PALETTE['steel'], 1.0, 0.12)
-M_HAMON = mat('hamon', PALETTE['hamon'], 0.85, 0.32)
-M_GOLD = mat('gold', PALETTE['gold'], 1.0, 0.25)
-M_LAC = mat('lacquer', PALETTE['lacquer'], 0.0, 0.08)
+def brushed(m, b):   # 칼날 결 방향 이방성 반사 (길게 늘어진 하이라이트)
+    b.inputs['Anisotropic'].default_value = 0.65
+    nt = m.node_tree; tg = nt.nodes.new('ShaderNodeTangent'); tg.direction_type = 'RADIAL'; tg.axis = 'X'
+    nt.links.new(tg.outputs['Tangent'], b.inputs['Tangent'])
+def frosted(m, b):   # 하몬: 노이즈로 거칠기 얼룩 (니오이 서리 느낌)
+    nt = m.node_tree; nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 180
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.18; mr.inputs['To Max'].default_value = 0.45
+    nt.links.new(nz.outputs['Fac'], mr.inputs['Value']); nt.links.new(mr.outputs['Result'], b.inputs['Roughness'])
+def coat(m, b): b.inputs['Coat Weight'].default_value = 1.0; b.inputs['Coat Roughness'].default_value = 0.05
+def bumpy(m, b):
+    nt = m.node_tree; nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 400
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.15
+    nt.links.new(nz.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+M_STEEL = mat('steel', PALETTE['steel'], 1.0, 0.10, brushed)
+M_HAMON = mat('hamon', PALETTE['hamon'], 0.85, 0.32, frosted)
+M_GOLD = mat('gold', PALETTE['gold'], 1.0, 0.28, bumpy)
+M_LAC = mat('lacquer', PALETTE['lacquer'], 0.0, 0.3, coat)
 M_ITO = mat('ito', PALETTE['ito'], 0.0, 0.7, ito_pattern)
 
 # ---- 칼날: 휘어진 척추를 따라 단면(칼날·시노기·칼등) 스윕 ----
@@ -82,12 +95,18 @@ for x in (-0.33, -0.5):   # 금색 장식(메누키)
 def area(name, loc, size, power, rot):
     bpy.ops.object.light_add(type='AREA', location=loc, rotation=rot); l = bpy.context.object; l.name = name
     l.data.size = size; l.data.energy = power; return l
-key = area('key', tuple(LIGHT * 3 + Vector((0.8, 0, 0))), 2.5, 120, (0, math.radians(-35), 0))
-area('strip', (0.8, 0.0, 2.2), 4.0, 80, (0, 0, 0)); bpy.context.object.data.shape = 'RECTANGLE'
+key = area('key', tuple(LIGHT * 3 + Vector((0.8, 0, 0))), 2.5, 70, (0, math.radians(-35), 0))
+area('strip', (0.8, 0.0, 2.2), 4.0, 40, (0, 0, 0)); bpy.context.object.data.shape = 'RECTANGLE'
 bpy.context.object.data.size_y = 0.25
-area('rim', (0.8, 1.2, -0.6), 3.0, 50, (math.radians(-120), 0, 0))
-w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
-w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.05, 0.045, 0.04, 1)
+area('rim', (0.8, 1.2, -0.6), 3.0, 30, (math.radians(-120), 0, 0))
+import os
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
+env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(os.path.expanduser('~/claude-work/blender/hdri/studio.hdr'))
+mp = nt.nodes.new('ShaderNodeMapping'); tc = nt.nodes.new('ShaderNodeTexCoord')
+mp.inputs['Rotation'].default_value = (0, 0, math.atan2(LIGHT.y, LIGHT.x))   # HDRI 밝은 창을 광원 방향으로
+nt.links.new(tc.outputs['Generated'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], env.inputs['Vector'])
+nt.links.new(env.outputs['Color'], nt.nodes['Background'].inputs['Color']); nt.nodes['Background'].inputs['Strength'].default_value = 0.9
+bpy.ops.mesh.primitive_plane_add(size=8, location=(0.5, 0, -0.06)); g = bpy.context.object; g.is_shadow_catcher = True
 
 # ---- 카메라: 위에서 살짝 비스듬히, 칼 전체가 가로로 ----
 bpy.ops.object.camera_add(location=(0.85, -0.6, 2.6)); cam = bpy.context.object; sc.camera = cam

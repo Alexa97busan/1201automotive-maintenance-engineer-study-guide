@@ -286,8 +286,8 @@ html.embed #live-reel { display: none; }
 #live-reel .lr-splat.s2 { right: 22vw; bottom: 5vh; width: min(30vh, 22vw); height: min(23vh, 16vw); background-image: url("assets/reel/splat-b.svg"); }
 #live-reel .lr-splat.s3 { left: 34vw; top: 6vh; width: 16vh; height: 12vh; background-image: url("assets/reel/splat-c.svg"); opacity: .9; }
 /* 일본도: 화면을 대각선으로 가로질러 놓여 있고, 칼날 위로 빛이 가끔 미끄러진다 */
-#live-reel .lr-katana { position: absolute; left: 14vw; top: 63vh; width: min(110vh, 70vw); aspect-ratio: 1400 / 114; transform: rotate(-17deg); transform-origin: left center;
-  background: url("assets/reel/katana-3d.webp?v=1") center / 100% 100% no-repeat; filter: drop-shadow(8px 10px 0 rgba(14,11,8,.35)); }
+#live-reel .lr-katana { position: absolute; left: 14vw; top: 63vh; width: min(110vh, 70vw); aspect-ratio: 1400 / 183; transform: rotate(-17deg); transform-origin: left center;
+  background: url("assets/reel/katana-3d.webp?v=2") center / 100% 100% no-repeat; filter: drop-shadow(8px 10px 0 rgba(14,11,8,.35)); }
 #live-reel .lr-katana::after { content: ""; position: absolute; left: 27%; right: 2%; top: 22%; height: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent); background-size: 18% 100%; background-repeat: no-repeat;
   animation: lrGlint 6s cubic-bezier(.6,0,.3,1) infinite 1.5s; mix-blend-mode: screen; }
 @keyframes lrGlint { 0% { background-position: -20% 0; } 14% { background-position: 120% 0; } 100% { background-position: 120% 0; } }
@@ -379,7 +379,7 @@ html[data-theme="reel"] .dm-win::before { content: ""; position: absolute; left:
 /* 틀린 보기 오른쪽에 작은 핏자국 */
 .choice.no-ok { background-image: url("assets/reel/splat-b.svg"); background-repeat: no-repeat; background-position: right 70px center; background-size: auto 140%; background-blend-mode: multiply; }
 /* 페이지 제목 아래 칼 한 자루 */
-.page-title::after { content: ""; display: block; width: min(420px, 70%); aspect-ratio: 1400 / 114; margin-top: 10px; background: url("assets/reel/katana-3d.webp?v=1") left center / 100% 100% no-repeat; filter: drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
+.page-title::after { content: ""; display: block; width: min(420px, 70%); aspect-ratio: 1400 / 183; margin-top: 10px; background: url("assets/reel/katana-3d.webp?v=2") left center / 100% 100% no-repeat; filter: drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
 /* 스크롤바: 검정 홈 + 노란 손잡이 */
 html { scrollbar-color: #FFD400 #0E0B08; }
 ::-webkit-scrollbar { width: 12px; height: 12px; }
