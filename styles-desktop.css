@@ -951,7 +951,7 @@ html[data-theme="reel"] #theme-fx .ts-band, html[data-theme="reel"] #theme-fx .t
 #theme-fx .ts-slash { position: absolute; left: -100vmax; top: -2px; width: 200vmax; height: 4px; transform-origin: 0 50%; transform: scaleX(0);
   background: linear-gradient(90deg, transparent, #FFFFFF 12%, #FFF6DC 80%, transparent); box-shadow: 0 0 14px #FFFFFF, 0 0 40px #F4C20D, 0 0 80px #C1121F; animation: tsSlash 900ms cubic-bezier(.9, 0, .1, 1) 80ms both; }
 @keyframes tsSlash { 0% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
-#theme-fx .ts-katana { position: absolute; left: -100vmax; top: 0; width: 70vmin; aspect-ratio: 1000 / 60; background: url("assets/reel/katana.svg") center / 100% 100% no-repeat; translate: 0 -50%;
+#theme-fx .ts-katana { position: absolute; left: -100vmax; top: 0; width: 70vmin; aspect-ratio: 1400 / 114; background: url("assets/reel/katana-3d.webp?v=1") center / 100% 100% no-repeat; translate: 0 -50%;
   filter: drop-shadow(0 0 10px #FFF6DC) drop-shadow(6px 8px 0 rgba(0,0,0,.4)); animation: tsKatana 560ms cubic-bezier(.9, 0, .1, 1) 60ms both; }
 @keyframes tsKatana { 0% { transform: translateX(-20vmin); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateX(200vmax); opacity: 0; } }
 /* 갈라진 두 조각의 베인 단면: 틈과 같은 속도로 양쪽으로 벌어진다 */
