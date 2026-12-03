@@ -687,12 +687,23 @@ html.theme-sweeping[data-theme="win"] { --ts-fx: 2700ms; }
 .dm-fs-panel input[type=range] { width: 100%; max-width: 300px; }
 .dm-fs-sample { margin: 0; font-size: calc(15px * var(--ui-scale, 1)); line-height: 1.5; }
 
-/* 정답 보기 = 초록. 채점 직후에는 초록 픽셀이 모여들며 칠해진다 (js/pixel-ok.js) */
-html body .choice.ok { position: relative; background: #2fa84f; color: #FFFFFF; border-color: #1f8a3d; transition: background-color .3s, color .3s; }
-html body .choice.ok .no { color: #FFFFFF; }
-html body .choice.no-ok { position: relative; background: #d6453d; color: #FFFFFF; border-color: #a8261d; text-decoration: none; transition: background-color .3s, color .3s; }
-html body .choice.no-ok .no { color: #FFFFFF; }
+/* 정답·오답 보기 색 = 테마마다 톤을 맞추되 정답은 초록 계열, 오답은 빨강 계열로 한눈에 구분.
+   채점 순간 픽셀 색(--ok-pix, --no-pix)은 js/pixel-ok.js 가 읽는다. */
+:root { --ok-bg: #2fa84f; --ok-fg: #FFFFFF; --ok-bd: #1f8a3d; --ok-sh: none; --no-bg: #d6453d; --no-fg: #FFFFFF; --no-bd: #a8261d; --no-sh: none; --ok-pix: #b6f2c3,#8be39f,#1f8a3d,#2fa84f,#46c46a; --no-pix: #ffc2bb,#ff9a90,#a8261d,#d6453d,#ef5f55; }
+html[data-theme="dear"] { --ok-bg: #4FAF73; --ok-fg: #FFFFFF; --ok-bd: #26305C; --ok-sh: 3px 3px 0 #26305C; --no-bg: #E0607A; --no-fg: #FFFFFF; --no-bd: #26305C; --no-sh: 3px 3px 0 #26305C; --ok-pix: #CFE8D2,#9ED9A9,#4FAF73,#3A8F5C,#7FCB8F; --no-pix: #F8C9D3,#EBA9BD,#E0607A,#B9425B,#F08DA0; }
+html[data-theme="mac"] { --ok-bg: #009B48; --ok-fg: #FFFFFF; --ok-bd: #000000; --ok-sh: 3px 3px 0 #000000; --no-bg: #E2383F; --no-fg: #FFFFFF; --no-bd: #000000; --no-sh: 3px 3px 0 #000000; --ok-pix: #000000,#009B48,#00C65A,#006B32,#7FD9A4; --no-pix: #000000,#E2383F,#FF6B70,#A3191F,#F5A3A6; }
+html[data-theme="win"] { --ok-bg: #008000; --ok-fg: #FFFFFF; --ok-bd: #000000; --ok-sh: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #000000; --no-bg: #C00000; --no-fg: #FFFFFF; --no-bd: #000000; --no-sh: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #000000; --ok-pix: #004000,#008000,#00A800,#55AA55,#00C000; --no-pix: #800000,#A80000,#C00000,#E00000,#FF5555; }
+html[data-theme="nature"] { --ok-bg: #4E9A3A; --ok-fg: #FFFFFF; --ok-bd: #1F3A24; --ok-sh: inset 0 1px 0 rgba(255,255,255,.5); --no-bg: #C8553D; --no-fg: #FFFFFF; --no-bd: #5A2418; --no-sh: inset 0 1px 0 rgba(255,255,255,.5); --ok-pix: #CDEBC0,#B5DB8A,#4E9A3A,#2F6B3A,#7BBF5E; --no-pix: #F2B8A0,#E07A5F,#C8553D,#9E3B26,#D9684C; }
+html[data-theme="coast"] { --ok-bg: #22A07B; --ok-fg: #FFFFFF; --ok-bd: #1C3550; --ok-sh: inset 0 1px 0 rgba(255,255,255,.5); --no-bg: #EE5E54; --no-fg: #FFFFFF; --no-bd: #1C3550; --no-sh: inset 0 1px 0 rgba(255,255,255,.5); --ok-pix: #CDEFE6,#7FD3BA,#22A07B,#1A7A5E,#4FBF9B; --no-pix: #FFD0C2,#F4B393,#EE5E54,#C4443C,#F5826F; }
+html[data-theme="matrix"] { --ok-bg: #19E37A; --ok-fg: #001A0A; --ok-bd: #7CFFB2; --ok-sh: 0 0 12px rgba(25,227,122,.55); --no-bg: #FF3B5C; --no-fg: #1A0006; --no-bd: #FF8DA1; --no-sh: 0 0 12px rgba(255,59,92,.55); --ok-pix: #00A84F,#19E37A,#7CFFB2,#0BBF5E,#C8FFE0; --no-pix: #7A0A1E,#C2183A,#FF3B5C,#FF8DA1,#FFD1DA; }
+html body .choice.ok { position: relative; background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-bd); box-shadow: var(--ok-sh); text-decoration: none; transition: background-color .3s, color .3s; }
+html body .choice.ok .no { color: var(--ok-fg); }
+html body .choice.no-ok { position: relative; background: var(--no-bg); color: var(--no-fg); border-color: var(--no-bd); box-shadow: var(--no-sh); text-decoration: none; transition: background-color .3s, color .3s; }
+html body .choice.no-ok .no { color: var(--no-fg); }
+html body .choice.no-ok::after { content: "  ✗"; margin-left: auto; font-family: var(--font-pixel); }
+html body .choice.ok::after { content: "  ✓"; margin-left: auto; font-family: var(--font-pixel); }
 html body .choice.ok.pix-run, html body .choice.no-ok.pix-run { background: transparent; color: inherit; }
 html body .choice.ok.pix-run .no, html body .choice.no-ok.pix-run .no { color: inherit; }
+
 .choice > .pix-ok-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
 .choice.ok > .no, .choice.ok > .txt, .choice.no-ok > .no, .choice.no-ok > .txt { position: relative; z-index: 1; }

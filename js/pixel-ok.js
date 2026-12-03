@@ -72,7 +72,8 @@
     }
     const SPREAD = 620, DUR = 300, t0 = performance.now();
     const ease = (t) => 1 - Math.pow(1 - t, 3);
-    const P = PAL[kind];
+    const cssPal = getComputedStyle(btn).getPropertyValue(kind === 'ok' ? '--ok-pix' : '--no-pix').split(',').map((x) => x.trim()).filter(Boolean);
+    const P = cssPal.length ? cssPal : PAL[kind];
     btn.dataset.pixPattern = pat.name || String(pi);
     function frame(now) {
       const el = now - t0;
