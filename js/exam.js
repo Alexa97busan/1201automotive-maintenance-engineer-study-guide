@@ -138,7 +138,7 @@
     }).join('');
     view.innerHTML = `
       <div class="page-title"><span class="label">CBT · 60문항 · 회차별</span>실전 모의고사</div>
-      <div class="grid">${cards}</div>
+      <div class="grid" id="examGrid">${cards}</div>
       <div class="card"><p class="muted">문항을 풀면 바로 채점되지 않고, 제출 시 한꺼번에 채점됩니다. 제출 결과는 단원·오답 풀이와 오답노트에도 반영됩니다.</p></div>`;
   }
 
@@ -445,9 +445,12 @@
 
   window.EXAM = {
     ensureData,
-    list: async () => { await ensureData(); stopTimer(); renderExamList(); },
-    run: async (no) => { await ensureData(); bindKeys(); renderRun(no); },
-    result: async (no) => { await ensureData(); renderResult(no); },
+    list: async () => {
+      await ensureData(); stopTimer(); renderExamList();
+      if (window.EXAM_SPECIAL) { const g = document.getElementById('examGrid'); const html = await EXAM_SPECIAL.cards(); if (g) g.insertAdjacentHTML('afterbegin', html); }
+    },
+    run: async (no) => { if (window.EXAM_SPECIAL && EXAM_SPECIAL.has(no)) { stopTimer(); return EXAM_SPECIAL.render(no); } await ensureData(); bindKeys(); renderRun(no); },
+    result: async (no) => { if (window.EXAM_SPECIAL && EXAM_SPECIAL.has(no)) return EXAM_SPECIAL.render(no); await ensureData(); renderResult(no); },
     practice: async (opts) => {
       await ensureData(); bindKeys();
       if (opts && opts.chapter) { practice.chapter = String(opts.chapter); practice.mode = 'all'; practice.idx = 0; }

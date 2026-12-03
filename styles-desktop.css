@@ -140,7 +140,7 @@ html[data-theme="mac"].mode-desktop .dm-task-btn.on { background: #000000; color
 .hint-list li.mine { font-weight: 700; }
 .hint-box p { margin: 0; line-height: 1.6; }
 .ai-choices { margin: 8px 0 12px; padding-left: 22px; line-height: 1.6; }
-.ai-q { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; resize: vertical; }
+.sp-in, .ai-q { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; resize: vertical; }
 
 /* 크롬 모양 창(구글 AI 검색) */
 .chrome-win { border: 1px solid currentColor; }

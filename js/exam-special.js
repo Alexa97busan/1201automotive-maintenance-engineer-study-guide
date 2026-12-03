@@ -1,0 +1,197 @@
+/* 특별 회차 모의고사 (예: 12월 3일 과정평가형 시험)
+   형식이 섞여 있다: 선다형(mc) · O/X(ox) · 선긋기(match) · 단답/계산(short, calc) · 서술(essay).
+   한 화면에 모든 문항을 보여 주고, 제출하면 한꺼번에 채점한다.
+   주관식은 정답 패턴으로 자동 채점하고, 결과 화면에서 "맞음/틀림"을 직접 고칠 수 있다(서술형은 직접 판정).
+   기록 키: study-exam-special-v1 = { draft: {id: answers}, history: {id: {answers, marks, ts}} } */
+(function () {
+  const KEY = 'study-exam-special-v1';
+  const LIST = [{ id: '1203', file: 'data/exam_1203.json' }];
+  const cache = {};
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const NUM = ['①', '②', '③', '④', '⑤'];
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { draft: {}, history: {} }; } catch (e) { return { draft: {}, history: {} }; } }
+  function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
+  async function get(id) {
+    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261203b').then((r) => r.json()); }
+    return cache[id];
+  }
+  const norm = (s) => String(s || '').toLowerCase().replace(/[\s()]/g, '');
+
+  // 자동 채점: true / false / null(서술형 = 직접 판정)
+  function auto(q, a) {
+    if (q.type === 'essay') return null;
+    if (a == null || a === '' || (Array.isArray(a) && !a.some(Boolean))) return false;
+    if (q.type === 'mc') return Number(a) === Number(q.answer);
+    if (q.type === 'ox') return a === q.answer;
+    if (q.type === 'match') return q.answer.every((v, i) => Number(a[i]) === v);
+    const t = norm(a);
+    return (q.accept || []).some((group) => group.every((re) => new RegExp(re).test(t)));
+  }
+  function verdict(q, h) {
+    const m = h.marks && h.marks[q.n];
+    if (m === 'o') return true;
+    if (m === 'x') return false;
+    return auto(q, h.answers[q.n]);
+  }
+  function score(ex, h) {
+    const ok = ex.questions.filter((q) => verdict(q, h) === true).length;
+    return { ok, total: ex.questions.length, pct: Math.round((ok / ex.questions.length) * 100) };
+  }
+
+  function answerText(q, a) {
+    if (a == null || a === '') return '(무응답)';
+    if (q.type === 'mc') return NUM[a - 1] + ' ' + q.choices[a - 1];
+    if (q.type === 'match') return q.left.map((l, i) => NUM[i] + '→' + (a[i] ? String.fromCharCode(64 + Number(a[i])) : '?')).join('  ');
+    return a;
+  }
+  function correctText(q) {
+    if (q.type === 'mc') return NUM[q.answer - 1] + ' ' + q.choices[q.answer - 1];
+    if (q.type === 'match') return q.left.map((l, i) => NUM[i] + ' ' + l + ' → ' + String.fromCharCode(64 + q.answer[i]) + ' ' + q.right[q.answer[i] - 1]).join('<br>');
+    return esc(q.answer);
+  }
+
+  function qBody(q, a, graded) {
+    const dis = graded ? 'disabled' : '';
+    if (q.type === 'mc') {
+      return q.choices.map((c, i) => {
+        let cls = Number(a) === i + 1 ? 'sel' : '';
+        if (graded) cls = i + 1 === q.answer ? 'ok' : (Number(a) === i + 1 ? 'no-ok' : '');
+        return `<button class="choice ${cls}" data-q="${q.n}" data-v="${i + 1}" ${dis}><span class="no">${i + 1}</span><span class="txt">${esc(c)}</span></button>`;
+      }).join('');
+    }
+    if (q.type === 'ox') {
+      return `<div class="row" style="gap:8px">${['O', 'X'].map((v) => {
+        let cls = a === v ? 'sel' : '';
+        if (graded) cls = v === q.answer ? 'ok' : (a === v ? 'no-ok' : '');
+        return `<button class="choice ${cls}" style="flex:1;justify-content:center" data-q="${q.n}" data-v="${v}" ${dis}><span class="txt" style="font-size:1.4em">${v}</span></button>`;
+      }).join('')}</div>`;
+    }
+    if (q.type === 'match') {
+      const opts = q.right.map((r, j) => `<li><strong>${String.fromCharCode(65 + j)}</strong>. ${esc(r)}</li>`).join('');
+      const rows = q.left.map((l, i) => {
+        const cur = a ? a[i] : '';
+        const sel = `<select class="sp-in" style="width:auto" data-q="${q.n}" data-i="${i}" ${dis}><option value="">선택</option>${q.right.map((r, j) => `<option value="${j + 1}" ${Number(cur) === j + 1 ? 'selected' : ''}>${String.fromCharCode(65 + j)}</option>`).join('')}</select>`;
+        return `<div class="row" style="gap:10px;margin:6px 0"><span style="min-width:12em">${NUM[i]} ${esc(l)}</span> → ${sel}</div>`;
+      }).join('');
+      return `<ul style="margin:6px 0 10px;padding-left:18px">${opts}</ul>${rows}`;
+    }
+    const tag = q.type === 'essay' || q.type === 'calc' ? 'textarea' : 'input';
+    const ph = q.type === 'calc' ? '계산식과 정답' : q.type === 'essay' ? '답안을 서술하세요' : '정답';
+    return tag === 'input'
+      ? `<input class="sp-in" data-q="${q.n}" value="${esc(a || '')}" placeholder="${ph}" ${dis} />`
+      : `<textarea class="sp-in" rows="${q.type === 'essay' ? 4 : 2}" data-q="${q.n}" placeholder="${ph}" ${dis}>${esc(a || '')}</textarea>`;
+  }
+
+  function card(q, a, h) {
+    const graded = !!h;
+    let gradeHtml = '';
+    if (graded) {
+      const v = verdict(q, h);
+      const subj = !['mc', 'ox', 'match'].includes(q.type);
+      gradeHtml = `<div class="answer-line">${v === null ? '직접 판정해 주세요' : v ? '맞았습니다' : '틀렸습니다'}${subj ? ` · 내 답: ${esc(answerText(q, a))}` : ''}</div>
+        <div class="answer-line">정답: <span class="ans">${correctText(q)}</span></div>
+        <div class="explain"><p style="white-space:pre-line">${esc(q.explanation)}</p></div>
+        ${subj ? `<div class="row" style="margin-top:8px;gap:6px"><span class="muted">채점 고치기</span>
+          <button class="btn sm ${h.marks && h.marks[q.n] === 'o' ? 'on' : ''}" data-mark="o" data-q="${q.n}">맞음</button>
+          <button class="btn sm ${h.marks && h.marks[q.n] === 'x' ? 'on' : ''}" data-mark="x" data-q="${q.n}">틀림</button></div>` : ''}`;
+    }
+    return `<div class="card" id="sp-q${q.n}">
+      <div class="q-head"><span class="chip ink">${String(q.n).padStart(2, '0')}</span>${q.tag ? `<span class="chip">${esc(q.tag)}</span>` : ''}</div>
+      <div class="q-stem">${esc(q.q)}</div>
+      ${q.img ? `<img src="${q.img}" alt="${q.n}번 그림" style="max-width:100%;background:#fff;margin:6px 0 10px;border:1px solid currentColor" />` : ''}
+      ${qBody(q, a, graded)}
+      ${gradeHtml}
+    </div>`;
+  }
+
+  async function render(id) {
+    const ex = await get(id);
+    const st = load();
+    const h = st.history[id];
+    const view = document.getElementById('view');
+    if (h) {
+      const sc = score(ex, h);
+      const pending = ex.questions.filter((q) => verdict(q, h) === null).length;
+      view.innerHTML = `
+        <div class="page-title"><span class="label">${esc(ex.subtitle)} · 채점 결과</span>실전 모의고사 ${esc(ex.title)}</div>
+        <div class="card"><div class="stat-num">${sc.pct}<small style="font-size:14px">점</small></div>
+          <div class="stat-sub">정답 ${sc.ok}/${sc.total}${pending ? ` · 직접 판정 남음 ${pending}` : ''} · ${new Date(h.ts).toLocaleString('ko-KR')}</div>
+          <div class="row" style="margin-top:12px"><a class="btn sm" href="#/exam">모의고사 목록</a><span style="flex:1"></span><button class="btn sm" data-retry="1">다시 풀기</button></div></div>
+        ${ex.questions.map((q) => card(q, h.answers[q.n], h)).join('')}`;
+    } else {
+      const ans = st.draft[id] || {};
+      const done = ex.questions.filter((q) => { const a = ans[q.n]; return a != null && a !== '' && !(Array.isArray(a) && !a.some(Boolean)); }).length;
+      view.innerHTML = `
+        <div class="page-title"><span class="label">${esc(ex.subtitle)}</span>실전 모의고사 ${esc(ex.title)}</div>
+        <div class="card"><div class="row"><span class="mono">응답 <span id="spDone">${done}</span>/${ex.questions.length}</span><span style="flex:1"></span><a class="btn sm" href="#/exam">목록</a></div>
+          <p class="muted" style="margin-top:8px">입력한 답은 자동 저장됩니다. 제출하면 객관식·단답·계산형은 자동 채점되고, 서술형은 결과 화면에서 직접 판정합니다.</p></div>
+        ${ex.questions.map((q) => card(q, ans[q.n], null)).join('')}
+        <div class="card"><div class="row"><span style="flex:1"></span><button class="btn primary" data-submit="1">제출하고 채점</button></div></div>`;
+    }
+    const setAns = (n, v) => { const s = load(); (s.draft[id] = s.draft[id] || {})[n] = v; save(s); };
+    view.oninput = (e) => {
+      const t = e.target;
+      if (!t.matches || !t.matches('input.sp-in, textarea.sp-in')) return;
+      setAns(t.dataset.q, t.value);
+    };
+    view.onchange = (e) => {
+      const t = e.target;
+      if (!t.matches || !t.matches('select.sp-in')) return;
+      const s = load(); const d = (s.draft[id] = s.draft[id] || {});
+      const arr = Array.isArray(d[t.dataset.q]) ? d[t.dataset.q] : [];
+      arr[Number(t.dataset.i)] = t.value ? Number(t.value) : null;
+      d[t.dataset.q] = arr; save(s);
+    };
+    view.onclick = (e) => {
+      const t = e.target.closest('button');
+      if (!t) return;
+      if (t.dataset.submit) {
+        const s = load(); const ans = s.draft[id] || {};
+        const miss = ex.questions.filter((q) => ans[q.n] == null || ans[q.n] === '').length;
+        if (miss && !confirm(`안 푼 문항이 ${miss}개 있습니다. 제출할까요?`)) return;
+        s.history[id] = { answers: ans, marks: {}, ts: Date.now() };
+        delete s.draft[id]; save(s); window.scrollTo(0, 0); return render(id);
+      }
+      if (t.dataset.retry) {
+        if (!confirm('채점 기록을 지우고 다시 풀까요?')) return;
+        const s = load(); delete s.history[id]; delete s.draft[id]; save(s); window.scrollTo(0, 0); return render(id);
+      }
+      if (t.dataset.mark) {
+        const s = load(); const hh = s.history[id];
+        hh.marks = hh.marks || {};
+        hh.marks[t.dataset.q] = hh.marks[t.dataset.q] === t.dataset.mark ? undefined : t.dataset.mark;
+        save(s); const y = window.scrollY; render(id).then(() => window.scrollTo(0, y)); return;
+      }
+      if (t.dataset.q && t.dataset.v && !t.disabled) {
+        const q = ex.questions.find((x) => String(x.n) === t.dataset.q);
+        setAns(q.n, q.type === 'mc' ? Number(t.dataset.v) : t.dataset.v);
+        t.parentElement.querySelectorAll('button[data-q]').forEach((b) => b.classList.toggle('sel', b === t));
+        const s = load(); const ans = s.draft[id] || {};
+        const el = document.getElementById('spDone');
+        if (el) el.textContent = ex.questions.filter((x) => ans[x.n] != null && ans[x.n] !== '').length;
+      }
+    };
+  }
+
+  // 모의고사 목록에 넣을 카드
+  async function cards() {
+    const st = load();
+    const out = [];
+    for (const m of LIST) {
+      const ex = await get(m.id);
+      const h = st.history[m.id];
+      const sc = h ? score(ex, h) : null;
+      const inProgress = !h && st.draft[m.id];
+      out.push(`<div class="card">
+        <div class="card-title-row"><h3>실전 모의고사 ${esc(ex.title)}</h3>${inProgress ? '<span class="chip gold">진행 중</span>' : h ? '' : '<span class="chip">NEW</span>'}</div>
+        <div class="stat-num">${sc ? sc.pct + '<small style="font-size:14px">점</small>' : '—'}</div>
+        <div class="stat-sub">${sc ? '응시 ' + new Date(h.ts).toLocaleDateString('ko-KR') + ' · 정답 ' + sc.ok + '/' + sc.total : esc(ex.subtitle)}</div>
+        <div class="row" style="margin-top:12px"><a class="btn primary sm" href="#/exam/${m.id}">${h ? '결과 보기' : inProgress ? '이어 풀기' : '시작'}</a></div>
+      </div>`);
+    }
+    return out.join('');
+  }
+
+  window.EXAM_SPECIAL = { has: (id) => LIST.some((x) => x.id === String(id)), render, cards };
+})();
