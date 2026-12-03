@@ -12,6 +12,33 @@
     armedQ = b.dataset.q || null;
   }, true);
 
+
+  // 채우기 패턴 20가지. 각 칸 c(u,v = 0~1 위치)에 대해 d(시작 순서 0~1)와 날아오는 거리 ox, oy(px)를 돌려준다.
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  let lastPattern = -1, forced = null;
+  const PATTERNS = [
+    function sweepRight(c) { return { d: c.u, ox: -rnd(4, 14) }; },
+    function sweepLeft(c) { return { d: 1 - c.u, ox: rnd(4, 14) }; },
+    function centerOut(c, e) { const dx = (c.u - 0.5) * e.W, dy = (c.v - 0.5) * e.H; return { d: Math.hypot(dx, dy) / Math.hypot(e.W / 2, e.H / 2), ox: -dx * 0.08, oy: -dy * 0.3 }; },
+    function edgesIn(c) { const m = Math.min(c.u, 1 - c.u) * 2; return { d: m, ox: (c.u < 0.5 ? -1 : 1) * rnd(6, 18) }; },
+    function dissolve() { return { d: Math.random() }; },
+    function diagDown(c) { return { d: (c.u * 0.75 + c.v * 0.25), ox: -6, oy: -6 }; },
+    function diagUp(c) { return { d: ((1 - c.u) * 0.75 + (1 - c.v) * 0.25), ox: 6, oy: 6 }; },
+    function rain(c, e) { const k = hash(c.col, 1); return { d: k * 0.6 + c.v * 0.4, oy: -rnd(20, 50) }; },
+    function rise(c, e) { const k = hash(c.col, 2); return { d: k * 0.6 + (1 - c.v) * 0.4, oy: rnd(20, 50) }; },
+    function splitOut(c) { return { d: Math.abs(c.u - 0.5) * 2, ox: (c.u < 0.5 ? 1 : -1) * rnd(4, 12) }; },
+    function scatter() { const a = Math.random() * 6.283, d = rnd(15, 60); return { d: Math.random(), ox: Math.cos(a) * d, oy: Math.sin(a) * d }; },
+    function spiral(c, e) { const dx = (c.u - 0.5) * e.W, dy = (c.v - 0.5) * e.H * 3; const ang = (Math.atan2(dy, dx) + Math.PI) / 6.283; const rad = Math.hypot(dx, dy) / Math.hypot(e.W / 2, e.H * 1.5); return { d: (ang * 0.5 + rad * 0.5) % 1, ox: -dy * 0.05, oy: dx * 0.02 }; },
+    function checker(c) { const blk = ((Math.floor(c.col / 4) + Math.floor(c.row / 4)) % 2); return { d: blk * 0.5 + c.u * 0.5 }; },
+    function combStripes(c) { const odd = Math.floor(c.col / 3) % 2; return { d: odd ? c.v : 1 - c.v, oy: odd ? -rnd(10, 24) : rnd(10, 24) }; },
+    function wave(c, e) { const f = c.u + 0.12 * Math.sin(c.v * 6.283 + e.seed); return { d: Math.max(0, Math.min(1, f)), ox: -8, oy: Math.sin(c.u * 20) * 6 }; },
+    function blocks(c, e) { const k = Math.floor(c.col / 6) + ':' + Math.floor(c.row / 6); if (e.blk[k] == null) e.blk[k] = Math.random(); return { d: e.blk[k], oy: -rnd(4, 10) }; },
+    function ripples(c, e) { const dx = (c.u - e.px) * e.W, dy = (c.v - e.py) * e.H; const dist = Math.hypot(dx, dy) / Math.hypot(e.W, e.H); return { d: (dist * 1.6 + 0.08 * Math.sin(dist * 40)) % 1.0001, ox: -dx * 0.05, oy: -dy * 0.2 }; },
+    function snake(c, e) { const band = Math.floor(c.v * 3); const along = band % 2 ? 1 - c.u : c.u; return { d: (band + along) / 3, ox: (band % 2 ? 1 : -1) * 10 }; },
+    function stack(c, e) { return { d: hash(c.col, 7) * 0.5 + (1 - c.v) * 0.5, oy: -rnd(25, 55) - (1 - c.v) * 10 }; },
+    function sparkle(c, e) { const lucky = hash(c.col, c.row) < 0.15; return { d: lucky ? Math.random() * 0.3 : 0.3 + Math.random() * 0.7, ox: lucky ? rnd(-30, 30) : 0, oy: lucky ? rnd(-30, 30) : 0 }; },
+  ];
   const PAL = { ok: ['#b6f2c3', '#8be39f', '#1f8a3d', '#2fa84f', '#46c46a'], no: ['#ffc2bb', '#ff9a90', '#a8261d', '#d6453d', '#ef5f55'] };
   function play(btn, kind) {
     if (btn.dataset.pix) return;
@@ -27,48 +54,52 @@
     btn.appendChild(cv);
     const g = cv.getContext('2d');
     g.scale(dpr, dpr);
-    // 촘촘한 3px 격자 + 크기 1~5px 섞기 + 덩어리진 밀도(빽빽한 곳·성긴 곳) + 떠다니는 잔 픽셀
+    // 3px 격자 칸을 빠짐없이 채운다. 채우는 순서·날아오는 방향은 20가지 패턴 중 하나(직전과 겹치지 않게).
     const S = 3;
-    const cols = Math.ceil(r.width / S), rows = Math.ceil(r.height / S);
-    const p1 = Math.random() * 6, p2 = Math.random() * 6;
-    const dens = (x, y) => 0.55 + 0.45 * Math.sin(x * 0.09 + p1) * Math.cos(y * 0.23 + p2) + 0.2 * Math.sin((x + y) * 0.05 + p2);
-    const SIZES = [1, 2, 2, 3, 3, 3, 4, 5];
+    const W = r.width, H = r.height;
+    const cols = Math.ceil(W / S), rows = Math.ceil(H / S);
+    let pi; if (forced != null) { pi = forced; forced = null; } else do { pi = (Math.random() * PATTERNS.length) | 0; } while (PATTERNS.length > 1 && pi === lastPattern);
+    lastPattern = pi;
+    const pat = PATTERNS[pi];
+    const env = { W, H, cols, rows, px: Math.random(), py: Math.random(), seed: Math.random() * 6.28, blk: {} };
     const cells = [];
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      if (Math.random() > Math.min(1, Math.max(0.15, dens(x, y)))) continue;
-      const a = Math.random() * Math.PI * 2, d = 6 + Math.random() * 46;
-      const sz = SIZES[(Math.random() * SIZES.length) | 0];
-      cells.push({ x: x * S, y: y * S, sz, dx: Math.cos(a) * d, dy: Math.sin(a) * d, delay: Math.random() * 520 + (x / cols) * 260, shade: Math.random(), al: 0.55 + Math.random() * 0.45 });
+    for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+      const c = { x: col * S, y: row * S, col, row, u: (col + 0.5) / cols, v: (row + 0.5) / rows, shade: Math.random() };
+      const m = pat(c, env);
+      c.d = Math.max(0, Math.min(1, m.d + (Math.random() - 0.5) * 0.06));
+      c.ox = m.ox || 0; c.oy = m.oy || 0;
+      cells.push(c);
     }
-    const extra = Math.round(cols * rows * 0.12);
-    for (let i = 0; i < extra; i++) {
-      const x = Math.random() * r.width, y = Math.random() * r.height, a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 60;
-      cells.push({ x, y, sz: 1 + (Math.random() * 2 | 0), dx: Math.cos(a) * d, dy: Math.sin(a) * d, delay: Math.random() * 700, shade: Math.random(), al: 0.4 + Math.random() * 0.6 });
-    }
-    const DUR = 520, t0 = performance.now();
+    const SPREAD = 620, DUR = 300, t0 = performance.now();
     const ease = (t) => 1 - Math.pow(1 - t, 3);
+    const P = PAL[kind];
+    btn.dataset.pixPattern = pat.name || String(pi);
     function frame(now) {
       const el = now - t0;
-      g.clearRect(0, 0, r.width, r.height);
+      g.clearRect(0, 0, W, H);
       let done = true;
       for (const c of cells) {
-        let t = (el - c.delay) / DUR;
+        let t = (el - c.d * SPREAD) / DUR;
         if (t < 1) done = false;
         if (t <= 0) continue;
         t = ease(Math.min(1, t));
-        g.globalAlpha = t * c.al;
-        const P = PAL[kind]; g.fillStyle = P[(c.shade * P.length) | 0];
-        g.fillRect(Math.round(c.x + c.dx * (1 - t)), Math.round(c.y + c.dy * (1 - t)), c.sz, c.sz);
+        g.globalAlpha = 0.35 + 0.65 * t;
+        g.fillStyle = P[(c.shade * P.length) | 0];
+        const sz = S * (0.4 + 0.6 * t);
+        g.fillRect(c.x + c.ox * (1 - t), c.y + c.oy * (1 - t), sz + (t >= 1 ? 0.5 : 0), sz + (t >= 1 ? 0.5 : 0));
       }
       if (!done) return requestAnimationFrame(frame);
-      btn.classList.remove('pix-run');
-      cv.style.transition = 'opacity .35s';
-      cv.style.opacity = '0';
-      setTimeout(() => cv.remove(), 380);
+      setTimeout(() => {
+        btn.classList.remove('pix-run');
+        cv.style.transition = 'opacity .35s';
+        cv.style.opacity = '0';
+        setTimeout(() => cv.remove(), 380);
+      }, 140);
     }
     requestAnimationFrame(frame);
   }
 
+  window.PIXOK = { play, count: () => PATTERNS.length, force: (i) => { lastPattern = -1; forced = i; } };
   const view = () => document.getElementById('view');
   const mo = new MutationObserver(() => {
     if (!armed || Date.now() - armed > 1500) return;
