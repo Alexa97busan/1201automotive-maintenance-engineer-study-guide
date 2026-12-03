@@ -16,6 +16,7 @@
     win: { type: true, ms: 9 },
     nature: { glyphs: '·˚✿❀☘❦⁂', ms: 6 },
     coast: { glyphs: '~≈∽°·○◌', ms: 6 },
+    reel: { glyphs: '█▓▒░╱╲✕◆', ms: 5 },
   };
   const seen = new Map();
 
@@ -105,6 +106,7 @@
     win() { const L = layer('fx-zoomrects', 700); for (let i = 0; i < 4; i++) { const r = document.createElement('i'); r.style.animationDelay = i * 0.07 + 's'; L.appendChild(r); } },
     nature() { const L = layer('fx-leaves', 4200); for (let i = 0; i < 7; i++) { const s = document.createElement('i'); s.textContent = ['❦', '☘', '✿'][i % 3]; s.style.top = Math.random() * 70 + 'vh'; s.style.animationDelay = Math.random() * 1.2 + 's'; s.style.fontSize = 14 + Math.random() * 14 + 'px'; L.appendChild(s); } },
     coast() { layer('fx-shimmer', 1500); },
+    reel() { const L = layer('fx-reel', 1400); for (let i = 0; i < 4; i++) { const s = document.createElement('i'); s.style.left = Math.random() * 100 + 'vw'; s.style.animationDelay = Math.random() * 0.5 + 's'; L.appendChild(s); } L.appendChild(document.createElement('b')); },
   };
   if (window.top === window && !reduce) {
     const next = () => setTimeout(tick, 30000 + Math.random() * 40000);

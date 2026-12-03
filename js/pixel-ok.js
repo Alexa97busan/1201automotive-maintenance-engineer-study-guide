@@ -448,6 +448,95 @@
     foamBurst: pieces((W, H) => Math.round(W * H / 90), (W, H, P) => { const side = Math.random() < 0.5; return { x: side ? rr(0, W * 0.4) : rr(W * 0.6, W), y: Math.random() * H, r: rr(3, 11), d: (side ? 0 : 0.1) + Math.random() * 0.6, len: 0.25, c: pick(P) }; }, (g, a, e) => { g.strokeStyle = a.c; g.fillStyle = a.c; g.globalAlpha = 0.85; g.beginPath(); g.arc(a.x, a.y, a.r * e * 1.6, 0, 6.28); g.fill(); g.globalAlpha = 1; }),
     whirlpool(g, W, H, P, finish) { animate(g, W, H, P, 1050, (t) => { const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2; for (let k = 0; k < 4; k++) { g.strokeStyle = P[k % P.length]; g.lineWidth = H * 0.35; g.beginPath(); for (let a = 0; a < t * 18; a += 0.15) { const r = R * (1 - a / 18) + 2; const x = cx + Math.cos(a + k * 1.57) * r * 1.6, y = cy + Math.sin(a + k * 1.57) * r * 0.5; a ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } }, finish); },
   });
+  /* ---------- 복수극 필름 (P: 0 밝은 노랑, 1 크림, 2 노랑/핏빛 바탕, 3 검정/검붉은색, 4 진노랑/주황) ---------- */
+  // 정답: 칼이 대각선으로 베고, 벤 자리부터 노란 화면이 벌어진다
+  METHODS.reelSlash = function (g, W, H, P, finish) {
+    const ang = -Math.atan2(H, W) * (0.6 + Math.random() * 0.5), L = Math.hypot(W, H) * 1.6;
+    animate(g, W, H, P, 900, (t) => {
+      const cut = Math.min(1, t / 0.22), open = easeIO(Math.max(0, (t - 0.18) / 0.82)), th = open * Math.hypot(W, H) * 1.1;
+      g.save(); g.translate(W / 2, H / 2); g.rotate(ang);
+      g.fillStyle = P[2]; g.fillRect(-L / 2, -th / 2, L, th);
+      g.fillStyle = P[3]; g.fillRect(-L / 2, -th / 2 - 3, L, 3); g.fillRect(-L / 2, th / 2, L, 3);
+      g.globalAlpha = 1 - open * 0.9; g.fillStyle = '#FFFFFF'; g.fillRect(-L / 2, -1.5, L * cut, 3);
+      g.globalAlpha = 0.5 * (1 - open); g.fillStyle = P[0]; g.fillRect(-L / 2, -6, L * cut, 12);
+      g.restore(); g.globalAlpha = 1;
+    }, finish);
+  };
+  // 정답: 노랑·검정 경고 줄무늬가 밀려 들어온 뒤 노랗게 채워진다
+  METHODS.reelStripe = function (g, W, H, P, finish) {
+    const sw = 12;
+    animate(g, W, H, P, 950, (t) => {
+      const front = easeIO(t) * (W + 30);
+      g.save(); g.beginPath(); g.rect(0, 0, front, H); g.clip();
+      for (let x = -H - sw * 2, k = 0; x < W + H; x += sw, k++) {
+        const o = t * 40;
+        g.fillStyle = k % 2 ? P[3] : P[2];
+        g.beginPath(); g.moveTo(x + o, H); g.lineTo(x + sw + o, H); g.lineTo(x + sw + H + o, 0); g.lineTo(x + H + o, 0); g.closePath(); g.fill();
+      }
+      g.restore();
+    }, finish);
+  };
+  // 정답: 검게 어두워졌다가 조리개가 동그랗게 열리며 노란 화면
+  METHODS.reelIris = function (g, W, H, P, finish) {
+    const cx = W * (0.25 + Math.random() * 0.5);
+    animate(g, W, H, P, 1000, (t) => {
+      g.globalAlpha = Math.min(1, t * 5) * 0.9; g.fillStyle = P[3]; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+      const R = easeIO(Math.max(0, (t - 0.12) / 0.88)) * Math.hypot(W, H);
+      if (R <= 0) return;
+      g.fillStyle = P[2]; g.beginPath(); g.arc(cx, H / 2, R, 0, 6.283); g.fill();
+      g.strokeStyle = P[1]; g.lineWidth = 3; g.stroke();
+    }, finish);
+  };
+  // 정답: 위아래 검은 띠(시네마스코프)가 닫혔다가 가운데부터 노랗게 열린다
+  METHODS.reelCard = function (g, W, H, P, finish) {
+    animate(g, W, H, P, 1000, (t) => {
+      const close = easeIO(Math.min(1, t / 0.4)) * H / 2;
+      g.fillStyle = P[3]; g.fillRect(0, 0, W, close); g.fillRect(0, H - close, W, close);
+      const open = easeIO(Math.max(0, (t - 0.35) / 0.65));
+      if (open > 0) { const w = open * W; g.fillStyle = P[2]; g.fillRect(W / 2 - w / 2, 0, w, H); g.fillStyle = P[1]; g.fillRect(W / 2 - w / 2 - 2, 0, 2, H); g.fillRect(W / 2 + w / 2, 0, 2, H); }
+    }, finish);
+  };
+  // 오답: 핏방울이 튀어 번진다
+  METHODS.reelSplatter = function (g, W, H, P, finish) {
+    const B = Array.from({ length: 10 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 5 + Math.random() * Math.max(W, H) * 0.32, d: Math.random() * 0.35,
+      s: Array.from({ length: 7 }, () => ({ a: Math.random() * 6.283, k: 1 + Math.random() * 0.9, r: 1 + Math.random() * 3 })) }));
+    animate(g, W, H, P, 900, (t) => {
+      for (const b of B) {
+        const e = Math.max(0, Math.min(1, (t - b.d) / 0.5)); if (!e) continue;
+        const r = b.r * (1 - Math.pow(1 - e, 3));
+        g.fillStyle = P[2]; g.beginPath(); g.arc(b.x, b.y, r, 0, 6.283); g.fill();
+        g.fillStyle = P[3]; for (const s of b.s) { g.beginPath(); g.arc(b.x + Math.cos(s.a) * r * s.k, b.y + Math.sin(s.a) * r * s.k * 0.6, s.r * e, 0, 6.283); g.fill(); }
+      }
+    }, finish);
+  };
+  // 오답: 필름이 영사기 열에 타들어 가듯 구멍이 번진다
+  METHODS.reelBurn = function (g, W, H, P, finish) {
+    const cx = Math.random() * W, cy = Math.random() * H;
+    animate(g, W, H, P, 1000, (t) => {
+      const R = easeIO(t) * Math.hypot(W, H) * 1.15; if (R < 1) return;
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R);
+      gr.addColorStop(0, P[2]); gr.addColorStop(0.6, P[1]); gr.addColorStop(0.8, P[4]); gr.addColorStop(0.9, P[3]); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    }, finish);
+  };
+  // 오답: 스크래치가 긁히고 화면이 깜빡이다 붉게 물든다
+  METHODS.reelScratch = function (g, W, H, P, finish) {
+    animate(g, W, H, P, 850, (t) => {
+      g.globalAlpha = Math.min(1, t * 1.2) * (Math.random() < 0.3 ? 0.5 : 0.92); g.fillStyle = P[2]; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+      for (let i = 0; i < 5; i++) { g.fillStyle = Math.random() < 0.5 ? P[4] : P[3]; g.fillRect(Math.random() * W, 0, 1 + Math.random() * 1.5, H); }
+      g.fillStyle = P[3]; for (let i = 0; i < 24; i++) g.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+    }, finish);
+  };
+  // 오답: 분할 화면 — 왼쪽은 위에서, 오른쪽은 아래에서 붉은 화면이 밀려와 맞물린다
+  METHODS.reelSplit = function (g, W, H, P, finish) {
+    animate(g, W, H, P, 900, (t) => {
+      const e = easeIO(t);
+      g.fillStyle = P[2]; g.fillRect(0, -H + e * H, W / 2, H);
+      g.fillStyle = P[1]; g.fillRect(W / 2, H - e * H, W / 2, H);
+      g.fillStyle = P[3]; g.fillRect(W / 2 - 1.5, 0, 3, H * e);
+    }, finish);
+  };
+
   // 테마마다 정답 4가지 · 오답 4가지
   const THEME_FX = {
     matrix: { ok: ['mxRain', 'mxCode', 'mxGrid', 'mxScan'], no: ['mxGlitch', 'mxCorrupt', 'mxStatic', 'mxDenied'] },
@@ -456,6 +545,7 @@
     win: { ok: ['winProgress', 'winCards', 'winPipes', 'winWipe'], no: ['winTrail', 'winError', 'winHourglass', 'winBSOD'] },
     nature: { ok: ['leafGrow', 'flowerBloom', 'grassGrow', 'sunRays'], no: ['leafFall', 'rainDrops', 'mudSplat', 'thornVines'] },
     coast: { ok: ['waveRise', 'bubblesUp', 'sandRipple', 'tideIn'], no: ['tideCrash', 'stormRain', 'foamBurst', 'whirlpool'] },
+    reel: { ok: ['reelSlash', 'reelStripe', 'reelIris', 'reelCard'], no: ['reelSplatter', 'reelBurn', 'reelScratch', 'reelSplit'] },
   };
   const THEMED = new Set(Object.values(THEME_FX).flatMap((x) => x.ok.concat(x.no)));
   const lastThemed = { ok: null, no: null };

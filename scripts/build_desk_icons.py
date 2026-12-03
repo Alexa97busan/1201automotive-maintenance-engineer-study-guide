@@ -29,6 +29,9 @@ PAL = {
     'coast': dict(paper='#FFFDF6', line='#8EC5E8', ink='#1C3550', ok='#22A07B', no='#EE5E54', a1='#F4B393', a2='#2D6FA8',
                   a3='#F3D48A', a4='#5EC4C0', wood='#C99A6B', metal='#CBD8E3', dark='#1C3550', glass='#BDE6F5', leaf='#5EC4C0', out='#1C3550'),
 }
+# 복수극 필름: 노랑·검정·핏빛, 바랜 크림 종이
+PAL['reel'] = dict(paper='#F2E6C9', line='#B39A6A', ink='#17110B', ok='#17110B', no='#C1121F', a1='#F4C20D', a2='#17110B',
+                   a3='#F4C20D', a4='#C1121F', wood='#7A4A22', metal='#D8C79C', dark='#17110B', glass='#E8D49A', leaf='#F4C20D', out='#000000')
 # 흑백 계열은 밝기만 쓰므로 중립 팔레트에서 시작한다
 # 올드맥: 밝기 단계로만 구분 (흰 종이, 검은 글자·기호, 중간은 디더 무늬)
 PAL['new'] = dict(paper='#FFFFFF', line='#8C8C8C', ink='#000000', ok='#000000', no='#000000', a1='#A0A0A0', a2='#6E6E6E',
@@ -416,15 +419,26 @@ def finish_matrix(img, mask, seed):
     return base
 
 
-FOLDER = {'dear': '#F6D776', 'win': '#FFFF00', 'nature': '#E0B45A', 'coast': '#F3D48A', 'new': '#D4D4D4', 'matrix': '#8A8A8A'}
+FOLDER = {'reel': '#F4C20D', 'dear': '#F6D776', 'win': '#FFFF00', 'nature': '#E0B45A', 'coast': '#F3D48A', 'new': '#D4D4D4', 'matrix': '#8A8A8A'}
 for _k, _v in FOLDER.items():
     PAL[_k]['folder'] = _v
+
+
+def finish_reel(img, mask):
+    # 핏빛 그림자(오른쪽 아래로 딱 떨어지게) + 그 밖에 검은 외곽 + 왼쪽 위 칼자국 한 줄
+    red = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    red.paste(Image.new('RGBA', (S, S), (193, 18, 31, 255)), (0, 0), ImageChops.offset(mask, 3, 3))
+    red.alpha_composite(img)
+    d = ImageDraw.Draw(red)
+    d.line([(1, 9), (9, 1)], fill=(255, 246, 220, 255), width=1)
+    d.line([(2, 11), (11, 2)], fill=(193, 18, 31, 255), width=1)
+    return red
 
 
 def build():
     os.makedirs(OUT, exist_ok=True)
     for n, fn in ICONS.items():
-        for th in ['new', 'dear', 'win', 'nature', 'coast', 'matrix']:
+        for th in ['new', 'dear', 'win', 'nature', 'coast', 'matrix', 'reel']:
             ic = Icon(); fn(ic, th)
             img, mask = ic.render(PAL[th])
             if th == 'new':
@@ -437,10 +451,12 @@ def build():
                 img = finish_nature(img, mask)
             elif th == 'coast':
                 img = finish_coast(img, mask)
+            elif th == 'reel':
+                img = finish_reel(img, mask)
             elif th == 'matrix':
                 img = finish_matrix(img, mask, int(n))
             img.save(os.path.join(OUT, f'{th}-{n}.png'), optimize=True)
-    print('ok', len(ICONS) * 6)
+    print('ok', len(ICONS) * 7)
 
 
 if __name__ == '__main__':

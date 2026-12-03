@@ -165,7 +165,8 @@
       + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png?v=4" alt="" />`
       + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=4" alt="" />`
       + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=4" alt="" />`
-      + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=4" alt="" />`;
+      + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=4" alt="" />`
+      + `<img class="dm-px dm-px-reel" draggable="false" src="assets/desk-icons/reel-${n}.png?v=4" alt="" />`;
   }
 
   function clamp(v, lo, hi) {
@@ -703,6 +704,7 @@
   const THEMES = [
     ['dear', '디어 OS', '하늘색 · 크림 창 · 분홍 포인트'],
     ['coast', '해안가', '구름 비친 잔잔한 바다'],
+    ['reel', '복수극 필름', '노랑·검정·핏빛 · 그라인드하우스 영화'],
     ['nature', '자연', '바람에 흔들리는 숲 · 라이브 배경'],
     ['win', '윈도 95', '청록 바탕 · 회색 입체 창'],
     ['mac', '올드맥', '흑백 1비트 도트'],
@@ -718,6 +720,7 @@
   const ICONSETS = [
     ['auto', '테마에 맞춤', '테마마다 알맞은 아이콘', ''],
     ['coast', '해안가', '바다·등대 도트', 'coast'],
+    ['reel', '복수극 필름', '노랑·검정·핏빛 도트', 'reel'],
     ['nature', '자연', '잎·새싹 도트', 'nature'],
     ['win', '윈도 95', '16색 클래식 도트', 'win'],
     ['dear', '디어 OS 컬러', '파스텔 컬러 도트', 'dear'],
@@ -947,6 +950,7 @@
       + '<div class="ts-door l"><i class="dk"></i><i class="ed"></i><i class="fr"></i><i class="sh"></i></div>'
       + '<div class="ts-door r"><i class="dk"></i><i class="ed"></i><i class="fr"></i><i class="sh"></i></div></div>';
     if (theme === 'matrix') html += '<div class="ts-scan"></div>';
+    if (theme === 'reel') html += '<div class="ts-grain"></div><div class="ts-slash"></div><div class="ts-card"><small>CHAPTER ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][(Math.random() * 7) | 0] + '</small><b>' + esc(name) + '</b></div>';
     html += '<div class="ts-band"></div><div class="ts-name"></div>';
     if (theme === 'win' || theme === 'mac') {
       html += '<div class="ts-dlg"><div class="ts-dlg-bar"><span>' + (theme === 'win' ? '테마 적용' : '제어판') + '</span><u>×</u></div>'
@@ -975,6 +979,16 @@
           '--fs': r(55, 90).toFixed(0) + 'vmax', '--fx': (Math.cos(ang) * r(25, 45)).toFixed(1) + 'vw', '--fy': (Math.sin(ang) * r(18, 35)).toFixed(1) + 'vh',
           animationDuration: r(2600, 3400).toFixed(0) + 'ms', animationDelay: (rad / Math.max(W, H) * 900).toFixed(0) + 'ms'
         });
+      }
+    }
+    if (theme === 'reel') {
+      // 칼이 지나간 대각선 위에서 핏방울이 튄다
+      const W = window.innerWidth, H = window.innerHeight;
+      for (let i = 0; i < 34; i++) {
+        const k = Math.random();
+        const x = k * W * 1.1, y = H - k * W * 1.1 * Math.tan(38 * Math.PI / 180);
+        add('ts-drop', { left: x.toFixed(0) + 'px', top: y.toFixed(0) + 'px', '--s': r(4, 14).toFixed(1) + 'px',
+          '--dx': r(-60, 140).toFixed(0) + 'px', '--dy': r(20, 220).toFixed(0) + 'px', animationDelay: (80 + k * 260).toFixed(0) + 'ms' });
       }
     }
     if (theme === 'dear') {

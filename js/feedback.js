@@ -65,6 +65,11 @@
       no: (a) => { noise(a, { dur: 0.5, vol: 0.12, filter: 'lowpass', f: 300, f2: 1200 }); tone(a, { f: 160, f2: 110, dur: 0.35, vol: 0.08 }); },
       win: (a) => { [0, 0.12, 0.24].forEach((t, i) => tone(a, { f: 600 + i * 200, f2: 1600 + i * 300, at: t, dur: 0.12, vol: 0.14 })); noise(a, { at: 0.2, dur: 0.6, vol: 0.06, filter: 'highpass', f: 3000 }); },
     },
+    reel: {   // 복수극 필름: 칼 뽑는 '스릉' / 둔탁한 타격 / 북 + 금관 찌르기
+      ok: (a) => { noise(a, { dur: 0.16, vol: 0.10, filter: 'highpass', f: 2500, f2: 7000 }); tone(a, { f: 2350, f2: 2600, at: 0.05, dur: 0.6, vol: 0.05 }); tone(a, { f: 3520, at: 0.07, dur: 0.45, vol: 0.025 }); },
+      no: (a) => { tone(a, { f: 110, f2: 38, dur: 0.35, vol: 0.32 }); noise(a, { dur: 0.12, vol: 0.18, filter: 'lowpass', f: 900 }); [52, 55, 58].forEach((m) => tone(a, { f: N(m), type: 'sawtooth', at: 0.04, dur: 0.4, vol: 0.035, filter: 'lowpass', q: 1100 })); },
+      win: (a) => { tone(a, { f: 90, f2: 45, dur: 0.25, vol: 0.3 }); noise(a, { dur: 0.08, vol: 0.12, filter: 'bandpass', f: 1800 }); [[57, 61, 64], [58, 62, 65], [60, 64, 67, 72]].forEach((ch, i) => ch.forEach((m) => tone(a, { f: N(m), type: 'sawtooth', at: 0.12 + i * 0.13, dur: i === 2 ? 0.6 : 0.12, vol: 0.035, filter: 'lowpass', q: 2200 }))); },
+    },
     matrix: { // 매트릭스: 디지털 블립 / 글리치 잡음
       ok: (a) => { [84, 91, 96].forEach((m, i) => tone(a, { f: N(m), type: 'sawtooth', at: i * 0.035, dur: 0.06, vol: 0.05, filter: 'bandpass', q: 3000 })); },
       no: (a) => { noise(a, { dur: 0.18, vol: 0.14, filter: 'bandpass', f: 1800, f2: 300 }); tone(a, { f: 70, type: 'sawtooth', dur: 0.25, vol: 0.07, filter: 'lowpass', q: 400 }); },
@@ -77,6 +82,7 @@
     win: { ok: [20, 30, 20], no: [90], win: [20, 30, 20, 30, 60] },
     nature: { ok: [12, 20, 12], no: [50, 20, 30], win: [12, 20, 12, 20, 12, 20, 40] },
     coast: { ok: [8, 30, 8, 30, 8], no: [100], win: [10, 40, 20, 40, 40] },
+    reel: { ok: [8, 20, 40], no: [120, 30, 60], win: [40, 60, 40, 60, 120] },
     matrix: { ok: [5, 15, 5, 15, 5], no: [30, 10, 30, 10, 60], win: [5, 10, 5, 10, 5, 10, 5, 10, 40] },
   };
   function play(ev) {
@@ -88,6 +94,7 @@
   /* ---------- 진도 알림 ---------- */
   const TEXT = {
     matrix: { streak: (n) => `> STREAK x${n} // 연속 정답 ${n}`, half: () => '> PROGRESS 50% // 절반 통과', last: () => '> FINAL // 마지막 문항' },
+    reel: { streak: (n) => `◆ ${n}연속 명중 — 아무도 막을 수 없다`, half: () => '◆ 인터미션 — 절반 통과', last: () => '◆ 최종장 — 마지막 문항' },
     _: { streak: (n) => `${n}연속 정답!`, half: () => '절반 왔어요!', last: () => '마지막 문항이에요' },
   };
   function toast(msg) {
