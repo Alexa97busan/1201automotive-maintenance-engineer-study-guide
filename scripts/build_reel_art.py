@@ -3,6 +3,7 @@
 - splat-a/b/c.svg : 핏자국 (어두운 바깥층 · 밝은 속층 · 젖은 반사광 · 비말 · 흘러내림)
 - garden.svg      : 눈 내리는 밤의 일본 정원 (붉은 달, 소나무, 석등, 얼어붙은 연못, 눈 쌓인 담)
 - paper.svg       : 종이 결 (섬유 노이즈) 타일
+- wall-katana.svg : 기본 바탕 — 얼룩진 노란 벽 앞에 세로로 선 일본도 (직접 그림)
 """
 import math, os, random
 OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'reel')
@@ -206,4 +207,90 @@ def paper_sheet():
     open(os.path.join(OUT, 'paper-sheet.svg'), 'w').write(svg)
 
 
+def wall_katana():
+    """기본 바탕화면: 위쪽이 녹슨 듯 얼룩진 노란 벽 + 오른쪽에 세로로 선 일본도 (직접 그림)"""
+    W, H = 1600, 1000
+    rnd = random.Random(1203)
+    tsuka = []
+    for i in range(10):
+        yc = 175 + i * 96
+        w = 30 - i * .4
+        d = f'M0,{yc-30} L{w},{yc} L0,{yc+30} L{-w},{yc} Z'
+        tsuka.append(f'<path d="{d}" fill="url(#same)"/><path d="{d}" fill="url(#holeSh)"/>'
+                     f'<path d="M{-w-24},{yc-44} L0,{yc-30} L{w+24},{yc-44}" fill="none" stroke="#6E6E78" stroke-width="2.2" opacity=".55"/>'
+                     f'<path d="M{-w-24},{yc+46} L0,{yc+30} L{w+24},{yc+46}" fill="none" stroke="#121216" stroke-width="3" opacity=".8"/>'
+                     f'<path d="M{-w+4},{yc-2} L{-w-26},{yc+40}" stroke="#55555E" stroke-width="1.6" opacity=".5"/>'
+                     f'<path d="M{w-4},{yc-2} L{w+26},{yc+40}" stroke="#08080A" stroke-width="2" opacity=".7"/>')
+    tsuka_s = ''.join(tsuka)
+
+    def menuki(yc):
+        petals = ''.join(f'<ellipse cx="0" cy="-9" rx="5.5" ry="9" transform="rotate({a})" fill="url(#gold)" stroke="#5A3D08" stroke-width=".8"/>' for a in range(0, 360, 72))
+        return f'<g transform="translate(0 {yc})" filter="url(#dsh)">{petals}<circle r="5" fill="#FFF1B0" stroke="#7A520C" stroke-width="1"/><circle r="2" fill="#7A520C"/></g>'
+    men = menuki(175 + 4 * 96) + menuki(175 + 6 * 96)
+    brush = ''.join(f'<line x1="-46" x2="46" y1="{y:.1f}" y2="{y:.1f}" stroke="{c}" stroke-width=".7" opacity="{rnd.uniform(.15, .45):.2f}"/>'
+                    for y, c in ((rnd.uniform(-58, 26), rnd.choice(['#FFF4C0', '#6B4A0A'])) for _ in range(60)))
+    hamon = 'M-33,-700 ' + ' '.join(f'Q{-18 + rnd.uniform(-6, 6):.1f},{y + 14} {-24 + rnd.uniform(-5, 5):.1f},{y + 28}' for y in range(-700, -88, 28))
+    ser = "Hahmlet, Noto Serif KR, serif"
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMaxYMid slice">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6C800"/><stop offset=".42" stop-color="#FFE300"/><stop offset="1" stop-color="#FFEA00"/></linearGradient>
+<radialGradient id="glow" cx=".38" cy=".62" r=".6"><stop offset="0" stop-color="#FFF46A" stop-opacity=".75"/><stop offset="1" stop-color="#FFF46A" stop-opacity="0"/></radialGradient>
+<linearGradient id="fadeDown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity=".25"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<mask id="mTop"><rect width="{W}" height="{H}" fill="url(#fadeDown)"/></mask>
+<filter id="rust" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".018 .0045" numOctaves="4" seed="7"/><feColorMatrix values="0 0 0 0 .78  0 0 0 0 .42  0 0 0 0 .02  0 0 0 -3.2 1.9"/></filter>
+<filter id="blot" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006 .012" numOctaves="3" seed="19"/><feColorMatrix values="0 0 0 0 .85  0 0 0 0 .55  0 0 0 0 .0  0 0 0 -4 2.05"/></filter>
+<filter id="fine" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .38  0 0 0 0 .0  0 0 0 -3 1.6"/></filter>
+<filter id="sh" x="-40%" y="-10%" width="180%" height="120%"><feGaussianBlur stdDeviation="16"/></filter>
+<filter id="dsh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="1.5" dy="2" stdDeviation="1.5" flood-color="#000" flood-opacity=".6"/></filter>
+<filter id="bl4"><feGaussianBlur stdDeviation="4"/></filter>
+<filter id="bl2"><feGaussianBlur stdDeviation="1.6"/></filter>
+<linearGradient id="blade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9BCC2"/><stop offset=".06" stop-color="#FFFFFF"/><stop offset=".3" stop-color="#F1F2F4"/><stop offset=".52" stop-color="#C9CCD2"/><stop offset=".6" stop-color="#5D6168"/><stop offset=".75" stop-color="#2A2D33"/><stop offset=".9" stop-color="#4A4E56"/><stop offset="1" stop-color="#1A1C20"/></linearGradient>
+<linearGradient id="bladeV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset=".82" stop-color="#9AA0A8" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".35" stop-color="#E2B33A"/><stop offset=".7" stop-color="#9A6A12"/><stop offset="1" stop-color="#F2D06A"/></linearGradient>
+<linearGradient id="habaki" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7A5410"/><stop offset=".18" stop-color="#E9C25A"/><stop offset=".4" stop-color="#FFF0B0"/><stop offset=".62" stop-color="#C89A2E"/><stop offset=".85" stop-color="#8A6010"/><stop offset="1" stop-color="#5A3A06"/></linearGradient>
+<linearGradient id="lacq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4A52"/><stop offset=".3" stop-color="#16161A"/><stop offset=".7" stop-color="#0A0A0C"/><stop offset="1" stop-color="#2A2A30"/></linearGradient>
+<linearGradient id="tsukaG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0A0A0C"/><stop offset=".22" stop-color="#2C2C33"/><stop offset=".42" stop-color="#5A5A64"/><stop offset=".55" stop-color="#34343C"/><stop offset=".85" stop-color="#121215"/><stop offset="1" stop-color="#050506"/></linearGradient>
+<pattern id="same" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#E4DCC4"/><circle cx="3.5" cy="3.5" r="2.6" fill="#FBF7EA" stroke="#B0A486" stroke-width=".6"/></pattern>
+<linearGradient id="holeSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+<clipPath id="bladeClip"><rect x="-37" y="-700" width="74" height="640"/></clipPath>
+</defs>
+<rect width="{W}" height="{H}" fill="url(#bg)"/>
+<rect width="{W}" height="{H}" fill="url(#glow)"/>
+<g mask="url(#mTop)"><rect width="{W}" height="{H}" filter="url(#rust)" opacity=".9"/></g>
+<rect width="{W}" height="{H}" filter="url(#blot)" opacity=".35"/>
+<rect width="{W}" height="{H}" filter="url(#fine)" opacity=".25"/>
+<g transform="translate(1185 500) rotate(-4)">
+  <g transform="translate(46 26)" opacity=".38" filter="url(#sh)"><rect x="-40" y="-700" width="80" height="640" fill="#5A3A00"/><rect x="-130" y="28" width="290" height="40" fill="#5A3A00"/><rect x="-58" y="60" width="116" height="1100" fill="#5A3A00"/></g>
+  <rect x="-37" y="-700" width="74" height="640" fill="url(#blade)"/>
+  <g clip-path="url(#bladeClip)">
+    <path d="{hamon} L-37,-60 L-37,-700 Z" fill="#FFFFFF" opacity=".7"/>
+    <path d="{hamon}" fill="none" stroke="#C9CDD3" stroke-width="2" filter="url(#bl2)"/>
+    <line x1="7" y1="-700" x2="7" y2="-60" stroke="#E8EAEE" stroke-width="1.4" opacity=".8"/>
+    <line x1="9" y1="-700" x2="9" y2="-60" stroke="#24272C" stroke-width="1.2" opacity=".7"/>
+    <rect x="-37" y="-700" width="74" height="640" fill="url(#bladeV)"/>
+    <ellipse cx="-14" cy="-420" rx="7" ry="150" fill="#fff" opacity=".55" filter="url(#bl4)"/>
+    <ellipse cx="24" cy="-520" rx="4" ry="80" fill="#9AA2AE" opacity=".5" filter="url(#bl4)"/>
+    <text x="-8" y="-310" font-family="{ser}" font-size="44" font-weight="700" fill="none" stroke="#5E636B" stroke-width="1.6" writing-mode="tb" letter-spacing="6">合格</text>
+    <text x="-7" y="-309" font-family="{ser}" font-size="44" font-weight="700" fill="none" stroke="#FFFFFF" stroke-width=".8" opacity=".8" writing-mode="tb" letter-spacing="6">合格</text>
+  </g>
+  <path d="M-46,-62 L46,-62 L48,28 L-48,28 Z" fill="url(#habaki)" stroke="#5A3A06" stroke-width="1.2"/>
+  {brush}
+  <rect x="-46" y="-62" width="92" height="8" fill="#FFF6C8" opacity=".5"/>
+  <rect x="-62" y="26" width="124" height="7" rx="2" fill="url(#habaki)"/>
+  <path d="M-136,34 L156,34 Q164,34 164,44 L164,58 Q164,66 156,66 L-136,66 Q-144,66 -144,58 L-144,44 Q-144,34 -136,34 Z" fill="url(#lacq)" stroke="#C9A23A" stroke-width="2.4"/>
+  <path d="M-130,38 L150,38" stroke="#8A8A96" stroke-width="2" opacity=".7"/>
+  <ellipse cx="-90" cy="40" rx="22" ry="2.5" fill="#fff" opacity=".6" filter="url(#bl2)"/>
+  <rect x="-60" y="66" width="120" height="7" rx="2" fill="url(#habaki)"/>
+  <path d="M-58,73 L58,73 L57,124 L-57,124 Z" fill="url(#tsukaG)"/>
+  <path d="M-38,92 l5,-11 l5,11 l11,1 l-9,7 l3,11 l-10,-6 l-10,6 l3,-11 l-9,-7 Z" fill="url(#gold)" stroke="#6A4A08" stroke-width=".8" filter="url(#dsh)"/>
+  <path d="M-57,124 L57,124 L53,1150 L-53,1150 Z" fill="url(#tsukaG)"/>
+  {tsuka_s}
+  {men}
+  <rect x="-10" y="124" width="9" height="1030" fill="#fff" opacity=".07" filter="url(#bl4)"/>
+</g>
+</svg>'''
+    open(os.path.join(OUT, 'wall-katana.svg'), 'w').write(svg)
+
+
 paper_sheet()
+wall_katana()
