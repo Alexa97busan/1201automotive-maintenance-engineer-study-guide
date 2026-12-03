@@ -5,7 +5,7 @@
    기록 키: study-exam-special-v1 = { draft: {id: answers}, history: {id: {answers, marks, ts}} } */
 (function () {
   const KEY = 'study-exam-special-v1';
-  const LIST = [{ id: '1203', file: 'data/exam_1203.json' }];
+  const LIST = [{ id: '1203', file: 'data/exam_1203.json' }, { id: 'aicampus', file: 'data/exam_aicampus.json' }];
   const cache = {};
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const NUM = ['①', '②', '③', '④', '⑤'];
@@ -16,7 +16,7 @@
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { draft: {}, history: {} }; } catch (e) { return { draft: {}, history: {} }; } }
   function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
   async function get(id) {
-    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261203c').then((r) => r.json()); }
+    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261203v').then((r) => r.json()); }
     return cache[id];
   }
   const norm = (s) => String(s || '').toLowerCase().replace(/[\s()]/g, '');
@@ -118,7 +118,7 @@
       const sc = score(ex, h);
       const pending = ex.questions.filter((q) => verdict(q, h) === null).length;
       view.innerHTML = `
-        <div class="page-title"><span class="label">${esc(ex.subtitle)} · 채점 결과</span>실전 모의고사 ${esc(ex.title)}</div>
+        <div class="page-title"><span class="label">${esc(ex.subtitle)} · 채점 결과</span>${ex.noPrefix ? '' : '실전 모의고사 '}${esc(ex.title)}</div>
         <div class="card"><div class="stat-num">${sc.pct}<small style="font-size:14px">점</small></div>
           <div class="stat-sub">정답 ${sc.ok}/${sc.total}${pending ? ` · 직접 판정 남음 ${pending}` : ''} · ${new Date(h.ts).toLocaleString('ko-KR')}</div>
           <div class="row" style="margin-top:12px"><a class="btn sm" href="#/exam">모의고사 목록</a><span style="flex:1"></span><button class="btn sm" data-retry="1">다시 풀기</button></div></div>
@@ -131,7 +131,7 @@
       const ok = ex.questions.filter((q) => chk[q.n] && verdict(q, live) === true).length;
       const done = ex.questions.filter((q) => { const a = ans[q.n]; return a != null && a !== '' && !(Array.isArray(a) && !a.some(Boolean)); }).length;
       view.innerHTML = `
-        <div class="page-title"><span class="label">${esc(ex.subtitle)}</span>실전 모의고사 ${esc(ex.title)}</div>
+        <div class="page-title"><span class="label">${esc(ex.subtitle)}</span>${ex.noPrefix ? '' : '실전 모의고사 '}${esc(ex.title)}</div>
         <div class="card"><div class="row"><span class="mono">응답 <span id="spDone">${done}</span>/${ex.questions.length}</span>${instant ? `<span class="mono" style="margin-left:10px">맞음 ${ok}</span>` : ''}<span style="flex:1"></span>
           <button class="btn sm instant-btn ${instant ? 'on' : ''}" data-instant="1" aria-pressed="${instant}" title="고르거나 채점하기를 누르면 바로 정답·해설을 보여 줍니다">⚡ 바로 채점 ${instant ? 'ON' : 'OFF'}</button>
           <a class="btn sm" href="#/exam">목록</a></div>
@@ -208,7 +208,7 @@
       const sc = h ? score(ex, h) : null;
       const inProgress = !h && st.draft[m.id];
       out.push(`<div class="card">
-        <div class="card-title-row"><h3>실전 모의고사 ${esc(ex.title)}</h3>${inProgress ? '<span class="chip gold">진행 중</span>' : h ? '' : '<span class="chip">NEW</span>'}</div>
+        <div class="card-title-row"><h3>${ex.noPrefix ? '' : '실전 모의고사 '}${esc(ex.title)}</h3>${inProgress ? '<span class="chip gold">진행 중</span>' : h ? '' : '<span class="chip">NEW</span>'}</div>
         <div class="stat-num">${sc ? sc.pct + '<small style="font-size:14px">점</small>' : '—'}</div>
         <div class="stat-sub">${sc ? '응시 ' + new Date(h.ts).toLocaleDateString('ko-KR') + ' · 정답 ' + sc.ok + '/' + sc.total : esc(ex.subtitle)}</div>
         <div class="row" style="margin-top:12px"><a class="btn primary sm" href="#/exam/${m.id}">${h ? '결과 보기' : inProgress ? '이어 풀기' : '시작'}</a></div>
