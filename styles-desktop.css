@@ -882,3 +882,7 @@ html[data-theme="matrix"] .dm-rename { color: var(--matrix-phosphor); background
 html[data-theme="matrix"] .dm-memo-text { color: var(--matrix-phosphor); caret-color: var(--matrix-phosphor); text-shadow: 0 0 4px rgba(var(--ph-rgb), .5);
   background-image: repeating-linear-gradient(transparent 0 calc(1.7em - 1px), rgba(var(--ph-rgb), .15) calc(1.7em - 1px) 1.7em); }
 html[data-theme="mac"] .dm-memo-text { font-family: var(--font-pixel); }
+
+/* 긴 아이콘 이름: 그림은 줄어들지 않고, 이름은 두 줄까지만 (넘치면 …) */
+.dm-ico-img { flex: none; }
+.dm-icon:not(.sel):not(:hover) .dm-ico-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: keep-all; }

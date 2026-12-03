@@ -8,7 +8,7 @@
     { label: '정리노트', sub: '카드형 문제, 해설, 복습 간격', href: '#/notes', img: 'assets/desk/notes.jpg' },
     { label: '이론·PDF', sub: '단원 이론과 원본 교재 쪽', href: '#/theory', img: 'assets/desk/theory.jpg' },
     { label: 'another COM', sub: 'auto-network-electronics-notes (외부 사이트)', href: 'https://alexa97busan.github.io/auto-network-electronics-notes/', external: true, img: 'assets/desk/edu.jpg' },
-    { label: '나눠준 주관식 문제들 풀기', sub: 'dr_cockpit_web 주관식 문제 (외부 사이트)', href: 'https://alexa97busan.github.io/dr_cockpit_web/web/hub.html', external: true, img: 'assets/desk-icons/dear-17.png' },
+    { label: '주관식 풀기', sub: '나눠준 주관식 문제들 풀기 (외부 사이트)', href: 'https://alexa97busan.github.io/dr_cockpit_web/web/hub.html', external: true, img: 'assets/desk-icons/dear-17.png' },
   ];
 
   function icon(a) {
