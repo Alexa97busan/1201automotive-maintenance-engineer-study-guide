@@ -1,4 +1,4 @@
-/* 보기를 눌러 채점되면 정답 보기 위로 초록 픽셀이 흩어진 자리에서 서서히 모여들며 칸을 채운다.
+/* 보기를 눌러 채점되면 정답 보기 위로 초록 픽셀이(틀리게 고른 칸에는 빨간 픽셀이) 흩어진 자리에서 서서히 모여들며 칸을 채운다.
    모의고사(바로 채점)·단원 풀이·12월 3일 시험 모두 화면을 다시 그리므로,
    보기를 누른 직후 다시 그려진 화면에서 같은 문항의 .choice.ok 를 찾아 효과를 건다. */
 (function () {
@@ -12,7 +12,8 @@
     armedQ = b.dataset.q || null;
   }, true);
 
-  function play(btn) {
+  const PAL = { ok: ['#8be39f', '#1f8a3d', '#2fa84f'], no: ['#ff9a90', '#a8261d', '#d6453d'] };
+  function play(btn, kind) {
     if (btn.dataset.pix) return;
     btn.dataset.pix = '1';
     if (reduce) return;
@@ -45,7 +46,7 @@
         if (t <= 0) continue;
         t = ease(Math.min(1, t));
         g.globalAlpha = t;
-        g.fillStyle = c.shade < 0.25 ? '#8be39f' : c.shade < 0.5 ? '#1f8a3d' : '#2fa84f';
+        const P = PAL[kind]; g.fillStyle = c.shade < 0.25 ? P[0] : c.shade < 0.5 ? P[1] : P[2];
         g.fillRect(c.x + c.dx * (1 - t), c.y + c.dy * (1 - t), S - 1 + t, S - 1 + t);
       }
       if (!done) return requestAnimationFrame(frame);
@@ -61,11 +62,12 @@
   const mo = new MutationObserver(() => {
     if (!armed || Date.now() - armed > 1500) return;
     const v = view(); if (!v) return;
-    const sel = armedQ ? `.choice.ok[data-q="${armedQ}"]` : '.choice.ok';
-    const btn = v.querySelector(sel);
-    if (!btn) return;
+    const q = armedQ ? `[data-q="${armedQ}"]` : '';
+    const ok = v.querySelector('.choice.ok' + q);
+    if (!ok) return;
+    const no = v.querySelector('.choice.no-ok' + q);
     armed = 0;
-    requestAnimationFrame(() => play(btn));
+    requestAnimationFrame(() => { play(ok, 'ok'); if (no) play(no, 'no'); });
   });
   function start() { const v = view(); if (v) mo.observe(v, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
