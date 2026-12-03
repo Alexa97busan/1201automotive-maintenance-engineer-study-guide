@@ -942,7 +942,7 @@ html.theme-sweeping[data-theme="reel"]::view-transition-old(root) { animation: t
 html[data-theme="reel"] #theme-fx .ts-band, html[data-theme="reel"] #theme-fx .ts-name { display: none; }
 #theme-fx .ts-slash { position: absolute; left: -10vw; top: 100vh; width: 160vmax; height: 4px; transform-origin: 0 50%; transform: rotate(-38deg) scaleX(0);
   background: linear-gradient(90deg, transparent, #FFFFFF 12%, #FFF6DC 80%, transparent); box-shadow: 0 0 14px #FFFFFF, 0 0 40px #F4C20D, 0 0 80px #C1121F; animation: tsSlash 520ms cubic-bezier(.9, 0, .1, 1) both; }
-#theme-fx .ts-katana { position: absolute; left: 0; top: 100vh; width: 70vmin; aspect-ratio: 1000 / 60; background: url("assets/reel/katana.svg") center / 100% 100% no-repeat; transform-origin: 0 50%;
+#theme-fx .ts-katana { position: absolute; left: 0; top: 100vh; width: 70vmin; aspect-ratio: 1400 / 114; background: url("assets/reel/katana-3d.webp?v=1") center / 100% 100% no-repeat; transform-origin: 0 50%;
   filter: drop-shadow(0 0 10px #FFF6DC) drop-shadow(6px 8px 0 rgba(0,0,0,.4)); animation: tsKatana 560ms cubic-bezier(.9, 0, .1, 1) both; }
 @keyframes tsKatana { 0% { transform: rotate(-38deg) translateX(-80vmin); opacity: 1; } 70% { opacity: 1; } 100% { transform: rotate(-38deg) translateX(170vmax); opacity: 0; } }
 #theme-fx .ts-card b { font-family: 'Hahmlet', sans-serif; }
