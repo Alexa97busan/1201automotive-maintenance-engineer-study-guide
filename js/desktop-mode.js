@@ -467,6 +467,48 @@
     setSelected([it.key]);
   }
 
+  // 배경 사진: 사용자가 고른 사진을 이 기기 브라우저에만 저장한다 (사이트·저장소에는 올라가지 않음). 테마마다 따로.
+  const WP_KEY = 'study-desk-wallpaper-v1';
+  const curTheme = () => document.documentElement.getAttribute('data-theme') || 'dear';
+  function wallpapers() { try { return JSON.parse(localStorage.getItem(WP_KEY) || '{}'); } catch (e) { return {}; } }
+  const wpEl = document.createElement('div');
+  wpEl.id = 'dm-wallpaper'; wpEl.setAttribute('aria-hidden', 'true');
+  document.body.insertBefore(wpEl, document.body.firstChild ? document.body.firstChild.nextSibling : null);
+  function applyWallpaper() {
+    const src = wallpapers()[curTheme()];
+    wpEl.style.backgroundImage = src ? 'url("' + src + '")' : '';
+    document.documentElement.classList.toggle('has-wallpaper', !!src);
+  }
+  function setWallpaper(src) {
+    const all = wallpapers();
+    if (src) all[curTheme()] = src; else delete all[curTheme()];
+    try { localStorage.setItem(WP_KEY, JSON.stringify(all)); } catch (e) { alert('사진이 너무 커서 저장하지 못했어요.'); return; }
+    applyWallpaper();
+  }
+  function pickWallpaper() {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      const img = new Image(), url = URL.createObjectURL(f);
+      img.onload = () => {
+        // 저장 공간을 아끼려고 긴 변 2560px, JPEG 로 줄여서 저장
+        const k = Math.min(1, 2560 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        let q = 0.88, data = c.toDataURL('image/jpeg', q);
+        while (data.length > 3500000 && q > 0.4) { q -= 0.12; data = c.toDataURL('image/jpeg', q); }
+        setWallpaper(data);
+      };
+      img.src = url;
+    };
+    inp.click();
+  }
+  applyWallpaper();
+  new MutationObserver(applyWallpaper).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
   // 우클릭 "새 메모장": 바탕화면에 메모 아이콘을 만들고 바로 연다
   function newMemo(x, y) {
     const list = memos();
@@ -1439,10 +1481,12 @@
       return;
     }
     setSelected([]);
+    const wpList = [{ label: '배경 사진 넣기…', run: pickWallpaper }];
+    if (wallpapers()[curTheme()]) wpList.push({ label: '배경 사진 빼기', run: () => setWallpaper(null) });
     showCtx(e.clientX, e.clientY, [
       { label: '새 폴더', run: () => newFolder(e.clientX, e.clientY) },
       { label: '새 메모장', run: () => newMemo(e.clientX, e.clientY) },
-    ]);
+    ].concat(wpList));
   });
 
   running.addEventListener('click', (e) => {

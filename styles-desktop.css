@@ -964,3 +964,9 @@ html[data-theme="reel"] .count-opt.on { box-shadow: 0 10px 22px -8px rgba(193,18
 html[data-theme="reel"] .fb-toast { box-shadow: 0 18px 40px -10px rgba(0,0,0,.55), 0 0 30px -6px rgba(244,194,13,.45); font-weight: 700; }
 #theme-fx .ts-card { box-shadow: 0 24px 60px -12px rgba(0,0,0,.7), 0 0 50px -10px rgba(193,18,31,.6); }
 #theme-fx .ts-card b { text-shadow: 0 4px 16px rgba(193,18,31,.6); }
+
+/* 사용자 배경 사진 (이 기기에만 저장). 테마 움직이는 바탕 위, 아이콘·창 아래 */
+#dm-wallpaper { display: none; }
+html.mode-desktop.has-wallpaper #dm-wallpaper { display: block; position: fixed; inset: 0; z-index: 1; pointer-events: none; background: #000 center / cover no-repeat; }
+html.mode-desktop.has-wallpaper #dm-wallpaper::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.35), transparent 22%), linear-gradient(0deg, rgba(0,0,0,.35), transparent 18%); }
+html[data-theme="reel"].mode-desktop.has-wallpaper #dm-wallpaper::before { content: ""; position: absolute; inset: 0; background: var(--r-grain); background-size: 160px; opacity: .18; mix-blend-mode: overlay; }
