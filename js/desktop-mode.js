@@ -39,7 +39,7 @@
   const clockEl = document.getElementById('dmClock');
 
   /* 픽셀 아이콘 번호 (노트 사이트의 1비트 아이콘 세트). 새로 세트는 올드맥, 매트릭스 세트는 매트릭스 테마에서 보인다. */
-  const PX = { exam: '01', practice: '07', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', settings: '09', themenext: '13', fontsize: '14' };
+  const PX = { exam: '01', practice: '07', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', 'https://alexa97busan.github.io/dr_cockpit_web/web/hub.html': '17', settings: '09', themenext: '13', fontsize: '14' };
   const MEMO_KEY = 'study-desk-memos-v1';
 
   /* 앱·설정 항목 (시작 메뉴에도 쓴다). 폴더는 사용자가 만든 것이라 따로 저장한다. */
@@ -160,12 +160,12 @@
   function iconImg(it) {
     const n = it.kind === 'folder' ? '15' : it.kind === 'memo' ? '16' : PX[it.key];
     if (!n) return '';
-    return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png?v=3" alt="" />`
-      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png?v=3" alt="" />`
-      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png?v=3" alt="" />`
-      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=3" alt="" />`
-      + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=3" alt="" />`
-      + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=3" alt="" />`;
+    return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png?v=4" alt="" />`
+      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png?v=4" alt="" />`
+      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png?v=4" alt="" />`
+      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=4" alt="" />`
+      + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=4" alt="" />`
+      + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=4" alt="" />`;
   }
 
   function clamp(v, lo, hi) {
@@ -727,7 +727,7 @@
   function iconCards() {
     return ICONSETS.map((s) => `<button type="button" class="dm-ic-card" data-icons-pick="${s[0]}" aria-pressed="false">`
       + `<span class="dm-ic-prev ${s[3] ? 'set-' + s[3] : 'set-auto'}">`
-      + (s[3] ? ['01', '07', '12'].map((n) => `<img src="assets/desk-icons/${s[3]}-${n}.png?v=3" alt="" draggable="false">`).join('') : '<em>자동</em>')
+      + (s[3] ? ['01', '07', '12'].map((n) => `<img src="assets/desk-icons/${s[3]}-${n}.png?v=4" alt="" draggable="false">`).join('') : '<em>자동</em>')
       + `</span><span class="dm-th-name">${s[1]}</span><span class="dm-th-desc">${s[2]}</span></button>`).join('');
   }
 

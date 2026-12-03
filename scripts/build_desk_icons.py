@@ -263,8 +263,31 @@ def icon_memo(ic, th):
     tip = ic.layer('wood'); tip.polygon([(40, 48), (46, 52), (39, 56)], fill=255)
 
 
+def icon_subjective(ic, th):
+    # 주관식 문제: 클립보드 + 답안지(문항 번호, 빈 답칸에 손글씨) + 연필 + 말풍선 물음표
+    bd = ic.layer('wood'); bd.rounded_rectangle([6, 8, 46, 60], 3, fill=255)
+    pp = ic.layer('paper'); pp.rectangle([10, 13, 42, 57], fill=255)
+    cl = ic.layer('metal'); cl.rounded_rectangle([17, 4, 35, 13], 2, fill=255)
+    ch = ic.layer('dark', shade=False); ch.rectangle([23, 6, 29, 8], fill=255)
+    nb = ic.layer('a2', shade=False)
+    box = ic.layer('line', shade=False)
+    hw = ic.layer('ink', shade=False)
+    for k in range(3):
+        y = 18 + k * 13
+        nb.rectangle([13, y, 15, y + 2], fill=255)
+        box.rectangle([18, y - 1, 39, y + 8], outline=255)
+        if k < 2:  # 손글씨 답 (지그재그)
+            pts = [(20 + i * 3, y + 4 + (-2 if i % 2 else 1)) for i in range(6 - k * 2)]
+            hw.line(pts, fill=255)
+    pen = ic.layer('a3'); pen.polygon([(32, 54), (48, 36), (53, 40), (37, 58)], fill=255)
+    tip = ic.layer('wood'); tip.polygon([(32, 54), (37, 58), (30, 61)], fill=255)
+    bb = ic.layer('a4'); bb.ellipse([42, 4, 62, 22], fill=255); bb.polygon([(46, 18), (50, 21), (43, 26)], fill=255)
+    q = ic.layer('paper', shade=False)
+    q.arc([47, 7, 57, 15], 180, 400, fill=255, width=2); q.line([(52, 14), (52, 16)], fill=255, width=2); q.rectangle([51, 18, 53, 19], fill=255)
+
+
 ICONS = {'01': icon_exam, '07': icon_practice, '11': icon_notes, '10': icon_theory, '12': icon_external,
-         '09': icon_settings, '13': icon_theme, '14': icon_font, '15': icon_folder, '16': icon_memo}
+         '09': icon_settings, '13': icon_theme, '14': icon_font, '15': icon_folder, '16': icon_memo, '17': icon_subjective}
 
 # ---------------- 테마 마무리 ----------------
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
