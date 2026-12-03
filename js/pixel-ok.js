@@ -109,7 +109,7 @@
 
   /* ---------- 픽셀 말고 다른 채우기 방법 15가지 ----------
      P = 테마 색 5단계 [밝음, 중간밝음, 기본, 어두움, 중간]. 모든 방법은 끝에 칸 전체를 기본색으로 덮고 finish() 한다. */
-  let lastMethod = null, forcedMethod = null;
+  let lastMethod = null, forcedMethod = null, forcedMx = false;
   const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const easeIO = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
   function hexRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map((x) => x + x).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -249,8 +249,53 @@
       }, finish);
     },
   };
+
+  const MXG = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789';
+  const mxg = () => MXG[(Math.random() * MXG.length) | 0];
+  // 매트릭스 정답: 칸 안에 글자 비가 내리며 아래부터 쌓여 칸을 채운다
+  METHODS.mxRain = function (g, W, H, P, finish) {
+    const fs = 10, cols = Math.ceil(W / (fs * 0.62)), rows = Math.ceil(H / fs) + 1;
+    const colw = W / cols;
+    const C = Array.from({ length: cols }, () => ({ sp: 0.8 + Math.random() * 0.9, d: Math.random() * 0.35, ch: Array.from({ length: rows }, mxg) }));
+    animate(g, W, H, P, 1150, (t) => {
+      g.font = `${fs}px monospace`; g.textBaseline = 'top';
+      // 차오르는 바탕
+      const lv = H * (1 - easeIO(Math.max(0, (t - 0.25) / 0.75)));
+      g.globalAlpha = 0.55; g.fillStyle = P[3]; g.fillRect(0, lv, W, H - lv); g.globalAlpha = 1;
+      C.forEach((c, i) => {
+        const head = ((t - c.d) * c.sp * 1.6) * rows;
+        if (head <= 0) return;
+        if (Math.random() < 0.15) c.ch[(Math.random() * rows) | 0] = mxg();
+        for (let r = 0; r < rows; r++) {
+          const dist = head - r;
+          if (dist < 0) continue;
+          g.fillStyle = dist < 1 ? P[0] : P[(r + i) % 2 ? 2 : 4] || P[2];
+          g.globalAlpha = dist < 1 ? 1 : Math.max(0.35, 1 - dist * 0.05);
+          g.fillText(c.ch[r], i * colw, r * fs - 1);
+        }
+      });
+      g.globalAlpha = 1;
+    }, finish);
+  };
+  // 매트릭스 오답: 칸이 가로로 찢기며 어긋나고, 붉은 잡음 글자가 번쩍이다 채워진다
+  METHODS.mxGlitch = function (g, W, H, P, finish) {
+    animate(g, W, H, P, 900, (t) => {
+      const n = 6 + ((Math.random() * 6) | 0);
+      for (let i = 0; i < n; i++) {
+        const y = Math.random() * H, h = 1 + Math.random() * H * 0.25, off = (Math.random() - 0.5) * W * 0.3 * (1 - t);
+        g.globalAlpha = 0.35 + t * 0.6;
+        g.fillStyle = P[(Math.random() * P.length) | 0];
+        g.fillRect(off, y, W * (0.2 + t * 0.9), h);
+      }
+      g.globalAlpha = 0.5 * (1 - t); g.fillStyle = '#00ffff'; g.fillRect((Math.random() - 0.5) * 8, Math.random() * H, W, 1.5);
+      g.globalAlpha = 0.9; g.fillStyle = P[0]; g.font = '10px monospace'; g.textBaseline = 'top';
+      for (let i = 0; i < 18; i++) g.fillText(mxg(), Math.random() * W, Math.random() * H);
+      const fill = easeIO(Math.max(0, (t - 0.35) / 0.65));
+      g.globalAlpha = fill; g.fillStyle = P[2]; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+    }, finish);
+  };
   // 고를 목록: 픽셀(70패턴)은 4칸, 나머지 15가지는 1칸씩
-  const METHOD_POOL = ['pixel', 'pixel', 'pixel', 'pixel', ...Object.keys(METHODS)];
+  const METHOD_POOL = ['pixel', 'pixel', 'pixel', 'pixel', ...Object.keys(METHODS).filter((k) => !k.startsWith('mx'))];
 
   // 채도 맞추기: 팔레트의 모든 색을 기본색(P[2])과 같은 채도로 바꾼다(색상·밝기는 유지).
   function rgbHsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
@@ -287,7 +332,10 @@
     }, 140);
     // 채우는 방법: 픽셀(70패턴) 또는 그라데이션·물 스밈·그림 그리기 계열 중 하나 (직전과 다르게)
     let mi; if (forcedMethod != null) { mi = forcedMethod; forcedMethod = null; } else do { mi = (Math.random() * METHOD_POOL.length) | 0; } while (METHOD_POOL.length > 1 && METHOD_POOL[mi] === lastMethod);
-    const method = METHOD_POOL[mi]; lastMethod = method;
+    let method = METHOD_POOL[mi]; lastMethod = method;
+    // 매트릭스 테마: 70% 확률로 전용 효과 (정답 = 글자 비가 쌓임, 오답 = 깨지는 글리치)
+    if (document.documentElement.getAttribute('data-theme') === 'matrix' && (forcedMx || Math.random() < 0.7)) method = kind === 'ok' ? 'mxRain' : 'mxGlitch';
+    forcedMx = false;
     if (method !== 'pixel') { btn.dataset.pixPattern = method; METHODS[method](g, W, H, P, finish); return; }
     // 3px 격자 칸을 빠짐없이 채운다. 채우는 순서·날아오는 방향은 70가지 패턴 중 하나(직전과 겹치지 않게).
     const S = 2;
@@ -334,7 +382,7 @@
     requestAnimationFrame(frame);
   }
 
-  window.PIXOK = { methods: () => METHOD_POOL.slice(), forceMethod: (name) => { forcedMethod = METHOD_POOL.indexOf(name); lastMethod = null; }, play, count: () => PATTERNS.length, sizes: () => SIZE_MODES.length, force: (i) => { lastPattern = -1; forced = i; } };
+  window.PIXOK = { forceMx: () => { forcedMx = true; }, methods: () => METHOD_POOL.slice(), forceMethod: (name) => { forcedMethod = METHOD_POOL.indexOf(name); lastMethod = null; }, play, count: () => PATTERNS.length, sizes: () => SIZE_MODES.length, force: (i) => { lastPattern = -1; forced = i; } };
   const view = () => document.getElementById('view');
   const mo = new MutationObserver(() => {
     if (!armed || Date.now() - armed > 1500) return;

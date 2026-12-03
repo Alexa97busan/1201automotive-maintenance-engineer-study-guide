@@ -283,3 +283,28 @@ select option { background: var(--matrix-obsidian); color: var(--matrix-bloom); 
 .desk-task { background: var(--card); border-top: var(--hairline); color: var(--matrix-emerald); }
 .desk-start { border: 1px solid var(--matrix-phosphor); padding: 2px 10px; background: var(--matrix-phosphor); color: var(--matrix-void); font-weight: 700; }
 .desk-sys, .desk-clock { color: var(--matrix-phosphor); }
+
+/* ===== 매트릭스 연출 강화 (js/matrix-fx.js) ===== */
+/* 글자 빛 번짐 두 겹 + 제목 미세 깜빡임 + 끝에 깜빡이는 커서 */
+.page-title, .card-title-row h3, .stat-num { text-shadow: 0 0 2px rgba(var(--ph-rgb), .9), 0 0 10px rgba(var(--ph-rgb), .55), 0 0 22px rgba(var(--ph-rgb), .25); }
+.q-stem { text-shadow: 0 0 6px rgba(var(--ph-rgb), .35); }
+.page-title { animation: mx-flicker 7s infinite steps(1); }
+.page-title::after { content: "█"; margin-left: .25em; font-size: .8em; color: var(--matrix-phosphor); animation: mx-blink 1.05s infinite steps(1); }
+@keyframes mx-blink { 50% { opacity: 0; } }
+@keyframes mx-flicker { 0%, 100% { opacity: 1; } 41% { opacity: .82; } 42% { opacity: 1; } 77% { opacity: .9; } 78% { opacity: 1; } }
+/* 스캔라인 층이 천천히 흐르고 가끔 밝기가 출렁인다 */
+html.fx-crt .crt { animation: mx-crt 9s linear infinite; }
+@keyframes mx-crt { 0% { background-position: 0 0, center; opacity: .95; } 50% { opacity: 1; } 100% { background-position: 0 40px, center; opacity: .95; } }
+/* 창 제목줄 = 터미널 경로 */
+html[data-theme="matrix"] .dm-win-title::before { content: "> SYSTEM://"; opacity: .7; margin-right: 2px; }
+html[data-theme="matrix"] .dm-win, html[data-theme="matrix"] .card, html[data-theme="matrix"] .btn { border-radius: 0; }
+/* 가끔 글리치: 화면이 잠깐 가로로 찢어지듯 어긋남 */
+html.mx-glitch body { animation: mx-glitch .27s steps(2) 1; }
+@keyframes mx-glitch {
+  0% { transform: translate(0); clip-path: inset(0 0 0 0); filter: none; }
+  20% { transform: translate(-6px, 1px); clip-path: inset(12% 0 58% 0); filter: hue-rotate(40deg) saturate(1.6); }
+  40% { transform: translate(5px, -1px); clip-path: inset(48% 0 22% 0); }
+  60% { transform: translate(-3px, 0); clip-path: inset(70% 0 5% 0); filter: hue-rotate(-30deg); }
+  100% { transform: translate(0); clip-path: inset(0 0 0 0); filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { .page-title, .page-title::after, html.fx-crt .crt, html.mx-glitch body { animation: none !important; } }

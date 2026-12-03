@@ -458,6 +458,8 @@
         <label class="dm-row dm-check"><input type="checkbox" data-k="crt"> CRT 스캔라인</label>
         <label class="dm-row dm-check"><input type="checkbox" data-k="curve"> 곡률(볼록 화면)</label>
         <label class="dm-row dm-check"><input type="checkbox" data-k="rain"> 디지털 레인</label>
+        <label class="dm-row dm-check"><input type="checkbox" data-k="decode"> 글자 해독 효과</label>
+        <label class="dm-row dm-check"><input type="checkbox" data-k="glitch"> 가끔 화면 글리치</label>
       </div>`;
   }
 
