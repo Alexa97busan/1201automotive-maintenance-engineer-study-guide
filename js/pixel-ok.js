@@ -294,8 +294,111 @@
       g.globalAlpha = fill; g.fillStyle = P[2]; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
     }, finish);
   };
+
+  /* ---------- 테마 전용 채우기 (테마마다 정답·오답 한 쌍, 70% 확률) ---------- */
+  function star(g, x, y, r, rot) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+  function leaf(g, x, y, s, rot) { g.save(); g.translate(x, y); g.rotate(rot); g.beginPath(); g.moveTo(0, -s); g.quadraticCurveTo(s * 0.8, 0, 0, s); g.quadraticCurveTo(-s * 0.8, 0, 0, -s); g.fill(); g.restore(); }
+  // 디어 OS 정답: 파스텔 별이 톡톡 튀어나와 칸을 메운다
+  METHODS.dearStars = function (g, W, H, P, finish) {
+    const n = Math.round(W * H / 90), S = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 4 + Math.random() * 9, d: Math.random() * 0.7, c: P[(Math.random() * P.length) | 0], rot: Math.random() * 6.28 }));
+    animate(g, W, H, P, 1000, (t) => {
+      for (const s of S) { const k = (t - s.d) / 0.3; if (k <= 0) continue; const e = Math.min(1, k); const pop = e < 1 ? e * (1.25 - 0.25 * e) : 1; g.fillStyle = s.c; star(g, s.x, s.y, s.r * pop * 1.6, s.rot + e); }
+    }, finish);
+  };
+  // 디어 OS 오답: 십자수(X) 땀이 한 칸씩 놓인다
+  METHODS.dearStitch = function (g, W, H, P, finish) {
+    const c = 7, cols = Math.ceil(W / c), rows = Math.ceil(H / c), cells = [];
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) cells.push({ x: x * c, y: y * c, d: (x / cols) * 0.5 + Math.random() * 0.4, col: P[(x + y) % 2 ? 2 : 3] });
+    animate(g, W, H, P, 1000, (t) => {
+      g.lineWidth = 2; g.lineCap = 'round';
+      for (const k of cells) { const e = Math.min(1, (t - k.d) / 0.15); if (e <= 0) continue; g.strokeStyle = k.col;
+        g.beginPath(); g.moveTo(k.x + 1, k.y + 1); g.lineTo(k.x + 1 + (c - 2) * e, k.y + 1 + (c - 2) * e);
+        if (e > 0.5) { const e2 = (e - 0.5) * 2; g.moveTo(k.x + c - 1, k.y + 1); g.lineTo(k.x + c - 1 - (c - 2) * e2, k.y + 1 + (c - 2) * e2); } g.stroke(); }
+    }, finish);
+  };
+  // 올드맥 정답: 1비트 디더링이 점점 짙어진다
+  METHODS.macDither = function (g, W, H, P, finish) {
+    const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], c = 2;
+    animate(g, W, H, P, 900, (t) => {
+      const th = t * 17; g.fillStyle = P[2];
+      for (let y = 0; y < H; y += c) for (let x = 0; x < W; x += c) { if (B[((y / c) % 4) * 4 + ((x / c) % 4)] < th) g.fillRect(x, y, c, c); }
+    }, finish);
+  };
+  // 올드맥 오답: 사선 빗금이 한 번, 반대 사선이 한 번 지나간다
+  METHODS.macHatch = function (g, W, H, P, finish) {
+    animate(g, W, H, P, 900, (t) => {
+      g.fillStyle = P[2]; g.strokeStyle = P[3]; g.lineWidth = 3;
+      const a = Math.min(1, t * 1.8), b = Math.max(0, t * 1.8 - 0.8);
+      g.beginPath(); for (let x = -H; x < (W + H) * a; x += 7) { g.moveTo(x, H); g.lineTo(x + H, 0); } g.stroke();
+      g.beginPath(); for (let x = W + H; x > W + H - (W + 2 * H) * b; x -= 7) { g.moveTo(x, H); g.lineTo(x - H, 0); } g.stroke();
+    }, finish);
+  };
+  // 윈도 95 정답: 진행 표시줄 칸이 하나씩 찬다
+  METHODS.winProgress = function (g, W, H, P, finish) {
+    const bw = 10, gap = 2, n = Math.ceil(W / (bw + gap));
+    animate(g, W, H, P, 950, (t) => {
+      const k = Math.floor(easeIO(t) * (n + 1));
+      for (let i = 0; i < k; i++) { g.fillStyle = P[i % 5 === 4 ? 3 : 2]; g.fillRect(i * (bw + gap), 2, bw, H - 4); }
+    }, finish);
+  };
+  // 윈도 95 오답: 멈춘 창을 끌 때처럼 상자 잔상이 대각선으로 쌓인다
+  METHODS.winTrail = function (g, W, H, P, finish) {
+    const n = 14;
+    animate(g, W, H, P, 950, (t) => {
+      const k = Math.floor(t * n);
+      for (let i = 0; i <= k; i++) { const x = (i / n) * W * 0.7 - 10, y = ((i % 4) / 4) * H * 0.3 - 4, w = W * 0.4, h = H + 8;
+        g.fillStyle = P[2]; g.fillRect(x, y, w, h); g.fillStyle = '#FFFFFF'; g.fillRect(x, y, w, 2); g.fillRect(x, y, 2, h); g.fillStyle = '#000000'; g.fillRect(x + w - 2, y, 2, h); g.fillRect(x, y + h - 2, w, 2); }
+    }, finish);
+  };
+  // 자연 정답: 아래에서 덩굴이 자라며 잎이 돋는다
+  METHODS.leafGrow = function (g, W, H, P, finish) {
+    const L = Array.from({ length: Math.round(W / 6) }, () => ({ x: Math.random() * W, y: H - Math.random() * H * 1.1, s: 5 + Math.random() * 8, rot: (Math.random() - 0.5) * 2, c: P[(Math.random() * P.length) | 0] }));
+    L.forEach((l) => { l.d = (1 - l.y / H) * 0.6 + Math.random() * 0.15; });
+    animate(g, W, H, P, 1100, (t) => {
+      g.strokeStyle = P[3]; g.lineWidth = 1.5;
+      for (const l of L) { const e = Math.min(1, (t - l.d) / 0.25); if (e <= 0) continue;
+        g.beginPath(); g.moveTo(l.x, H); g.lineTo(l.x + Math.sin(l.rot) * 4, l.y + (H - l.y) * (1 - e)); g.stroke();
+        g.fillStyle = l.c; leaf(g, l.x + Math.sin(l.rot) * 4, l.y, l.s * e, l.rot); }
+    }, finish);
+  };
+  // 자연 오답: 단풍잎이 흔들리며 떨어져 쌓인다
+  METHODS.leafFall = function (g, W, H, P, finish) {
+    const L = Array.from({ length: Math.round(W / 5) }, () => ({ x: Math.random() * W, s: 5 + Math.random() * 7, d: Math.random() * 0.6, ph: Math.random() * 6.28, c: P[(Math.random() * P.length) | 0], land: H * (0.1 + Math.random() * 0.95) }));
+    animate(g, W, H, P, 1150, (t) => {
+      for (const l of L) { const e = Math.min(1, (t - l.d) / 0.4); if (e <= 0) continue;
+        const y = -10 + (l.land + 10) * e, x = l.x + Math.sin(l.ph + e * 8) * 8 * (1 - e);
+        g.fillStyle = l.c; leaf(g, x, y, l.s, l.ph + e * 3); }
+    }, finish);
+  };
+  // 해안가 정답: 물이 물결치며 차오르고 거품이 올라간다
+  METHODS.waveRise = function (g, W, H, P, finish) {
+    const bub = Array.from({ length: 30 }, () => ({ x: Math.random() * W, r: 1 + Math.random() * 2.5, d: Math.random() * 0.6 }));
+    animate(g, W, H, P, 1100, (t) => {
+      const lv = H * (1.1 - easeIO(t) * 1.25);
+      g.fillStyle = P[2]; g.beginPath(); g.moveTo(0, H);
+      for (let x = 0; x <= W; x += 4) g.lineTo(x, lv + Math.sin(x * 0.05 + t * 12) * 4 + Math.sin(x * 0.11 - t * 7) * 2);
+      g.lineTo(W, H); g.closePath(); g.fill();
+      g.strokeStyle = P[0]; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= W; x += 4) { const y = lv + Math.sin(x * 0.05 + t * 12) * 4 + Math.sin(x * 0.11 - t * 7) * 2; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+      g.fillStyle = P[0]; for (const b of bub) { const e = t - b.d; if (e <= 0) continue; const y = H - e * H * 2.2; if (y < lv) continue; g.beginPath(); g.arc(b.x, y, b.r, 0, 6.28); g.fill(); }
+    }, finish);
+  };
+  // 해안가 오답: 거친 파도가 옆에서 덮치며 거품이 부서진다
+  METHODS.tideCrash = function (g, W, H, P, finish) {
+    const fromLeft = Math.random() < 0.5;
+    animate(g, W, H, P, 1000, (t) => {
+      const front = easeIO(t) * (W + 60) - 30;
+      g.save(); if (!fromLeft) { g.translate(W, 0); g.scale(-1, 1); }
+      g.fillStyle = P[2]; g.beginPath(); g.moveTo(-10, 0);
+      for (let y = 0; y <= H; y += 3) g.lineTo(front + Math.sin(y * 0.3 + t * 20) * 6 - Math.abs(y - H / 2) * 0.4, y);
+      g.lineTo(-10, H); g.closePath(); g.fill();
+      g.fillStyle = P[0]; for (let i = 0; i < 40; i++) { const y = Math.random() * H; g.globalAlpha = 0.8; g.fillRect(front + Math.random() * 10 - 6, y, 2 + Math.random() * 3, 2); }
+      g.globalAlpha = 1; g.restore();
+    }, finish);
+  };
+  const THEME_FX = { matrix: ['mxRain', 'mxGlitch'], dear: ['dearStars', 'dearStitch'], mac: ['macDither', 'macHatch'], win: ['winProgress', 'winTrail'], nature: ['leafGrow', 'leafFall'], coast: ['waveRise', 'tideCrash'] };
+  const THEMED = new Set(Object.values(THEME_FX).flat());
   // 고를 목록: 픽셀(70패턴)은 4칸, 나머지 15가지는 1칸씩
-  const METHOD_POOL = ['pixel', 'pixel', 'pixel', 'pixel', ...Object.keys(METHODS).filter((k) => !k.startsWith('mx'))];
+  const METHOD_POOL = ['pixel', 'pixel', 'pixel', 'pixel', ...Object.keys(METHODS).filter((k) => !THEMED.has(k))];
 
   // 채도 맞추기: 팔레트의 모든 색을 기본색(P[2])과 같은 채도로 바꾼다(색상·밝기는 유지).
   function rgbHsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
@@ -334,7 +437,8 @@
     let mi; if (forcedMethod != null) { mi = forcedMethod; forcedMethod = null; } else do { mi = (Math.random() * METHOD_POOL.length) | 0; } while (METHOD_POOL.length > 1 && METHOD_POOL[mi] === lastMethod);
     let method = METHOD_POOL[mi]; lastMethod = method;
     // 매트릭스 테마: 70% 확률로 전용 효과 (정답 = 글자 비가 쌓임, 오답 = 깨지는 글리치)
-    if (document.documentElement.getAttribute('data-theme') === 'matrix' && (forcedMx || Math.random() < 0.7)) method = kind === 'ok' ? 'mxRain' : 'mxGlitch';
+    const tfx = THEME_FX[document.documentElement.getAttribute('data-theme')];
+    if (tfx && (forcedMx || Math.random() < 0.7)) method = kind === 'ok' ? tfx[0] : tfx[1];
     forcedMx = false;
     if (method !== 'pixel') { btn.dataset.pixPattern = method; METHODS[method](g, W, H, P, finish); return; }
     // 3px 격자 칸을 빠짐없이 채운다. 채우는 순서·날아오는 방향은 70가지 패턴 중 하나(직전과 겹치지 않게).
