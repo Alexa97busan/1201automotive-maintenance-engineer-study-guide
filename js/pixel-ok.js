@@ -252,6 +252,16 @@
   // 고를 목록: 픽셀(70패턴)은 4칸, 나머지 15가지는 1칸씩
   const METHOD_POOL = ['pixel', 'pixel', 'pixel', 'pixel', ...Object.keys(METHODS)];
 
+  // 채도 맞추기: 팔레트의 모든 색을 기본색(P[2])과 같은 채도로 바꾼다(색상·밝기는 유지).
+  function rgbHsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+    if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+  function hslHex([h, s, l]) { const f = (n) => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(c * 255).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }
+  function unifySat(pal) {
+    if (!pal[2]) return pal;
+    const base = rgbHsl(hexRgb(pal[2]));
+    return pal.map((c) => { const h = rgbHsl(hexRgb(c)); return hslHex([h[0], base[1], h[2]]); });
+  }
+
   function play(btn, kind) {
     if (btn.dataset.pix) return;
     btn.dataset.pix = '1';
@@ -268,7 +278,7 @@
     g.scale(dpr, dpr);
     const W = r.width, H = r.height;
     const cssPal = getComputedStyle(btn).getPropertyValue(kind === 'ok' ? '--ok-pix' : '--no-pix').split(',').map((x) => x.trim()).filter(Boolean);
-    const P = cssPal.length ? cssPal : PAL[kind];
+    const P = unifySat(cssPal.length ? cssPal : PAL[kind]);
     const finish = () => setTimeout(() => {
       btn.classList.remove('pix-run');
       cv.style.transition = 'opacity .35s';
