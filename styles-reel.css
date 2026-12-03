@@ -509,3 +509,6 @@ html.embed .card .muted, html.embed .card .mono { color: #D8CBAA; }
 html.embed .pr-sum, html.embed .pr-sum *, html.embed .pr-sum-hint { color: #F3EAD3; opacity: 1; }
 html.embed .pr-sum-hint { color: #F4C20D; }
 .explain, .explain p, .hint-box p, .hint-list li { color: #F7EEDA; }
+/* 어두운 카드 위 큰 숫자 → 노란 글자 (사용자 요청) */
+.card .stat-num { color: #F4C20D; text-shadow: 0 2px 0 #7A1010, 0 8px 18px rgba(193,18,31,.3); }
+.card .stat-num small, .card .stat-sub { color: #E6DABD; opacity: 1; }
