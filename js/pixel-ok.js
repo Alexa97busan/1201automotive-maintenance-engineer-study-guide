@@ -12,7 +12,7 @@
     armedQ = b.dataset.q || null;
   }, true);
 
-  const PAL = { ok: ['#8be39f', '#1f8a3d', '#2fa84f'], no: ['#ff9a90', '#a8261d', '#d6453d'] };
+  const PAL = { ok: ['#b6f2c3', '#8be39f', '#1f8a3d', '#2fa84f', '#46c46a'], no: ['#ffc2bb', '#ff9a90', '#a8261d', '#d6453d', '#ef5f55'] };
   function play(btn, kind) {
     if (btn.dataset.pix) return;
     btn.dataset.pix = '1';
@@ -27,12 +27,23 @@
     btn.appendChild(cv);
     const g = cv.getContext('2d');
     g.scale(dpr, dpr);
-    const S = 8;
+    // 촘촘한 3px 격자 + 크기 1~5px 섞기 + 덩어리진 밀도(빽빽한 곳·성긴 곳) + 떠다니는 잔 픽셀
+    const S = 3;
     const cols = Math.ceil(r.width / S), rows = Math.ceil(r.height / S);
+    const p1 = Math.random() * 6, p2 = Math.random() * 6;
+    const dens = (x, y) => 0.55 + 0.45 * Math.sin(x * 0.09 + p1) * Math.cos(y * 0.23 + p2) + 0.2 * Math.sin((x + y) * 0.05 + p2);
+    const SIZES = [1, 2, 2, 3, 3, 3, 4, 5];
     const cells = [];
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const a = Math.random() * Math.PI * 2, d = 10 + Math.random() * 40;
-      cells.push({ x: x * S, y: y * S, dx: Math.cos(a) * d, dy: Math.sin(a) * d, delay: Math.random() * 450 + (x / cols) * 250, shade: Math.random() });
+      if (Math.random() > Math.min(1, Math.max(0.15, dens(x, y)))) continue;
+      const a = Math.random() * Math.PI * 2, d = 6 + Math.random() * 46;
+      const sz = SIZES[(Math.random() * SIZES.length) | 0];
+      cells.push({ x: x * S, y: y * S, sz, dx: Math.cos(a) * d, dy: Math.sin(a) * d, delay: Math.random() * 520 + (x / cols) * 260, shade: Math.random(), al: 0.55 + Math.random() * 0.45 });
+    }
+    const extra = Math.round(cols * rows * 0.12);
+    for (let i = 0; i < extra; i++) {
+      const x = Math.random() * r.width, y = Math.random() * r.height, a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 60;
+      cells.push({ x, y, sz: 1 + (Math.random() * 2 | 0), dx: Math.cos(a) * d, dy: Math.sin(a) * d, delay: Math.random() * 700, shade: Math.random(), al: 0.4 + Math.random() * 0.6 });
     }
     const DUR = 520, t0 = performance.now();
     const ease = (t) => 1 - Math.pow(1 - t, 3);
@@ -45,9 +56,9 @@
         if (t < 1) done = false;
         if (t <= 0) continue;
         t = ease(Math.min(1, t));
-        g.globalAlpha = t;
-        const P = PAL[kind]; g.fillStyle = c.shade < 0.25 ? P[0] : c.shade < 0.5 ? P[1] : P[2];
-        g.fillRect(c.x + c.dx * (1 - t), c.y + c.dy * (1 - t), S - 1 + t, S - 1 + t);
+        g.globalAlpha = t * c.al;
+        const P = PAL[kind]; g.fillStyle = P[(c.shade * P.length) | 0];
+        g.fillRect(Math.round(c.x + c.dx * (1 - t)), Math.round(c.y + c.dy * (1 - t)), c.sz, c.sz);
       }
       if (!done) return requestAnimationFrame(frame);
       btn.classList.remove('pix-run');
