@@ -202,6 +202,7 @@
       if (instant && a && i !== draft.idx) cls = a === Number(item.answer) ? 'omr-ok' : 'omr-no';
       return `<button class="btn sm ${cls}" data-goto="${i}" style="min-width:42px;padding:3px 6px;${a && !instant ? 'background:var(--soft)' : ''}">${i + 1}</button>`;
     }).join('');
+    const bm = !!ST().cbt.bookmarks[q.id];
     const myPick = draft.answers[q.id];
     const graded = instant && !!myPick;
     const choiceHtml = q.choices.map((c, i) => {
@@ -230,7 +231,10 @@
             <button class="btn sm" data-prev="1" ${draft.idx === 0 ? 'disabled' : ''} title="이전 문제">◀ 이전</button>
             <button class="btn sm" data-next="1" ${draft.idx >= list.length - 1 ? 'disabled' : ''} title="다음 문제">다음 ▶</button>
           </span></div>
-        <div class="q-stem">${esc(q.question)}</div>
+        <div class="q-stem-row">
+          <div class="q-stem">${esc(q.question)}</div>
+          <button class="q-star ${bm ? 'on' : ''}" data-bookmark="${esc(q.id)}" aria-pressed="${bm ? 'true' : 'false'}" title="${bm ? '북마크 해제' : '북마크'}">${bm ? '★' : '☆'}</button>
+        </div>
         ${choiceHtml}
         ${gradeHtml}
         <div class="row" style="margin-top:14px">
@@ -261,6 +265,11 @@
         return renderRun(no);
       }
       if (t.dataset.goto) { d.idx = Number(t.dataset.goto); writeDraft(d); return renderRun(no); }
+      if (t.dataset.bookmark && cur) {
+        const c = ST().cbt;
+        if (c.bookmarks[cur.id]) delete c.bookmarks[cur.id]; else c.bookmarks[cur.id] = true;
+        STUDY.save(); return renderRun(no);
+      }
       if (t.dataset.choice && instantOn() && d.answers[cur.id]) return;  // 바로 채점 모드: 한 번 고르면 바꿀 수 없음
       if (t.dataset.choice) { d.answers[cur.id] = Number(t.dataset.choice); writeDraft(d); return renderRun(no); }
       if (t.dataset.prev) { d.idx = Math.max(0, d.idx - 1); writeDraft(d); return renderRun(no); }
