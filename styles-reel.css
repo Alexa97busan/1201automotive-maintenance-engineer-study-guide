@@ -491,3 +491,13 @@ html.embed .card { box-shadow: 0 22px 44px -14px rgba(0,0,0,.85), 0 0 0 1px rgba
 html.embed body { background-image: radial-gradient(ellipse at 50% 0%, rgba(193,18,31,.12), transparent 60%); background-size: 100% 100%; }
 .q-stem { background: none; }
 .choice:not(.ok):not(.no-ok) { background-color: #FFFFFF; }
+/* 창 카드도 어두운 뒷배경과 같은 톤으로 → 밝은 글자 가독성 (사용자 요청) */
+.card { background: #17120D none; border-color: rgba(244,194,13,.22); color: #F3EAD3; box-shadow: 0 22px 44px -14px rgba(0,0,0,.9), 0 0 0 1px rgba(244,194,13,.16); }
+html.embed .card .muted, html.embed .card .mono { color: #D8CBAA; }
+.q-stem { color: #FFF8E6; }
+.explain, .explain p, .hint-box, .hint-box p, .hint-list li { color: #EFE4C8; }
+.explain strong { color: #F4C20D; background: none; }
+.hint-title { color: #FF5A66; }
+.hint-box { border-color: rgba(243,234,211,.35); background: rgba(255,255,255,.03); }
+.choice:not(.ok):not(.no-ok) { color: #120E08; }
+.choice.no-ok { background: #2A211A; color: #BDAF8E; }
