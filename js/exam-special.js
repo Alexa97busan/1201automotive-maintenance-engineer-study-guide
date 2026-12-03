@@ -5,7 +5,7 @@
    기록 키: study-exam-special-v1 = { draft: {id: answers}, history: {id: {answers, marks, ts}} } */
 (function () {
   const KEY = 'study-exam-special-v1';
-  const LIST = [{ id: '1203', file: 'data/exam_1203.json' }, { id: 'aicampus', file: 'data/exam_aicampus.json' }];
+  const LIST = [{ id: '1203', file: 'data/exam_1203.json' }, { id: 'ai1', file: 'data/exam_ai1.json' }, { id: 'ai2', file: 'data/exam_ai2.json' }, { id: 'ai3', file: 'data/exam_ai3.json' }, { id: 'ai4', file: 'data/exam_ai4.json' }, { id: 'ai5', file: 'data/exam_ai5.json' }, { id: 'ai6', file: 'data/exam_ai6.json' }];
   const cache = {};
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const NUM = ['①', '②', '③', '④', '⑤'];
@@ -16,7 +16,7 @@
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { draft: {}, history: {} }; } catch (e) { return { draft: {}, history: {} }; } }
   function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
   async function get(id) {
-    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261203w').then((r) => r.json()); }
+    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261203x').then((r) => r.json()); }
     return cache[id];
   }
   const norm = (s) => String(s || '').toLowerCase().replace(/[\s()]/g, '');
@@ -42,7 +42,8 @@
   function qsOf(ex, sel) {
     if (!sel) return ex.questions;
     const set = new Set(sel);
-    return ex.questions.filter((q) => set.has(q.n)).map((q, i) => Object.assign({}, q, { _i: i + 1 }));
+    const by = new Map(ex.questions.map((q) => [q.n, q]));
+    return sel.filter((n) => by.has(n)).map((n, i) => Object.assign({}, by.get(n), { _i: i + 1 }));
   }
   function score(ex, h) {
     const qs = qsOf(ex, h.sel);
@@ -137,7 +138,7 @@
       if (ex.pick && !st.sel[id]) {
         const all = ex.questions.map((q) => q.n);
         for (let i = all.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [all[i], all[j]] = [all[j], all[i]]; }
-        st.sel[id] = all.slice(0, Math.min(pickCount(), all.length)).sort((a, b) => a - b); save(st);
+        st.sel[id] = all.slice(0, Math.min(pickCount(), all.length)); save(st);  // 고른 문항도, 나오는 순서도 무작위
       }
       const qs = qsOf(ex, st.sel[id]);
       const ans = st.draft[id] || {};
@@ -152,7 +153,7 @@
           <button class="btn sm instant-btn ${instant ? 'on' : ''}" data-instant="1" aria-pressed="${instant}" title="고르거나 채점하기를 누르면 바로 정답·해설을 보여 줍니다">⚡ 바로 채점 ${instant ? 'ON' : 'OFF'}</button>
           <a class="btn sm" href="#/exam">목록</a></div>
           <p class="muted" style="margin-top:8px">${instant ? '바로 채점 ON: 객관식은 고르는 즉시, 선긋기는 셋 다 고르면, 주관식은 「채점하기」를 누르면 정답·해설이 나옵니다. 채점된 문항은 답을 바꿀 수 없습니다. ' : ''}입력한 답은 자동 저장됩니다. 제출하면 객관식·단답·계산형은 자동 채점되고, 서술형은 결과 화면에서 직접 판정합니다.</p></div>
-        ${ex.pick ? `<p class="muted" style="margin:0 0 10px">전체 ${ex.questions.length}문항 중 무작위 ${qs.length}문항 · 문항 수는 실전 모의고사 목록의 「몇 문제 풀까요?」에서 바꿉니다 (다음 응시부터 적용)</p>` : ''}
+        ${ex.pick ? `<p class="muted" style="margin:0 0 10px">${qs.length < ex.questions.length ? `전체 ${ex.questions.length}문항 중 무작위 ${qs.length}문항` : `전체 ${qs.length}문항 · 순서 무작위`} · 문항 수는 실전 모의고사 목록의 「몇 문제 풀까요?」에서 바꿉니다 (다음 응시부터 적용)</p>` : ''}
         ${qs.map((q) => chk[q.n] ? card(q, ans[q.n], live) : card(q, ans[q.n], null, instant && !['mc', 'ox', 'match'].includes(q.type))).join('')}
         <div class="card"><div class="row"><span style="flex:1"></span><button class="btn primary" data-submit="1">제출하고 채점</button></div></div>`;
     }
