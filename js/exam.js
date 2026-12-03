@@ -28,8 +28,22 @@
     return questions;
   }
 
-  function examQs(no) {
-    return questions.filter((q) => String(q.exam_no) === String(no)).sort((a, b) => Number(a.q_no) - Number(b.q_no));
+  function examQs(no, ids) {
+    const all = questions.filter((q) => String(q.exam_no) === String(no)).sort((a, b) => Number(a.q_no) - Number(b.q_no));
+    if (!ids || !ids.length) return all;
+    const set = new Set(ids);
+    return all.filter((q) => set.has(q.id));
+  }
+  // 풀 문제 수 (10~60). 60 미만이면 그 회차에서 무작위로 골라 번호 순으로 낸다.
+  const COUNT_KEY = 'study-exam-count';
+  const COUNTS = [10, 20, 30, 40, 50, 60];
+  function examCount() { const n = Number(localStorage.getItem(COUNT_KEY)); return COUNTS.includes(n) ? n : 60; }
+  function pickIds(no, n) {
+    const all = examQs(no);
+    if (n >= all.length) return null;
+    const a = all.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+    return a.slice(0, n).map((q) => q.id);
   }
 
   // 이론 절 링크 → 원본 PDF 해당 쪽 (절 시작 쪽 = PDF 쪽 번호)
@@ -128,18 +142,30 @@
       return `<div class="card">
         <div class="card-title-row"><h3>${no}회 실전 모의고사</h3>${inProgress ? '<span class="chip gold">진행 중</span>' : ''}</div>
         <div class="stat-num">${h ? h.score + '<small style="font-size:14px">점</small>' : '—'}</div>
-        <div class="stat-sub">${h ? '마지막 응시 ' + new Date(h.ts).toLocaleDateString('ko-KR') + ' · 정답 ' + h.correctCount + '/60' : '아직 응시 기록이 없습니다'}</div>
+        <div class="stat-sub">${h ? '마지막 응시 ' + new Date(h.ts).toLocaleDateString('ko-KR') + ' · 정답 ' + h.correctCount + '/' + (h.total || 60) : '아직 응시 기록이 없습니다'}</div>
         <div class="row" style="margin-top:12px">
-          <a class="btn primary sm" href="#/exam/${no}">${inProgress ? '이어 풀기' : '시작'}</a>
+          <a class="btn primary sm" href="#/exam/${no}">${inProgress ? '이어 풀기 · ' + (draft.ids ? draft.ids.length : 60) + '문항' : examCount() + '문항 시작'}</a>
           ${h ? `<a class="btn sm" href="#/exam/${no}/result">결과 보기</a>` : ''}
         </div>
         ${best.length ? '' : ''}
       </div>`;
     }).join('');
     view.innerHTML = `
-      <div class="page-title"><span class="label">CBT · 60문항 · 회차별</span>실전 모의고사</div>
+      <div class="page-title"><span class="label">CBT · 회차별</span>실전 모의고사</div>
+      <div class="card count-pick">
+        <div class="count-pick-head"><h3>몇 문제 풀까요?</h3><span class="muted">${examCount() === 60 ? '회차 전체 60문항' : '회차에서 무작위 ' + examCount() + '문항'}</span></div>
+        <div class="count-seg" role="radiogroup" aria-label="풀 문제 수">
+          ${COUNTS.map((n) => `<button class="count-opt ${n === examCount() ? 'on' : ''}" role="radio" aria-checked="${n === examCount()}" data-count="${n}"><b>${n}</b><small>문제</small><i>약 ${Math.round(n * 1.5)}분</i></button>`).join('')}
+        </div>
+      </div>
       <div class="grid" id="examGrid">${cards}</div>
       <div class="card"><p class="muted">문항을 풀면 바로 채점되지 않고, 제출 시 한꺼번에 채점됩니다. 제출 결과는 단원·오답 풀이와 오답노트에도 반영됩니다.</p></div>`;
+    view.onclick = async (e) => {
+      const b = e.target.closest('[data-count]');
+      if (!b) return;
+      localStorage.setItem(COUNT_KEY, b.dataset.count);
+      await window.EXAM.list();
+    };
   }
 
   /* ---------- 모의고사 진행 ---------- */
@@ -156,12 +182,15 @@
 
   function renderRun(no) {
     stopTimer();
-    const list = examQs(no);
+    let list = examQs(no);
     let draft = readDraft();
     if (!draft || String(draft.no) !== String(no)) {
       draft = { no: Number(no), answers: {}, idx: 0, startedAt: Date.now() };
+      const ids = pickIds(no, examCount());
+      if (ids) draft.ids = ids;
       writeDraft(draft);
     }
+    if (draft.ids) list = examQs(no, draft.ids);
     const view = document.getElementById('view');
     const q = list[draft.idx] || list[0];
     const answered = Object.keys(draft.answers).length;
@@ -183,12 +212,12 @@
     const gradeHtml = graded ? `<div class="answer-line">정답: <span class="ans">${q.answer}</span> · ${myPick === Number(q.answer) ? '맞았습니다' : '틀렸습니다'}</div>
         <div class="explain"><p>${esc(q.explanation)}</p></div>${hintHtml(q, myPick)}<div class="row" style="margin-top:10px">${aiBtn(q)}</div>` : '';
     view.innerHTML = `
-      <div class="page-title"><span class="label">${no}회 · 진행 중</span>실전 모의고사 ${no}회</div>
+      <div class="page-title"><span class="label">${no}회 · ${list.length}문항 · 진행 중</span>실전 모의고사 ${no}회</div>
       <details class="card omr-panel" ${omrOpen() ? 'open' : ''}>
         <summary class="omr-sum">
           <span class="pr-sum-arrow" aria-hidden="true">▸</span>
           <span class="mono">경과 <span id="elapsed">${fmt(Math.floor((Date.now() - draft.startedAt) / 1000))}</span></span>
-          <span class="mono">응답 ${answered}/60</span>
+          <span class="mono">응답 ${answered}/${list.length}</span>
           ${instant ? `<span class="mono">맞음 ${okSoFar}</span>` : ''}
           <span class="pr-sum-hint">OMR ${omrOpen() ? '접기' : '펼치기'}</span>
         </summary>
@@ -247,7 +276,7 @@
 
   function submit(no) {
     const d = readDraft();
-    const list = examQs(no);
+    const list = examQs(no, d && d.ids);
     const cbt = ST().cbt;
     const now = Date.now();
     let correct = 0;
@@ -262,7 +291,8 @@
       if (sel && !ok) cbt.wrongIds[q.id] = true;
       if (ok) delete cbt.wrongIds[q.id];
     });
-    cbt.examHistory[no] = { score: Math.round((correct / list.length) * 100), correctCount: correct, answers, ts: now };
+    cbt.examHistory[no] = { score: Math.round((correct / list.length) * 100), correctCount: correct, total: list.length, answers, ts: now };
+    if (d && d.ids) cbt.examHistory[no].ids = d.ids;
     STUDY.save();
     clearDraft();
     stopTimer();
@@ -274,11 +304,11 @@
     const h = ST().cbt.examHistory[no];
     const view = document.getElementById('view');
     if (!h) { view.innerHTML = `<div class="card"><p class="muted">아직 채점된 기록이 없습니다.</p><a class="btn" href="#/exam/${no}">풀러 가기</a></div>`; return; }
-    const list = examQs(no);
+    const list = examQs(no, h.ids);
     const wrong = list.filter((q) => h.answers[q.id] && h.answers[q.id] !== Number(q.answer));
     const blank = list.filter((q) => !h.answers[q.id]);
     view.innerHTML = `
-      <div class="page-title"><span class="label">${no}회 · 채점 결과</span>${no}회 결과</div>
+      <div class="page-title"><span class="label">${no}회 · ${list.length}문항 · 채점 결과</span>${no}회 결과</div>
       <div class="grid">
         <div class="card"><div class="label">점수</div><div class="stat-num">${h.score}</div></div>
         <div class="card"><div class="label">정답</div><div class="stat-num">${h.correctCount}/${list.length}</div></div>
