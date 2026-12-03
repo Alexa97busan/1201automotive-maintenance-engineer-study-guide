@@ -970,3 +970,6 @@ html[data-theme="reel"] .fb-toast { box-shadow: 0 18px 40px -10px rgba(0,0,0,.55
 html.mode-desktop.has-wallpaper #dm-wallpaper { display: block; position: fixed; inset: 0; z-index: 1; pointer-events: none; background: #000 center / cover no-repeat; }
 html.mode-desktop.has-wallpaper #dm-wallpaper::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.35), transparent 22%), linear-gradient(0deg, rgba(0,0,0,.35), transparent 18%); }
 html[data-theme="reel"].mode-desktop.has-wallpaper #dm-wallpaper::before { content: ""; position: absolute; inset: 0; background: var(--r-grain); background-size: 160px; opacity: .18; mix-blend-mode: overlay; }
+
+/* reel 아이콘은 정교한 SVG: 픽셀 확대 끄기 */
+.dm-px.dm-px-reel, .dm-ic-prev img[src*="reel-"] { image-rendering: auto; }
