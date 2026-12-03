@@ -9,11 +9,14 @@
   const cache = {};
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const NUM = ['①', '②', '③', '④', '⑤'];
+  // 바로 채점 모드: 기존 회차와 같은 설정 키를 쓴다. 채점된 문항은 답을 바꿀 수 없다.
+  const INSTANT_KEY = 'study-exam-instant';
+  const instantOn = () => { try { return localStorage.getItem(INSTANT_KEY) === '1'; } catch (e) { return false; } };
 
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { draft: {}, history: {} }; } catch (e) { return { draft: {}, history: {} }; } }
   function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
   async function get(id) {
-    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261203b').then((r) => r.json()); }
+    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261203c').then((r) => r.json()); }
     return cache[id];
   }
   const norm = (s) => String(s || '').toLowerCase().replace(/[\s()]/g, '');
@@ -83,7 +86,7 @@
       : `<textarea class="sp-in" rows="${q.type === 'essay' ? 4 : 2}" data-q="${q.n}" placeholder="${ph}" ${dis}>${esc(a || '')}</textarea>`;
   }
 
-  function card(q, a, h) {
+  function card(q, a, h, checkBtn) {
     const graded = !!h;
     let gradeHtml = '';
     if (graded) {
@@ -101,6 +104,7 @@
       <div class="q-stem">${esc(q.q)}</div>
       ${q.img ? `<img src="${q.img}" alt="${q.n}번 그림" style="max-width:100%;background:#fff;margin:6px 0 10px;border:1px solid currentColor" />` : ''}
       ${qBody(q, a, graded)}
+      ${checkBtn ? `<div class="row" style="margin-top:8px"><button class="btn sm" data-check="${q.n}">⚡ 채점하기</button></div>` : ''}
       ${gradeHtml}
     </div>`;
   }
@@ -121,15 +125,23 @@
         ${ex.questions.map((q) => card(q, h.answers[q.n], h)).join('')}`;
     } else {
       const ans = st.draft[id] || {};
+      const instant = instantOn();
+      const chk = (st.dchk && st.dchk[id]) || {};
+      const live = { answers: ans, marks: (st.dmarks && st.dmarks[id]) || {} };
+      const ok = ex.questions.filter((q) => chk[q.n] && verdict(q, live) === true).length;
       const done = ex.questions.filter((q) => { const a = ans[q.n]; return a != null && a !== '' && !(Array.isArray(a) && !a.some(Boolean)); }).length;
       view.innerHTML = `
         <div class="page-title"><span class="label">${esc(ex.subtitle)}</span>실전 모의고사 ${esc(ex.title)}</div>
-        <div class="card"><div class="row"><span class="mono">응답 <span id="spDone">${done}</span>/${ex.questions.length}</span><span style="flex:1"></span><a class="btn sm" href="#/exam">목록</a></div>
-          <p class="muted" style="margin-top:8px">입력한 답은 자동 저장됩니다. 제출하면 객관식·단답·계산형은 자동 채점되고, 서술형은 결과 화면에서 직접 판정합니다.</p></div>
-        ${ex.questions.map((q) => card(q, ans[q.n], null)).join('')}
+        <div class="card"><div class="row"><span class="mono">응답 <span id="spDone">${done}</span>/${ex.questions.length}</span>${instant ? `<span class="mono" style="margin-left:10px">맞음 ${ok}</span>` : ''}<span style="flex:1"></span>
+          <button class="btn sm instant-btn ${instant ? 'on' : ''}" data-instant="1" aria-pressed="${instant}" title="고르거나 채점하기를 누르면 바로 정답·해설을 보여 줍니다">⚡ 바로 채점 ${instant ? 'ON' : 'OFF'}</button>
+          <a class="btn sm" href="#/exam">목록</a></div>
+          <p class="muted" style="margin-top:8px">${instant ? '바로 채점 ON: 객관식은 고르는 즉시, 선긋기는 셋 다 고르면, 주관식은 「채점하기」를 누르면 정답·해설이 나옵니다. 채점된 문항은 답을 바꿀 수 없습니다. ' : ''}입력한 답은 자동 저장됩니다. 제출하면 객관식·단답·계산형은 자동 채점되고, 서술형은 결과 화면에서 직접 판정합니다.</p></div>
+        ${ex.questions.map((q) => chk[q.n] ? card(q, ans[q.n], live) : card(q, ans[q.n], null, instant && !['mc', 'ox', 'match'].includes(q.type))).join('')}
         <div class="card"><div class="row"><span style="flex:1"></span><button class="btn primary" data-submit="1">제출하고 채점</button></div></div>`;
     }
     const setAns = (n, v) => { const s = load(); (s.draft[id] = s.draft[id] || {})[n] = v; save(s); };
+    const rerender = () => { const y = window.scrollY; render(id).then(() => window.scrollTo(0, y)); };
+    const check = (n) => { const s = load(); s.dchk = s.dchk || {}; (s.dchk[id] = s.dchk[id] || {})[n] = 1; save(s); rerender(); };
     view.oninput = (e) => {
       const t = e.target;
       if (!t.matches || !t.matches('input.sp-in, textarea.sp-in')) return;
@@ -142,6 +154,8 @@
       const arr = Array.isArray(d[t.dataset.q]) ? d[t.dataset.q] : [];
       arr[Number(t.dataset.i)] = t.value ? Number(t.value) : null;
       d[t.dataset.q] = arr; save(s);
+      const q = ex.questions.find((x) => String(x.n) === t.dataset.q);
+      if (instantOn() && q.left.every((l, i) => arr[i])) check(q.n);
     };
     view.onclick = (e) => {
       const t = e.target.closest('button');
@@ -150,12 +164,21 @@
         const s = load(); const ans = s.draft[id] || {};
         const miss = ex.questions.filter((q) => ans[q.n] == null || ans[q.n] === '').length;
         if (miss && !confirm(`안 푼 문항이 ${miss}개 있습니다. 제출할까요?`)) return;
-        s.history[id] = { answers: ans, marks: {}, ts: Date.now() };
-        delete s.draft[id]; save(s); window.scrollTo(0, 0); return render(id);
+        s.history[id] = { answers: ans, marks: (s.dmarks && s.dmarks[id]) || {}, ts: Date.now() };
+        delete s.draft[id]; if (s.dchk) delete s.dchk[id]; if (s.dmarks) delete s.dmarks[id]; save(s); window.scrollTo(0, 0); return render(id);
       }
       if (t.dataset.retry) {
         if (!confirm('채점 기록을 지우고 다시 풀까요?')) return;
-        const s = load(); delete s.history[id]; delete s.draft[id]; save(s); window.scrollTo(0, 0); return render(id);
+        const s = load(); delete s.history[id]; delete s.draft[id]; if (s.dchk) delete s.dchk[id]; if (s.dmarks) delete s.dmarks[id]; save(s); window.scrollTo(0, 0); return render(id);
+      }
+      if (t.dataset.instant) {
+        localStorage.setItem(INSTANT_KEY, instantOn() ? '0' : '1'); return rerender();
+      }
+      if (t.dataset.check) return check(Number(t.dataset.check));
+      if (t.dataset.mark && !load().history[id]) {
+        const s = load(); s.dmarks = s.dmarks || {}; const m = (s.dmarks[id] = s.dmarks[id] || {});
+        m[t.dataset.q] = m[t.dataset.q] === t.dataset.mark ? undefined : t.dataset.mark;
+        save(s); return rerender();
       }
       if (t.dataset.mark) {
         const s = load(); const hh = s.history[id];
@@ -166,6 +189,7 @@
       if (t.dataset.q && t.dataset.v && !t.disabled) {
         const q = ex.questions.find((x) => String(x.n) === t.dataset.q);
         setAns(q.n, q.type === 'mc' ? Number(t.dataset.v) : t.dataset.v);
+        if (instantOn()) return check(q.n);
         t.parentElement.querySelectorAll('button[data-q]').forEach((b) => b.classList.toggle('sel', b === t));
         const s = load(); const ans = s.draft[id] || {};
         const el = document.getElementById('spDone');
