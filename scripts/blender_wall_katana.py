@@ -55,24 +55,24 @@ def blade_mat():
     s1 = nt.nodes.new('ShaderNodeMath'); s1.operation = 'MULTIPLY'; s1.inputs[1].default_value = 43.0; nt.links.new(sep.outputs['Y'], s1.inputs[0])
     sn = nt.nodes.new('ShaderNodeMath'); sn.operation = 'SINE'; nt.links.new(s1.outputs[0], sn.inputs[0])
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 25; nt.links.new(oc.outputs['Object'], nz.inputs['Vector'])
-    amp = nt.nodes.new('ShaderNodeMath'); amp.operation = 'MULTIPLY_ADD'; amp.inputs[1].default_value = 0.006; amp.inputs[2].default_value = -0.018
+    amp = nt.nodes.new('ShaderNodeMath'); amp.operation = 'MULTIPLY_ADD'; amp.inputs[1].default_value = 0.0035; amp.inputs[2].default_value = -0.020
     nt.links.new(sn.outputs[0], amp.inputs[0])
-    nzs = nt.nodes.new('ShaderNodeMath'); nzs.operation = 'MULTIPLY_ADD'; nzs.inputs[1].default_value = 0.008; nt.links.new(nz.outputs['Fac'], nzs.inputs[0]); nt.links.new(amp.outputs[0], nzs.inputs[2])
+    nzs = nt.nodes.new('ShaderNodeMath'); nzs.operation = 'MULTIPLY_ADD'; nzs.inputs[1].default_value = 0.004; nt.links.new(nz.outputs['Fac'], nzs.inputs[0]); nt.links.new(amp.outputs[0], nzs.inputs[2])
     d = nt.nodes.new('ShaderNodeMath'); d.operation = 'SUBTRACT'; nt.links.new(sep.outputs['X'], d.inputs[0]); nt.links.new(nzs.outputs[0], d.inputs[1])
     mask = nt.nodes.new('ShaderNodeMapRange'); mask.interpolation_type = 'SMOOTHSTEP'
-    mask.inputs['From Min'].default_value = 0.004; mask.inputs['From Max'].default_value = -0.004
+    mask.inputs['From Min'].default_value = 0.007; mask.inputs['From Max'].default_value = -0.007
     nt.links.new(d.outputs[0], mask.inputs['Value'])          # 날 쪽(왼쪽)=1
     # 철 결: 길이 방향으로 늘어난 노이즈
     grain = nt.nodes.new('ShaderNodeTexNoise'); grain.inputs['Scale'].default_value = 60; grain.inputs['Detail'].default_value = 8
     nt.links.new(mapping(nt, 'Object', (14, 0.6, 14)), grain.inputs['Vector'])
     col = nt.nodes.new('ShaderNodeMix'); col.data_type = 'RGBA'; col.inputs['A'].default_value = PALETTE['steel']; col.inputs['B'].default_value = PALETTE['hamon']
     nt.links.new(mask.outputs['Result'], col.inputs['Factor']); nt.links.new(col.outputs['Result'], b.inputs['Base Color'])
-    rg = nt.nodes.new('ShaderNodeMix'); rg.data_type = 'FLOAT'; rg.inputs['A'].default_value = 0.05; rg.inputs['B'].default_value = 0.32
+    rg = nt.nodes.new('ShaderNodeMix'); rg.data_type = 'FLOAT'; rg.inputs['A'].default_value = 0.14; rg.inputs['B'].default_value = 0.42
     nt.links.new(mask.outputs['Result'], rg.inputs['Factor'])
     radd = nt.nodes.new('ShaderNodeMath'); radd.operation = 'MULTIPLY_ADD'; radd.inputs[1].default_value = 0.06
     nt.links.new(grain.outputs['Fac'], radd.inputs[0]); nt.links.new(rg.outputs['Result'], radd.inputs[2])
     nt.links.new(radd.outputs[0], b.inputs['Roughness'])
-    mt = nt.nodes.new('ShaderNodeMix'); mt.data_type = 'FLOAT'; mt.inputs['A'].default_value = 1.0; mt.inputs['B'].default_value = 0.55
+    mt = nt.nodes.new('ShaderNodeMix'); mt.data_type = 'FLOAT'; mt.inputs['A'].default_value = 1.0; mt.inputs['B'].default_value = 0.35
     nt.links.new(mask.outputs['Result'], mt.inputs['Factor']); nt.links.new(mt.outputs['Result'], b.inputs['Metallic'])
     nt.links.new(bump(nt, grain.outputs['Fac'], 0.04, 0.0005), b.inputs['Normal'])
     b.inputs['Anisotropic'].default_value = 0.35
@@ -178,24 +178,33 @@ ycyl('same', 0, 124, 1200, RX * 1000, RZ - 0.002, M_SAME, bevel=0)
 
 # 손잡이 끈: 서로 반대로 감긴 두 나선 리본 → 앞면에 마름모 틈, 교차마다 위/아래 번갈아
 def wrap(name, sign):
+    """손잡이 끈 (히네리마키): 앞·뒤에서 천천히 지나가 가파른 사선 → 세로로 긴 마름모,
+    앞면 교차점에서 폭이 꼬집히고(꼬임) 단면이 비틀리며 솟음, 교차마다 위/아래 번갈아"""
     me = bpy.data.meshes.new(name); bm = bmesh.new(); uv = bm.loops.layers.uv.new()
-    y0, y1, pitch, w = 124, 1200, 104, 50            # px
-    turns = (y1 - y0) / pitch; S = int(turns * 72)
-    rows = []
+    y0, y1, pitch, w, A = 124, 1200, 150, 66, 0.32
+    turns = (y1 - y0) / pitch; S = int(turns * 120)
+    E = (-1, -0.5, 0, 0.5, 1); rows = []
     for i in range(S + 1):
-        t = i / S; th = sign * 2 * math.pi * turns * t + math.pi / 2
+        t = i / S; phi = sign * 2 * math.pi * turns * t + math.pi / 2
+        th = phi - A * math.sin(2 * (phi - math.pi / 2))                      # 앞·뒤에서 느리게 → 가파른 사선
+        df = math.atan2(math.sin(th - math.pi / 2), math.cos(th - math.pi / 2))   # 앞 중앙(교차점)까지 각도
+        g = math.exp(-df * df / 0.10)                                           # 교차점 근처 1
+        over = math.cos(sign * phi / 2 + (0 if sign > 0 else math.pi))          # 교차마다 위/아래 번갈아
+        lift = 0.0045 + 0.0022 * over + 0.0016 * g * max(over, 0)
+        ww = w * (1 - 0.42 * g)                                                 # 꼬인 곳은 폭이 좁아짐
         yc = y0 + (y1 - y0) * t
-        lift = 0.0045 + 0.0022 * math.cos(sign * th / 2 + (0 if sign > 0 else math.pi))   # 교차 위/아래 번갈아
         r = []
-        for k, dy in enumerate((-w / 2, 0, w / 2)):
-            bulge = 0.0012 if k == 1 else 0.0                                            # 끈 가운데 도톰
-            x = (RX + lift + bulge) * math.cos(th); z = (RZ + lift + bulge) * math.sin(th)
-            r.append(bm.verts.new(Vector((x, -(yc + dy) / 1000, z))))
+        for e in E:
+            bulge = 0.0014 * (1 - e * e)                                        # 끈 가운데 도톰
+            twist = 0.0034 * e * sign * g                                       # 꼬임: 단면이 비틀림
+            rr = lift + bulge + twist
+            r.append(bm.verts.new(Vector(((RX + rr) * math.cos(th), -(yc + e * ww / 2) / 1000, (RZ + rr) * math.sin(th)))))
         rows.append(r)
+    n = len(E) - 1
     for i in range(S):
-        for k in range(2):
+        for k in range(n):
             f = bm.faces.new((rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]))
-            for l, (u, v) in zip(f.loops, ((i / 72, k / 2), (i / 72, (k + 1) / 2), ((i + 1) / 72, (k + 1) / 2), ((i + 1) / 72, k / 2))): l[uv].uv = (u, v)
+            for l, (u, v) in zip(f.loops, ((i / 120, k / n), (i / 120, (k + 1) / n), ((i + 1) / 120, (k + 1) / n), ((i + 1) / 120, k / n))): l[uv].uv = (u, v)
     bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
     so = o.modifiers.new('so', 'SOLIDIFY'); so.thickness = 0.0035; so.offset = -1
     ss = o.modifiers.new('ss', 'SUBSURF'); ss.levels = ss.render_levels = 2
@@ -219,6 +228,7 @@ area('key', tuple(LIGHT * 3.2), 2.2, 140)
 area('strip', (-0.9, 1.4, 2.6), 3.0, 60); bpy.context.object.data.shape = 'RECTANGLE'; bpy.context.object.data.size_y = 0.3
 area('wall_bounce', (1.6, -0.6, 1.2), 2.5, 25, (1.0, 0.82, 0.35))   # 노란 벽 반사광
 area('rim', (0.6, 1.8, -0.2), 1.5, 30)
+area('front_soft', (0.35, 0.2, 4.0), 5.0, 55)   # 칼날 면에 비칠 큰 부드러운 판 → 검은 반사 제거
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(HDRI)
 mp = nt.nodes.new('ShaderNodeMapping'); tc = nt.nodes.new('ShaderNodeTexCoord')
