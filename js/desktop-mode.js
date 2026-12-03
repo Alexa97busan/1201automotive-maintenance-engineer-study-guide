@@ -992,7 +992,7 @@
       + '<div class="ts-door l"><i class="dk"></i><i class="ed"></i><i class="fr"></i><i class="sh"></i></div>'
       + '<div class="ts-door r"><i class="dk"></i><i class="ed"></i><i class="fr"></i><i class="sh"></i></div></div>';
     if (theme === 'matrix') html += '<div class="ts-scan"></div>';
-    if (theme === 'reel') html += '<div class="ts-grain"></div><div class="ts-slash"></div><div class="ts-katana"></div><div class="ts-card"><small>CHAPTER ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][(Math.random() * 7) | 0] + '</small><b>' + esc(name) + '</b></div>';
+    if (theme === 'reel') html += '<div class="ts-grain"></div><div class="ts-axis"><i class="ts-lip a"></i><i class="ts-lip b"></i><div class="ts-slash"></div><div class="ts-katana"></div></div><div class="ts-card"><small>CHAPTER ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][(Math.random() * 7) | 0] + '</small><b>' + esc(name) + '</b></div>';
     html += '<div class="ts-band"></div><div class="ts-name"></div>';
     if (theme === 'win' || theme === 'mac') {
       html += '<div class="ts-dlg"><div class="ts-dlg-bar"><span>' + (theme === 'win' ? '테마 적용' : '제어판') + '</span><u>×</u></div>'
@@ -1024,13 +1024,14 @@
       }
     }
     if (theme === 'reel') {
-      // 칼이 지나간 대각선 위에서 핏방울이 튄다
-      const W = window.innerWidth, H = window.innerHeight;
+      // 칼이 지나간 대각선(화면 중심, -38°) 위에서 핏방울이 튄다
+      const W = window.innerWidth, H = window.innerHeight, L = Math.hypot(W, H) / 2;
+      const ca = Math.cos(38 * Math.PI / 180), sa = Math.sin(38 * Math.PI / 180);
       for (let i = 0; i < 34; i++) {
-        const k = Math.random();
-        const x = k * W * 1.1, y = H - k * W * 1.1 * Math.tan(38 * Math.PI / 180);
+        const k = Math.random(), t = k * 2 - 1;
+        const x = W / 2 + t * L * ca, y = H / 2 - t * L * sa;
         add('ts-drop', { left: x.toFixed(0) + 'px', top: y.toFixed(0) + 'px', '--s': r(4, 14).toFixed(1) + 'px',
-          '--dx': r(-60, 140).toFixed(0) + 'px', '--dy': r(20, 220).toFixed(0) + 'px', animationDelay: (80 + k * 260).toFixed(0) + 'ms' });
+          '--dx': r(-60, 140).toFixed(0) + 'px', '--dy': r(20, 220).toFixed(0) + 'px', animationDelay: (80 + k * 380).toFixed(0) + 'ms' });
       }
     }
     if (theme === 'dear') {
