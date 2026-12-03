@@ -486,3 +486,8 @@ html.embed .card { box-shadow: 0 22px 44px -14px rgba(0,0,0,.85), 0 0 0 1px rgba
 .choice:not(.ok):not(.no-ok):hover:not(:disabled) { background-color: #FFF1C4; }
 .q-stem { color: #0E0B08; font-weight: 700; }
 .card::after { width: 64px; height: 50px; right: -26px; top: -30px; opacity: .85; z-index: 0; }
+/* 창 종이 질감 제거 → 깔끔한 단색 (사용자 요청) */
+.card { background: #FBF4E2 none; box-shadow: 0 22px 44px -14px rgba(0,0,0,.85); }
+html.embed body { background-image: radial-gradient(ellipse at 50% 0%, rgba(193,18,31,.12), transparent 60%); background-size: 100% 100%; }
+.q-stem { background: none; }
+.choice:not(.ok):not(.no-ok) { background-color: #FFFFFF; }
