@@ -109,7 +109,7 @@
 
   /* ---------- 픽셀 말고 다른 채우기 방법 15가지 ----------
      P = 테마 색 5단계 [밝음, 중간밝음, 기본, 어두움, 중간]. 모든 방법은 끝에 칸 전체를 기본색으로 덮고 finish() 한다. */
-  let lastMethod = null, forcedMethod = null, forcedMx = false;
+  let lastMethod = null, forcedMethod = null, forcedMx = false, forcedThemed = null;
   const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const easeIO = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
   function hexRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map((x) => x + x).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -395,8 +395,71 @@
       g.globalAlpha = 1; g.restore();
     }, finish);
   };
-  const THEME_FX = { matrix: ['mxRain', 'mxGlitch'], dear: ['dearStars', 'dearStitch'], mac: ['macDither', 'macHatch'], win: ['winProgress', 'winTrail'], nature: ['leafGrow', 'leafFall'], coast: ['waveRise', 'tideCrash'] };
-  const THEMED = new Set(Object.values(THEME_FX).flat());
+
+  /* ---------- 테마 전용 채우기 추가분 (테마마다 정답 3 · 오답 3) ---------- */
+  const rr = (a, b) => a + Math.random() * (b - a);
+  const pick = (P) => P[(Math.random() * P.length) | 0];
+  function heart(g, x, y, s) { g.beginPath(); g.moveTo(x, y + s * 0.3); g.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3); g.bezierCurveTo(x - s * 0.5, y + s * 0.6, x, y + s * 0.8, x, y + s); g.bezierCurveTo(x, y + s * 0.8, x + s * 0.5, y + s * 0.6, x + s * 0.5, y + s * 0.3); g.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3); g.fill(); }
+  // 흩어진 조각이 각자 시각에 나타나 자라는 공통 틀
+  function pieces(n, make, draw, dur) {
+    return (g, W, H, P, finish) => { const A = Array.from({ length: n(W, H) }, () => make(W, H, P)); animate(g, W, H, P, dur || 1050, (t) => { for (const a of A) { const e = (t - a.d) / (a.len || 0.3); if (e <= 0) continue; draw(g, a, Math.min(1, e), t, W, H, P); } }, finish); };
+  }
+  Object.assign(METHODS, {
+    // 매트릭스
+    mxCode(g, W, H, P, finish) { const fs = 9, rows = Math.ceil(H / fs); const lines = Array.from({ length: rows }, () => Array.from({ length: Math.ceil(W / 5.5) }, mxg).join('')); animate(g, W, H, P, 1000, (t) => { g.font = fs + 'px monospace'; g.textBaseline = 'top'; const k = t * rows * 1.4; for (let r = 0; r < rows; r++) { const e = Math.min(1, Math.max(0, k - r)); if (!e) continue; g.fillStyle = r === Math.floor(k) ? P[0] : P[2]; g.fillText(lines[r].slice(0, Math.floor(lines[r].length * e)), 0, r * fs); } }, finish); },
+    mxGrid: pieces((W, H) => Math.ceil(W / 8) * Math.ceil(H / 8), (() => { let i = 0; return (W) => { const c = Math.ceil(W / 8); const x = (i % c) * 8, y = Math.floor(i / c) * 8; i = (i + 1) % 100000; return { x, y, d: Math.random() * 0.7, ch: mxg() }; }; })(), (g, a, e, t, W, H, P) => { g.fillStyle = e < 1 ? P[0] : P[2]; g.globalAlpha = 0.4 + e * 0.6; g.fillRect(a.x, a.y, 7, 7); g.globalAlpha = 1; }),
+    mxScan(g, W, H, P, finish) { animate(g, W, H, P, 950, (t) => { const y = easeIO(t) * (H + 10); g.fillStyle = P[2]; g.fillRect(0, 0, W, y); g.fillStyle = P[0]; g.fillRect(0, y - 2, W, 3); g.font = '9px monospace'; for (let i = 0; i < 25; i++) g.fillText(mxg(), Math.random() * W, y - 2 - Math.random() * 10); }, finish); },
+    mxCorrupt: pieces((W, H) => Math.round(W * H / 140), () => ({ x: Math.random(), y: Math.random(), w: rr(6, 30), h: rr(3, 12), d: Math.random() * 0.75, len: 0.15 }), (g, a, e, t, W, H, P) => { g.fillStyle = Math.random() < 0.2 ? P[0] : P[2]; g.fillRect(a.x * W + (1 - e) * rr(-8, 8), a.y * H, a.w, a.h); }),
+    mxStatic(g, W, H, P, finish) { animate(g, W, H, P, 900, (t) => { const n = Math.round(W * H / 6 * t); for (let i = 0; i < n; i++) { g.fillStyle = pick(P); g.fillRect(Math.random() * W, Math.random() * H, 2, 2); } }, finish); },
+    mxDenied(g, W, H, P, finish) { const txt = 'ACCESS DENIED // ERROR 0x00 // '; animate(g, W, H, P, 1000, (t) => { g.font = 'bold 10px monospace'; g.textBaseline = 'top'; g.fillStyle = P[2]; g.globalAlpha = t; g.fillRect(0, 0, W, H); g.globalAlpha = 1; const rows = Math.ceil(H / 11); for (let r = 0; r < rows; r++) { if (r > t * rows * 1.5) break; g.fillStyle = r % 2 ? P[0] : P[3]; g.fillText(txt.repeat(8).slice((r * 3) % 10, (r * 3) % 10 + Math.floor(W / 6 * Math.min(1, t * 2))), 0, r * 11); } }, finish); },
+    // 디어 OS
+    dearHearts: pieces((W, H) => Math.round(W * H / 110), (W, H, P) => ({ x: Math.random() * W, y: Math.random() * H - 6, s: rr(7, 16), d: Math.random() * 0.7, c: pick(P) }), (g, a, e) => { g.fillStyle = a.c; const p = e < 1 ? e * (1.3 - 0.3 * e) : 1; heart(g, a.x, a.y + (1 - e) * 6, a.s * p * 1.5); }),
+    dearBubbles: pieces((W, H) => Math.round(W * H / 120), (W, H, P) => ({ x: Math.random() * W, y: Math.random() * H, r: rr(5, 14), d: Math.random() * 0.7, c: pick(P) }), (g, a, e) => { g.fillStyle = a.c; g.beginPath(); g.arc(a.x, a.y, a.r * e * 1.5, 0, 6.28); g.fill(); g.fillStyle = '#FFFFFF'; g.globalAlpha = 0.5 * (1 - e * 0.5); g.beginPath(); g.arc(a.x - a.r * 0.4 * e, a.y - a.r * 0.4 * e, a.r * 0.25 * e, 0, 6.28); g.fill(); g.globalAlpha = 1; }),
+    dearRibbon(g, W, H, P, finish) { const n = 4; animate(g, W, H, P, 1050, (t) => { for (let i = 0; i < n; i++) { const e = Math.min(1, Math.max(0, (t - i * 0.12) / 0.55)); g.fillStyle = P[(i % 2) ? 1 : 2]; g.beginPath(); const y0 = (i / n) * H - 4, h = H / n + 8; g.moveTo(0, y0); for (let x = 0; x <= W * e; x += 6) g.lineTo(x, y0 + Math.sin(x * 0.06 + i) * 3); for (let x = W * e; x >= 0; x -= 6) g.lineTo(x, y0 + h + Math.sin(x * 0.06 + i) * 3); g.fill(); } }, finish); },
+    dearTears: pieces((W, H) => Math.round(W / 4), (W, H, P) => ({ x: Math.random() * W, d: Math.random() * 0.6, len: 0.35, land: rr(0.2, 1.05) * H, c: pick(P), r: rr(3, 7) }), (g, a, e) => { const y = -8 + (a.land + 8) * e; g.fillStyle = a.c; g.beginPath(); g.moveTo(a.x, y - a.r * 1.6); g.quadraticCurveTo(a.x + a.r, y, a.x, y + a.r); g.quadraticCurveTo(a.x - a.r, y, a.x, y - a.r * 1.6); g.fill(); if (e >= 1) { g.beginPath(); g.ellipse(a.x, a.land, a.r * 2, a.r * 0.8, 0, 0, 6.28); g.fill(); } }),
+    dearGingham(g, W, H, P, finish) { animate(g, W, H, P, 950, (t) => { const c = 8; g.globalAlpha = Math.min(1, t * 1.3) * 0.7; g.fillStyle = P[1]; for (let x = 0; x < W; x += c * 2) g.fillRect(x, 0, c, H * Math.min(1, t * 1.6)); g.fillStyle = P[2]; for (let y = 0; y < H; y += c * 2) g.fillRect(0, y, W * Math.min(1, Math.max(0, t * 1.6 - 0.3)), c); g.globalAlpha = 1; }, finish); },
+    dearScribble: strokes((W, H) => { const a = []; const n = Math.max(12, Math.round(W / 14)); for (let i = 0; i <= n; i++) a.push([(i / n) * W + rr(-5, 5), i % 2 ? H + 3 : -3]); return a; }, { width: () => 7, bristles: 6, alpha: 0.85, dur: 1100 }),
+    // 올드맥
+    macBrush: strokes((W, H) => zig(5, W, H, 4), { width: (W, H) => H / 2.8, bristles: 3, alpha: 1, dur: 1000 }),
+    macBucket(g, W, H, P, finish) { const px = Math.random() * W, py = H / 2, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; animate(g, W, H, P, 950, (t) => { const R = easeIO(t) * (W + H); g.fillStyle = P[2]; for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const d = Math.abs(x - px) + Math.abs(y - py) * 2; if (d < R - 12 || (d < R && B[((y / 2) % 4) * 4 + ((x / 2) % 4)] < 8)) g.fillRect(x, y, 2, 2); } }, finish); },
+    macStripes(g, W, H, P, finish) { animate(g, W, H, P, 900, (t) => { g.fillStyle = P[2]; for (let y = 0, i = 0; y < H; y += 3, i++) { const e = Math.min(1, Math.max(0, t * 2 - (i % 2) * 0.6)); g.fillRect(i % 2 ? W * (1 - e) : 0, y, W * e, 2); } }, finish); },
+    macCrossHatch(g, W, H, P, finish) { animate(g, W, H, P, 950, (t) => { g.strokeStyle = P[2]; g.lineWidth = 2; const e = easeIO(t); g.beginPath(); for (let x = 0; x < W * e; x += 6) { g.moveTo(x, 0); g.lineTo(x, H); } for (let y = 0; y < H * Math.min(1, e * 1.5); y += 6) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke(); }, finish); },
+    macChecker(g, W, H, P, finish) { animate(g, W, H, P, 900, (t) => { g.fillStyle = P[2]; const c = 4; for (let y = 0, r = 0; y < H; y += c, r++) { if (r / (H / c) > t * 1.4) break; for (let x = (r % 2) * c; x < W; x += c * 2) g.fillRect(x, y, c, c); } }, finish); },
+    macEraser(g, W, H, P, finish) { const path = zig(4, W, H, 0); animate(g, W, H, P, 1000, (t) => { const k = t * (path.length - 1), i = Math.min(path.length - 2, Math.floor(k)), f = k - i; g.fillStyle = P[2]; for (let j = 0; j <= i; j++) { const [x0, y0] = path[j]; const [x1, y1] = path[j + 1]; const ff = j < i ? 1 : f; const steps = 30; for (let s2 = 0; s2 <= steps * ff; s2++) { const u = s2 / steps; g.fillRect(x0 + (x1 - x0) * u - 10, y0 + (y1 - y0) * u - 8, 20, 16); } } }, finish); },
+    // 윈도 95
+    winCards: pieces((W, H) => 9, (W, H, P) => ({ x0: rr(0, W), d: Math.random() * 0.4, len: 0.55, c: pick(P), vx: rr(-1, 1) }), (g, a, e, t, W, H) => { for (let k = 0; k < 14 * e; k++) { const u = k / 14; const x = a.x0 + a.vx * W * 0.4 * u, y = H - Math.abs(Math.cos(u * 9)) * H * (1 - u * 0.7) - 14; g.fillStyle = a.c; g.fillRect(x, y, 16, 22); g.fillStyle = '#FFFFFF'; g.fillRect(x + 1, y + 1, 14, 2); } }),
+    winPipes(g, W, H, P, finish) { const seg = Array.from({ length: 5 }, (_, i) => ({ y: ((i + 0.5) / 5) * H, c: P[i % P.length], d: i * 0.08 })); animate(g, W, H, P, 1000, (t) => { for (const s2 of seg) { const e = Math.min(1, Math.max(0, (t - s2.d) / 0.6)); const gr = g.createLinearGradient(0, s2.y - 6, 0, s2.y + 6); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.4, s2.c); gr.addColorStop(1, '#000000'); g.fillStyle = gr; g.fillRect(0, s2.y - H / 10 - 2, W * e, H / 5 + 4); } }, finish); },
+    winWipe(g, W, H, P, finish) { const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; animate(g, W, H, P, 900, (t) => { g.fillStyle = P[2]; for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const th = (x / W) * 12 + B[((y / 2) % 4) * 4 + ((x / 2) % 4)] * 0.25; if (th < t * 17) g.fillRect(x, y, 2, 2); } }, finish); },
+    winError: pieces((W, H) => Math.round(W * H / 260), (W, H) => ({ x: Math.random() * W, y: Math.random() * H, d: Math.random() * 0.7, len: 0.2 }), (g, a, e, t, W, H, P) => { const r = 9 * e; g.fillStyle = P[2]; g.beginPath(); g.arc(a.x, a.y, r, 0, 6.28); g.fill(); g.strokeStyle = '#FFFFFF'; g.lineWidth = 2; g.beginPath(); g.moveTo(a.x - r * 0.4, a.y - r * 0.4); g.lineTo(a.x + r * 0.4, a.y + r * 0.4); g.moveTo(a.x + r * 0.4, a.y - r * 0.4); g.lineTo(a.x - r * 0.4, a.y + r * 0.4); g.stroke(); }),
+    winHourglass(g, W, H, P, finish) { animate(g, W, H, P, 1050, (t) => { const top = H * 0.5 * (1 - t), bot = H * t; g.fillStyle = P[1]; g.fillRect(0, 0, W, top); g.fillStyle = P[2]; g.fillRect(0, H - bot, W, bot); g.fillStyle = P[3]; for (let x = W * 0.05; x < W; x += W / 8) g.fillRect(x, top, 2, H - bot - top); }, finish); },
+    winBSOD(g, W, H, P, finish) { animate(g, W, H, P, 950, (t) => { g.fillStyle = P[2]; g.fillRect(0, 0, W * Math.min(1, t * 3), H); g.fillStyle = '#FFFFFF'; const rows = Math.floor(H / 8); for (let r = 0; r < rows; r++) { const len = ((r * 37) % 50 + 30) / 100 * W * Math.min(1, Math.max(0, t * 2 - r * 0.15)); g.fillRect(6, 4 + r * 8, len, 3); } }, finish); },
+    // 자연
+    flowerBloom: pieces((W, H) => Math.round(W * H / 220), (W, H, P) => ({ x: Math.random() * W, y: Math.random() * H, r: rr(6, 12), d: Math.random() * 0.65, len: 0.35, c: pick(P), rot: Math.random() * 6 }), (g, a, e, t, W, H, P) => { g.fillStyle = a.c; for (let k = 0; k < 5; k++) { const ang = a.rot + k * 1.256; g.beginPath(); g.ellipse(a.x + Math.cos(ang) * a.r * 0.6 * e, a.y + Math.sin(ang) * a.r * 0.6 * e, a.r * 0.55 * e, a.r * 0.3 * e, ang, 0, 6.28); g.fill(); } g.fillStyle = P[0]; g.beginPath(); g.arc(a.x, a.y, a.r * 0.25 * e, 0, 6.28); g.fill(); }),
+    grassGrow: pieces((W) => Math.round(W / 2.2), (W, H, P) => ({ x: Math.random() * W, h: rr(0.6, 1.4), d: Math.random() * 0.5, len: 0.45, c: pick(P), bend: rr(-8, 8) }), (g, a, e, t, W, H) => { g.strokeStyle = a.c; g.lineWidth = 3; g.beginPath(); g.moveTo(a.x, H); g.quadraticCurveTo(a.x + a.bend * 0.5, H - H * a.h * e * 0.5, a.x + a.bend * e, H - H * a.h * e); g.stroke(); }),
+    sunRays(g, W, H, P, finish) { const n = 14; animate(g, W, H, P, 1000, (t) => { for (let i = 0; i < n; i++) { const a0 = (i / n) * Math.PI * 0.5, a1 = a0 + Math.PI * 0.5 / n * Math.min(1, t * 1.5); g.fillStyle = P[i % 2 ? 1 : 2]; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, (W + H) * easeIO(t) * 1.2, a0, a1); g.closePath(); g.fill(); } }, finish); },
+    rainDrops: pieces((W, H) => Math.round(W * H / 70), (W, H, P) => ({ x: Math.random() * W, y: Math.random() * H, d: Math.random() * 0.75, len: 0.18, c: pick(P) }), (g, a, e) => { g.strokeStyle = a.c; g.lineWidth = 1.5; g.beginPath(); g.moveTo(a.x - 3 + 3 * e, a.y - 14 + 14 * e); g.lineTo(a.x, a.y); g.stroke(); if (e >= 1) { g.fillStyle = a.c; g.beginPath(); g.ellipse(a.x, a.y, 5, 2.5, 0, 0, 6.28); g.fill(); } }),
+    mudSplat: seep((x, y, W, H, n) => n(x * 0.06, y * 0.06) * W * 0.6 + Math.abs(y - H / 2) * 0.5, { soft: 0.05, rim: true, dur: 1000 }),
+    thornVines: strokes((W, H) => { const a = []; for (let x = -5; x <= W + 5; x += 9) a.push([x, H / 2 + ((x / 9) % 2 ? -1 : 1) * H * 0.45]); return a; }, { width: (W, H) => H * 0.5, bristles: 10, alpha: 0.9, dur: 1000 }),
+    // 해안가
+    bubblesUp: pieces((W, H) => Math.round(W * H / 100), (W, H, P) => ({ x: Math.random() * W, y: Math.random() * H, r: rr(3, 10), d: Math.random() * 0.7, len: 0.35, c: pick(P) }), (g, a, e, t, W, H) => { const y = a.y + (1 - e) * 20; g.fillStyle = a.c; g.beginPath(); g.arc(a.x, y, a.r * e * 1.5, 0, 6.28); g.fill(); g.strokeStyle = '#FFFFFF'; g.globalAlpha = 0.6; g.lineWidth = 1; g.beginPath(); g.arc(a.x - a.r * 0.3, y - a.r * 0.3, a.r * 0.4 * e, 3.5, 5); g.stroke(); g.globalAlpha = 1; }),
+    sandRipple(g, W, H, P, finish) { animate(g, W, H, P, 1000, (t) => { const n = 6; for (let i = 0; i < n; i++) { const e = Math.min(1, Math.max(0, t * 1.6 - i * 0.1)); g.fillStyle = P[i % 2 ? 1 : 2]; g.beginPath(); const y0 = (i / n) * H; g.moveTo(0, y0); for (let x = 0; x <= W; x += 5) g.lineTo(x, y0 + Math.sin(x * 0.08 + i) * 3); g.lineTo(W, y0 + (H / n + 4) * e); g.lineTo(0, y0 + (H / n + 4) * e); g.fill(); } }, finish); },
+    tideIn(g, W, H, P, finish) { animate(g, W, H, P, 1100, (t) => { for (let k = 0; k < 3; k++) { const e = Math.min(1, Math.max(0, t * 1.4 - k * 0.15)); const front = e * (W + 40) - 20; g.fillStyle = P[[1, 4, 2][k]]; g.beginPath(); g.moveTo(-5, 0); for (let y = 0; y <= H; y += 3) g.lineTo(front + Math.sin(y * 0.25 + t * 10 + k) * 5, y); g.lineTo(-5, H); g.fill(); } }, finish); },
+    stormRain(g, W, H, P, finish) { const L = Array.from({ length: Math.round(W * H / 40) }, () => ({ x: Math.random() * (W + H), y: Math.random() * H, d: Math.random() * 0.7 })); animate(g, W, H, P, 950, (t) => { g.fillStyle = P[3]; g.globalAlpha = t * 0.8; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.strokeStyle = P[0]; g.lineWidth = 1.2; g.beginPath(); for (const l of L) { if (t < l.d) continue; g.moveTo(l.x - l.y * 0.5, l.y); g.lineTo(l.x - l.y * 0.5 - 6, l.y + 10); } g.stroke(); }, finish); },
+    foamBurst: pieces((W, H) => Math.round(W * H / 90), (W, H, P) => { const side = Math.random() < 0.5; return { x: side ? rr(0, W * 0.4) : rr(W * 0.6, W), y: Math.random() * H, r: rr(3, 11), d: (side ? 0 : 0.1) + Math.random() * 0.6, len: 0.25, c: pick(P) }; }, (g, a, e) => { g.strokeStyle = a.c; g.fillStyle = a.c; g.globalAlpha = 0.85; g.beginPath(); g.arc(a.x, a.y, a.r * e * 1.6, 0, 6.28); g.fill(); g.globalAlpha = 1; }),
+    whirlpool(g, W, H, P, finish) { animate(g, W, H, P, 1050, (t) => { const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2; for (let k = 0; k < 4; k++) { g.strokeStyle = P[k % P.length]; g.lineWidth = H * 0.35; g.beginPath(); for (let a = 0; a < t * 18; a += 0.15) { const r = R * (1 - a / 18) + 2; const x = cx + Math.cos(a + k * 1.57) * r * 1.6, y = cy + Math.sin(a + k * 1.57) * r * 0.5; a ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } }, finish); },
+  });
+  // 테마마다 정답 4가지 · 오답 4가지
+  const THEME_FX = {
+    matrix: { ok: ['mxRain', 'mxCode', 'mxGrid', 'mxScan'], no: ['mxGlitch', 'mxCorrupt', 'mxStatic', 'mxDenied'] },
+    dear: { ok: ['dearStars', 'dearHearts', 'dearBubbles', 'dearRibbon'], no: ['dearStitch', 'dearTears', 'dearGingham', 'dearScribble'] },
+    mac: { ok: ['macDither', 'macBrush', 'macBucket', 'macStripes'], no: ['macHatch', 'macCrossHatch', 'macChecker', 'macEraser'] },
+    win: { ok: ['winProgress', 'winCards', 'winPipes', 'winWipe'], no: ['winTrail', 'winError', 'winHourglass', 'winBSOD'] },
+    nature: { ok: ['leafGrow', 'flowerBloom', 'grassGrow', 'sunRays'], no: ['leafFall', 'rainDrops', 'mudSplat', 'thornVines'] },
+    coast: { ok: ['waveRise', 'bubblesUp', 'sandRipple', 'tideIn'], no: ['tideCrash', 'stormRain', 'foamBurst', 'whirlpool'] },
+  };
+  const THEMED = new Set(Object.values(THEME_FX).flatMap((x) => x.ok.concat(x.no)));
+  const lastThemed = { ok: null, no: null };
+  function pickThemed(list, kind) { let m; do { m = list[(Math.random() * list.length) | 0]; } while (list.length > 1 && m === lastThemed[kind]); lastThemed[kind] = m; return m; }
   // 고를 목록: 픽셀(70패턴)은 4칸, 나머지 15가지는 1칸씩
   const METHOD_POOL = ['pixel', 'pixel', 'pixel', 'pixel', ...Object.keys(METHODS).filter((k) => !THEMED.has(k))];
 
@@ -438,7 +501,8 @@
     let method = METHOD_POOL[mi]; lastMethod = method;
     // 매트릭스 테마: 70% 확률로 전용 효과 (정답 = 글자 비가 쌓임, 오답 = 깨지는 글리치)
     const tfx = THEME_FX[document.documentElement.getAttribute('data-theme')];
-    if (tfx && (forcedMx || Math.random() < 0.7)) method = kind === 'ok' ? tfx[0] : tfx[1];
+    if (tfx && (forcedMx || Math.random() < 0.7)) method = forcedThemed && tfx[kind].includes(forcedThemed) ? forcedThemed : pickThemed(tfx[kind], kind);
+    forcedThemed = null;
     forcedMx = false;
     if (method !== 'pixel') { btn.dataset.pixPattern = method; METHODS[method](g, W, H, P, finish); return; }
     // 3px 격자 칸을 빠짐없이 채운다. 채우는 순서·날아오는 방향은 70가지 패턴 중 하나(직전과 겹치지 않게).
@@ -486,7 +550,7 @@
     requestAnimationFrame(frame);
   }
 
-  window.PIXOK = { forceMx: () => { forcedMx = true; }, methods: () => METHOD_POOL.slice(), forceMethod: (name) => { forcedMethod = METHOD_POOL.indexOf(name); lastMethod = null; }, play, count: () => PATTERNS.length, sizes: () => SIZE_MODES.length, force: (i) => { lastPattern = -1; forced = i; } };
+  window.PIXOK = { forceMx: (name) => { forcedMx = true; forcedThemed = name || null; }, themed: () => JSON.parse(JSON.stringify(THEME_FX)), methods: () => METHOD_POOL.slice(), forceMethod: (name) => { forcedMethod = METHOD_POOL.indexOf(name); lastMethod = null; }, play, count: () => PATTERNS.length, sizes: () => SIZE_MODES.length, force: (i) => { lastPattern = -1; forced = i; } };
   const view = () => document.getElementById('view');
   const mo = new MutationObserver(() => {
     if (!armed || Date.now() - armed > 1500) return;

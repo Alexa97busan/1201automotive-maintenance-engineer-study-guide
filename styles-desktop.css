@@ -314,8 +314,20 @@ html .btn.ai-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 2p
 /* 실전 모의고사 바로 채점 모드 */
 .q-head .instant-btn { margin-left: auto; }
 .q-head .instant-btn + .q-nav { margin-left: 6px; }
-html .btn.sm.omr-ok { background: #BFE6C8; color: #12361C; }
-html .btn.sm.omr-no { background: #F3C4C4; color: #4A1212; text-decoration: line-through; }
+/* OMR 번호판의 맞음/틀림 = 테마의 정답·오답 색 (바로 채점 모드) */
+html body .btn.sm.omr-ok { background: var(--ok-bg, #BFE6C8) !important; color: var(--ok-fg, #12361C) !important; border-color: var(--ok-bd, currentColor) !important; text-decoration: none; }
+html body .btn.sm.omr-no { background: var(--no-bg, #F3C4C4) !important; color: var(--no-fg, #4A1212) !important; border-color: var(--no-bd, currentColor) !important; text-decoration: none; }
+html body .btn.sm.omr-ok::after { content: "✓"; font-size: .75em; margin-left: 2px; }
+html body .btn.sm.omr-no::after { content: "✗"; font-size: .75em; margin-left: 2px; }
+/* "맞았습니다 / 틀렸습니다" 표시도 테마 색 배지로 */
+.verdict { display: inline-block; padding: 1px 8px; background: var(--ok-bg); color: var(--ok-fg); border: 1px solid var(--ok-bd); }
+.verdict.v-no { background: var(--no-bg); color: var(--no-fg); border-color: var(--no-bd); }
+html[data-theme="mac"] .verdict, html[data-theme="dear"] .verdict { font-family: var(--font-pixel); box-shadow: 2px 2px 0 currentColor; }
+html[data-theme="win"] .verdict { box-shadow: inset -1px -1px 0 #000, inset 1px 1px 0 #FFF; border: 0; }
+html[data-theme="nature"] .verdict { border-radius: 10px 3px 10px 3px; }
+html[data-theme="coast"] .verdict { border-radius: 999px; }
+html[data-theme="matrix"] .verdict { font-family: var(--font-mono); box-shadow: var(--ok-sh); }
+html[data-theme="matrix"] .verdict.v-no { box-shadow: var(--no-sh); }
 
 /* 원본 PDF: 최대한 크게 (제목·여백 없이 창 높이 전체) */
 html main#view.pdf-mode { max-width: none; padding: 4px 6px; }
