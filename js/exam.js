@@ -196,13 +196,15 @@
       </details>
       <div class="card">
         <div class="q-head"><span class="chip ink">${draft.idx + 1} / ${list.length}</span><span class="chip">${esc(chapterTitles[q.chapter_id] || '')}</span>
-          <button class="btn sm instant-btn ${instant ? 'on' : ''}" data-instant="1" aria-pressed="${instant}" title="고르는 즉시 정답·해설을 보여 줍니다">⚡ 바로 채점 ${instant ? 'ON' : 'OFF'}</button></div>
+          <button class="btn sm instant-btn ${instant ? 'on' : ''}" data-instant="1" aria-pressed="${instant}" title="고르는 즉시 정답·해설을 보여 줍니다">⚡ 바로 채점 ${instant ? 'ON' : 'OFF'}</button>
+          <span class="q-nav">
+            <button class="btn sm" data-prev="1" ${draft.idx === 0 ? 'disabled' : ''} title="이전 문제">◀ 이전</button>
+            <button class="btn sm" data-next="1" ${draft.idx >= list.length - 1 ? 'disabled' : ''} title="다음 문제">다음 ▶</button>
+          </span></div>
         <div class="q-stem">${esc(q.question)}</div>
         ${choiceHtml}
         ${gradeHtml}
         <div class="row" style="margin-top:14px">
-          <button class="btn sm" data-prev="1" ${draft.idx === 0 ? 'disabled' : ''}>◀ 이전</button>
-          <button class="btn sm" data-next="1" ${draft.idx >= list.length - 1 ? 'disabled' : ''}>다음 ▶</button>
           <span style="flex:1"></span>
           <button class="btn primary" data-submit="1">제출하고 채점</button>
         </div>

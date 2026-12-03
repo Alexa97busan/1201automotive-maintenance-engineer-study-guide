@@ -313,6 +313,7 @@ html .btn.ai-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 2p
 
 /* 실전 모의고사 바로 채점 모드 */
 .q-head .instant-btn { margin-left: auto; }
+.q-head .instant-btn + .q-nav { margin-left: 6px; }
 html .btn.sm.omr-ok { background: #BFE6C8; color: #12361C; }
 html .btn.sm.omr-no { background: #F3C4C4; color: #4A1212; text-decoration: line-through; }
 
