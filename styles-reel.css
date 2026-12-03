@@ -421,3 +421,26 @@ html[data-theme="reel"] .dm-win { box-shadow: var(--r-soft-lg); }
 html[data-theme="reel"].mode-desktop .dm-start { box-shadow: 0 4px 14px -2px rgba(244,194,13,.55); }
 #live-reel .lr-panel { box-shadow: 0 16px 34px -10px rgba(60,20,0,.55); }
 #live-reel .lr-epigraph { box-shadow: 0 14px 30px -10px rgba(60,20,0,.6); }
+
+
+/* ================= 바탕 디테일 2: 하프톤·종이 결·겹 핏자국·눈 정원 ================= */
+/* 하프톤 망점: 모서리로 갈수록 진해지는 주황 점 (실크스크린 포스터 인쇄 느낌) */
+#live-reel .lr-halftone { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(196,110,0,.55) 1.6px, transparent 2.2px); background-size: 9px 9px;
+  -webkit-mask-image: radial-gradient(ellipse at 45% 45%, transparent 38%, #000 100%); mask-image: radial-gradient(ellipse at 45% 45%, transparent 38%, #000 100%); }
+#live-reel .lr-halftone.h2 { background-image: radial-gradient(circle, rgba(193,18,31,.5) 2.4px, transparent 3px); background-size: 14px 14px; background-position: 4px 6px;
+  -webkit-mask-image: linear-gradient(200deg, #000 0%, transparent 30%); mask-image: linear-gradient(200deg, #000 0%, transparent 30%); opacity: .55; }
+/* 종이 섬유 결 */
+#live-reel .lr-paper { position: absolute; inset: 0; background: url("assets/reel/paper.svg") 0 0 / 300px 300px; mix-blend-mode: multiply; opacity: .55; }
+/* 일본도 새 비율 */
+#live-reel .lr-katana { aspect-ratio: 1000 / 70; filter: drop-shadow(0 14px 14px rgba(70,35,0,.35)) drop-shadow(0 3px 3px rgba(0,0,0,.3)); }
+#live-reel .lr-katana::after { top: 26%; height: 26%; }
+/* 핏자국 겹: 큰 것 위로 작은 것이 겹쳐 튐 */
+#live-reel .lr-splat { filter: drop-shadow(0 4px 6px rgba(80,0,0,.25)); }
+#live-reel .lr-splat.s4 { left: calc(14vw + min(66vh, 42vw)); top: calc(63vh - min(30vh, 19vw)); width: min(20vh, 14vw); height: min(15vh, 10vw); background-image: url("assets/reel/splat-c.svg"); transform: rotate(-30deg); }
+#live-reel .lr-splat.s5 { right: min(26vh, 18vw); top: 22vh; width: min(16vh, 11vw); height: min(12vh, 8vw); background-image: url("assets/reel/splat-b.svg"); transform: rotate(140deg) scale(.9); opacity: .9; }
+#live-reel .lr-splat.s6 { left: 22vw; top: 30vh; width: 10vh; height: 8vh; background-image: url("assets/reel/splat-a.svg"); transform: rotate(60deg); opacity: .75; }
+/* 눈 내리는 정원: 그림 + 두 겹 눈(느린 큰 눈·빠른 작은 눈) */
+#live-reel .lr-panel { width: 170px; height: 238px; background: url("assets/reel/garden.svg") center / cover no-repeat; border: 5px solid #0E0B08; outline: 2px solid #FFD400; outline-offset: -9px; }
+#live-reel .lr-panel::before { background-image: radial-gradient(#FFF 1.7px, transparent 2.3px), radial-gradient(rgba(255,255,255,.9) 1.1px, transparent 1.6px), radial-gradient(rgba(255,255,255,.7) .8px, transparent 1.2px); background-size: 53px 47px, 29px 37px, 19px 23px; background-position: 7px 3px, 18px 11px, 4px 15px; animation: lrSnow2 11s linear infinite; }
+@keyframes lrSnow2 { from { background-position: 7px 3px, 18px 11px, 4px 15px; } to { background-position: 60px 473px, 0 677px, -15px 935px; } }
+#live-reel .lr-panel::after { content: "雪の庭"; left: 10px; bottom: 9px; font: 700 15px/1 'Hahmlet', serif; color: #0E0B08; background: #FFD400; padding: 3px 6px; letter-spacing: .1em; }
