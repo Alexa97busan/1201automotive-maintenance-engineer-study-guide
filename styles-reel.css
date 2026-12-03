@@ -473,3 +473,16 @@ html[data-theme="reel"].mode-desktop .dm-task-btn.on { background: rgba(255,255,
 html[data-theme="reel"].mode-desktop .dm-clock { color: #F3EAD3; font: 400 18px/1 'Bebas Neue', sans-serif; letter-spacing: .12em; }
 html[data-theme="reel"].mode-desktop .dm-taskbar .dm-live-btn { background: transparent; color: #F3EAD3; border: 1px solid #C1121F; border-radius: 0; }
 html[data-theme="reel"].mode-desktop .dm-taskbar .dm-live-btn[aria-pressed="true"] { background: #C1121F; color: #FFFFFF; }
+
+/* ===== 문제 창: 뒷배경 검정 + 가독성 ===== */
+html.embed body { background-color: #0E0B08; background-image: radial-gradient(ellipse at 50% 0%, rgba(193,18,31,.14), transparent 60%), var(--r-grain-soft); background-size: 100% 100%, 160px; background-attachment: fixed, scroll; color: #F3EAD3; }
+html.embed .page-title { color: #F4C20D; text-shadow: none; }
+html.embed .page-title .label { color: #FF5A66; }
+html.embed .muted, html.embed .mono { color: #E6DABD; opacity: 1; }
+html.embed .card .muted, html.embed .card .mono { color: #3A2C18; }
+html.embed .card-title-row .muted, html.embed .card-title-row .mono { color: #F3EAD3; }
+html.embed .card { box-shadow: 0 22px 44px -14px rgba(0,0,0,.85), 0 0 0 1px rgba(244,194,13,.18); }
+.choice:not(.ok):not(.no-ok) { background-color: #FFFBEF; background-image: none; color: #120E08; font-weight: 500; font-size: 17px; }
+.choice:not(.ok):not(.no-ok):hover:not(:disabled) { background-color: #FFF1C4; }
+.q-stem { color: #0E0B08; font-weight: 700; }
+.card::after { width: 64px; height: 50px; right: -26px; top: -30px; opacity: .85; z-index: 0; }

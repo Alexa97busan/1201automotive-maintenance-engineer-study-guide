@@ -3,7 +3,7 @@
       같은 글은 10분 안에 다시 하지 않는다. 설정 decode(기본 켬)
    2) 결과 점수: 숫자가 굴러가다 왼쪽부터 멈추고, 멈추면 테마 모양으로 한 번 튄다(CSS .fx-rolled)
    3) 가끔 화면 연출: 30~70초에 한 번 (맨 바깥 창에서만). 설정 glitch(기본 켬)
-      매트릭스 = 글리치, 디어 = 반짝이, 올드맥 = 화면 다시 그리기 선, 윈도 95 = 창 확대 테두리, 자연 = 낙엽, 해안가 = 물빛 일렁임 */
+      매트릭스 = 글리치, 디어 = 반짝이, 올드맥 = 화면 다시 그리기 선, 윈도 95 = 창 확대 테두리, 자연 = 낙엽, 해안가 = 물빛 일렁임, 복수극 = 빨간 페인트 튐 */
 (function () {
   const root = document.documentElement;
   const theme = () => root.getAttribute('data-theme') || 'dear';
@@ -106,7 +106,23 @@
     win() { const L = layer('fx-zoomrects', 700); for (let i = 0; i < 4; i++) { const r = document.createElement('i'); r.style.animationDelay = i * 0.07 + 's'; L.appendChild(r); } },
     nature() { const L = layer('fx-leaves', 4200); for (let i = 0; i < 7; i++) { const s = document.createElement('i'); s.textContent = ['❦', '☘', '✿'][i % 3]; s.style.top = Math.random() * 70 + 'vh'; s.style.animationDelay = Math.random() * 1.2 + 's'; s.style.fontSize = 14 + Math.random() * 14 + 'px'; L.appendChild(s); } },
     coast() { layer('fx-shimmer', 1500); },
-    reel() { const L = layer('fx-reel', 1400); for (let i = 0; i < 4; i++) { const s = document.createElement('i'); s.style.left = Math.random() * 100 + 'vw'; s.style.animationDelay = Math.random() * 0.5 + 's'; L.appendChild(s); } L.appendChild(document.createElement('b')); },
+    reel() { // 빨간 페인트가 살짝 튄다: 큰 자국 1~2개 + 사방으로 튀는 작은 방울
+      const L = layer('fx-paint', 2600);
+      const n = 1 + (Math.random() < 0.5 ? 1 : 0);
+      for (let k = 0; k < n; k++) {
+        const x = 12 + Math.random() * 76, y = 12 + Math.random() * 70, size = 90 + Math.random() * 90;
+        const s = document.createElement('i');
+        s.className = 'pt-splat';
+        s.style.cssText = `left:${x}vw;top:${y}vh;width:${size}px;height:${size * 0.75}px;background-image:url("assets/reel/splat-${'abc'[(Math.random() * 3) | 0]}.svg");--r:${(Math.random() * 360) | 0}deg;animation-delay:${k * 0.18}s`;
+        L.appendChild(s);
+        for (let j = 0; j < 9; j++) {
+          const d = document.createElement('b');
+          const a = Math.random() * Math.PI * 2, dist = size * (0.5 + Math.random() * 0.9), r = 3 + Math.random() * 7;
+          d.style.cssText = `left:${x}vw;top:${y}vh;width:${r}px;height:${r}px;--dx:${Math.cos(a) * dist}px;--dy:${Math.sin(a) * dist}px;animation-delay:${k * 0.18 + 0.03}s`;
+          L.appendChild(d);
+        }
+      }
+    },
   };
   if (window.top === window && !reduce) {
     const next = () => setTimeout(tick, 30000 + Math.random() * 40000);
