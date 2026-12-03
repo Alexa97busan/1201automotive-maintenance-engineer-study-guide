@@ -188,3 +188,22 @@ if __name__ == '__main__':
     splat('splat-c.svg', 27, w=300, h=220, ang=20)
     garden(); paper()
     print('ok')
+
+
+def paper_sheet():
+    """문제 푸는 창용 종이 결 타일 (투명 바탕 위 섬유·얼룩·티끌, multiply 로 겹쳐 쓴다)"""
+    rnd = random.Random(21)
+    specks = ''.join(f'<circle cx="{rnd.uniform(3, 397):.0f}" cy="{rnd.uniform(3, 397):.0f}" r="{rnd.uniform(.3, .9):.1f}" fill="#4A3A1E" opacity="{rnd.uniform(.15, .45):.2f}"/>' for _ in range(60))
+    fibers = ''.join(f'<path d="M{x:.0f},{y:.0f} q{rnd.uniform(4, 10):.0f},{rnd.uniform(-3, 3):.0f} {rnd.uniform(10, 26):.0f},{rnd.uniform(-2, 2):.0f}" fill="none" stroke="#8C6E3C" stroke-width=".5" opacity="{rnd.uniform(.12, .3):.2f}"/>'
+                     for x, y in ((rnd.uniform(10, 360), rnd.uniform(10, 390)) for _ in range(70)))
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400">
+<filter id="mottle" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency=".006" numOctaves="3" seed="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .40  0 0 0 0 .15  0 0 0 -2.2 1.25"/></filter>
+<filter id="fib" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency=".025 .5" numOctaves="3" seed="8" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .33  0 0 0 0 .12  0 0 0 -1.9 1.05"/></filter>
+<filter id="grain" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="12" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .22  0 0 0 0 .08  0 0 0 -2.6 1.45"/></filter>
+<rect width="400" height="400" filter="url(#fib)" opacity=".45"/>
+<rect width="400" height="400" filter="url(#grain)" opacity=".5"/>
+{fibers}{specks}</svg>'''
+    open(os.path.join(OUT, 'paper-sheet.svg'), 'w').write(svg)
+
+
+paper_sheet()

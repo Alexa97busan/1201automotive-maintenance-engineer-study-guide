@@ -444,3 +444,10 @@ html[data-theme="reel"].mode-desktop .dm-start { box-shadow: 0 4px 14px -2px rgb
 #live-reel .lr-panel::before { background-image: radial-gradient(#FFF 1.7px, transparent 2.3px), radial-gradient(rgba(255,255,255,.9) 1.1px, transparent 1.6px), radial-gradient(rgba(255,255,255,.7) .8px, transparent 1.2px); background-size: 53px 47px, 29px 37px, 19px 23px; background-position: 7px 3px, 18px 11px, 4px 15px; animation: lrSnow2 11s linear infinite; }
 @keyframes lrSnow2 { from { background-position: 7px 3px, 18px 11px, 4px 15px; } to { background-position: 60px 473px, 0 677px, -15px 935px; } }
 #live-reel .lr-panel::after { content: "雪の庭"; left: 10px; bottom: 9px; font: 700 15px/1 'Hahmlet', serif; color: #0E0B08; background: #FFD400; padding: 3px 6px; letter-spacing: .1em; }
+
+/* ================= 문제 푸는 창: 종이 질감 (섬유·얼룩·티끌 + 바랜 가장자리) ================= */
+html.embed body { background-color: #F1E4C2; background-image: radial-gradient(ellipse 60% 45% at 22% 30%, rgba(150,105,35,.10), transparent 70%), radial-gradient(ellipse 50% 40% at 78% 72%, rgba(150,105,35,.09), transparent 70%), radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(120,80,20,.18) 100%), url("assets/reel/paper-sheet.svg"); background-size: 100% 100%, 100% 100%, 100% 100%, 400px 400px; background-attachment: fixed, fixed, fixed, scroll; }
+.card { background-color: #FBF2DA; background-image: radial-gradient(ellipse 60% 45% at 22% 30%, rgba(150,105,35,.10), transparent 70%), radial-gradient(ellipse 50% 40% at 78% 72%, rgba(150,105,35,.09), transparent 70%), radial-gradient(ellipse at 50% 45%, transparent 60%, rgba(140,95,30,.16) 100%), url("assets/reel/paper-sheet.svg"); background-size: 100% 100%, 100% 100%, 100% 100%, 400px 400px; box-shadow: var(--r-soft), inset 0 0 18px rgba(140,95,30,.18); }
+.choice:not(.ok):not(.no-ok) { background-color: #FFF8E6; background-image: url("assets/reel/paper-sheet.svg"); background-size: 400px 400px; }
+.choice:not(.ok):not(.no-ok):hover:not(:disabled) { background-color: #FFF0C2; }
+.q-stem { background: linear-gradient(90deg, rgba(244,194,13,.16), transparent 70%); }
