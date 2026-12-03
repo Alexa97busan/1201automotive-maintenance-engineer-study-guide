@@ -717,7 +717,32 @@ html body .choice.ok.pix-run .no, html body .choice.no-ok.pix-run .no { color: i
 .count-opt small { font-size: .8em; }
 .count-opt i { font-style: normal; font-size: .72em; opacity: .75; }
 .count-opt:hover { opacity: 1; transform: translateY(-1px); }
-.count-opt.on { opacity: 1; background: var(--ok-bg, #2fa84f); color: var(--ok-fg, #fff); border-color: var(--ok-bd, currentColor); box-shadow: var(--ok-sh, none); }
+.count-opt.on { opacity: 1; font-weight: 700; }
+/* 테마별 문제 수 버튼: 고른 칸은 그 테마의 '선택됨' 모양 */
+html[data-theme="mac"] .count-opt { font-family: var(--font-pixel); background: #FFFFFF; color: #000000; border: 2px solid #000000; opacity: 1; }
+html[data-theme="mac"] .count-opt:hover { background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px; color: #000; }
+html[data-theme="mac"] .count-opt:hover b, html[data-theme="mac"] .count-opt:hover small, html[data-theme="mac"] .count-opt:hover i { background: #FFFFFF; padding: 0 3px; }
+html[data-theme="mac"] .count-opt.on { background: #000000; color: #FFFFFF; box-shadow: 3px 3px 0 #000000; }
+html[data-theme="dear"] .count-opt { background: var(--d-paper); color: var(--d-ink); border: 1px solid var(--d-ink); box-shadow: var(--d-bevel); opacity: 1; }
+html[data-theme="dear"] .count-opt:hover { background: #FFFFFF; }
+html[data-theme="dear"] .count-opt.on { background: var(--d-navy); color: #FFFFFF; box-shadow: 3px 3px 0 var(--d-pink); }
+html[data-theme="dear"] .count-opt.on i { opacity: .9; }
+html[data-theme="win"] .count-opt { background: #C0C0C0; color: #000000; border: 0; opacity: 1; box-shadow: inset -1px -1px 0 #000, inset 1px 1px 0 #FFF, inset -2px -2px 0 #808080, inset 2px 2px 0 #DFDFDF; }
+html[data-theme="win"] .count-opt.on { background: repeating-conic-gradient(#C0C0C0 0 25%, #FFFFFF 0 50%) 0 0 / 2px 2px; color: #000080; box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #FFF, inset 2px 2px 0 #808080, inset -2px -2px 0 #DFDFDF; }
+html[data-theme="win"] .count-opt.on b { outline: 1px dotted #000; outline-offset: 2px; }
+html[data-theme="win"] .count-opt:hover { transform: none; }
+html[data-theme="nature"] .count-opt { background: var(--d-paper); color: var(--d-ink); border: 1px solid rgba(31, 58, 36, .35); border-radius: 14px 4px 14px 4px; opacity: 1; }
+html[data-theme="nature"] .count-opt:hover { background: var(--d-mint); }
+html[data-theme="nature"] .count-opt.on { background: linear-gradient(160deg, var(--d-sky), var(--d-navy)); color: #FFFFFF; border-color: var(--d-navy); box-shadow: 0 4px 12px rgba(47, 107, 58, .35); }
+html[data-theme="nature"] .count-opt.on small::after { content: " ✿"; }
+html[data-theme="coast"] .count-opt { background: var(--d-paper); color: var(--d-ink); border: 1px solid rgba(28, 53, 80, .3); border-radius: 12px; opacity: 1; }
+html[data-theme="coast"] .count-opt:hover { background: var(--d-mint); }
+html[data-theme="coast"] .count-opt.on { background: linear-gradient(180deg, var(--d-sky), var(--d-navy)); color: #FFFFFF; border-color: var(--d-navy); box-shadow: 0 6px 14px rgba(45, 111, 168, .35), inset 0 -4px 0 rgba(255, 255, 255, .25); }
+html[data-theme="coast"] .count-opt.on small::after { content: " ≈"; }
+html[data-theme="matrix"] .count-opt { font-family: var(--font-mono); background: transparent; color: var(--matrix-phosphor); border: 1px solid rgba(var(--ph-rgb), .35); opacity: .75; }
+html[data-theme="matrix"] .count-opt:hover { border-color: var(--matrix-phosphor); opacity: 1; box-shadow: var(--glow); }
+html[data-theme="matrix"] .count-opt.on { background: var(--matrix-phosphor); color: var(--matrix-void); border-color: var(--matrix-phosphor); box-shadow: var(--glow); opacity: 1; }
+html[data-theme="matrix"] .count-opt.on b::before { content: "> "; }
 @media (max-width: 560px) { .count-seg { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* 채점 피드백 알림 (js/feedback.js): 연속 정답·진도. 테마 정답 색을 따른다 */
