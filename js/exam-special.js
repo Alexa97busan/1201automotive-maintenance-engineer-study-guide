@@ -16,7 +16,7 @@
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { draft: {}, history: {} }; } catch (e) { return { draft: {}, history: {} }; } }
   function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
   async function get(id) {
-    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261203x').then((r) => r.json()); }
+    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261203y').then((r) => r.json()); }
     return cache[id];
   }
   const norm = (s) => String(s || '').toLowerCase().replace(/[\s()]/g, '');
@@ -95,6 +95,13 @@
       : `<textarea class="sp-in" rows="${q.type === 'essay' ? 4 : 2}" data-q="${q.n}" placeholder="${ph}" ${dis}>${esc(a || '')}</textarea>`;
   }
 
+  // 구글 AI 검색에 넣을 문제 글: 형식마다 보기를 붙인다
+  function aiText(q) {
+    if (q.type === 'mc') return q.q + '\n' + q.choices.map((c, i) => (i + 1) + '. ' + c).join('\n');
+    if (q.type === 'ox') return '[O/X 진위형] ' + q.q + '\n1. O\n2. X';
+    if (q.type === 'match') return '[선긋기형] ' + q.q + '\n왼쪽: ' + q.left.map((l, i) => (i + 1) + ') ' + l).join('  ') + '\n오른쪽: ' + q.right.map((r, j) => String.fromCharCode(65 + j) + ') ' + r).join('  ');
+    return '[' + (q.type === 'calc' ? '계산형 (계산식과 정답)' : q.type === 'essay' ? '서술형' : '단답형') + ' — 보기 없음, 답을 직접 써야 함] ' + q.q;
+  }
   function card(q, a, h, checkBtn) {
     const graded = !!h;
     let gradeHtml = '';
@@ -113,6 +120,7 @@
       <div class="q-stem">${esc(q.q)}</div>
       ${q.img ? `<img src="${q.img}" alt="${q.n}번 그림" style="max-width:100%;background:#fff;margin:6px 0 10px;border:1px solid currentColor" />` : ''}
       ${qBody(q, a, graded)}
+      ${window.EXAM_AI ? `<div class="row" style="margin-top:10px">${window.EXAM_AI(aiText(q))}</div>` : ''}
       ${checkBtn ? `<div class="row" style="margin-top:8px"><button class="btn sm" data-check="${q.n}">⚡ 채점하기</button></div>` : ''}
       ${gradeHtml}
     </div>`;

@@ -94,13 +94,15 @@
   ].join('\n');
 
   // 구글 AI 검색: 문제가 입력된 구글 AI 모드를 새 창(탭)으로 바로 연다. 일반 링크라 팝업 차단에 걸리지 않는다.
-  function aiBtn(q) {
-    const text = AI_PROMPT + '\n' + q.question + '\n' + q.choices.map((c, i) => (i + 1) + '. ' + c).join('\n');
+  function aiBtn(q) { return aiBtnText(q.question + '\n' + q.choices.map((c, i) => (i + 1) + '. ' + c).join('\n')); }
+  function aiBtnText(body) {
+    const text = AI_PROMPT + '\n' + body;
     const url = 'https://www.google.com/search?udm=50&q=' + encodeURIComponent(text);
     return `<a class="btn sm ai-btn" data-ai-win href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="이 문제를 구글 AI가 쉽게 풀어 설명해 줍니다"><span class="ai-spark" aria-hidden="true">✦</span>구글 AI로 풀이 보기</a>`;
   }
 
   // 구글 AI 검색은 크롬의 완전히 새로운 창(팝업 창)으로 연다. 브라우저가 팝업을 막으면 일반 링크(새 탭)로 대신 열린다.
+  window.EXAM_AI = aiBtnText;  // 특별 회차(exam-special.js)도 같은 버튼을 쓴다
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[data-ai-win]');
     if (!a) return;
@@ -211,7 +213,7 @@
       return `<button class="choice ${cls}" data-choice="${i + 1}" ${graded ? 'disabled' : ''}><span class="no">${i + 1}</span><span class="txt">${esc(c)}</span></button>`;
     }).join('');
     const gradeHtml = graded ? `<div class="answer-line">정답: <span class="ans">${q.answer}</span> · ${myPick === Number(q.answer) ? '<span class="verdict v-ok">✓ 맞았습니다</span>' : '<span class="verdict v-no">✗ 틀렸습니다</span>'}</div>
-        <div class="explain"><p>${esc(q.explanation)}</p></div>${hintHtml(q, myPick)}<div class="row" style="margin-top:10px">${aiBtn(q)}</div>` : '';
+        <div class="explain"><p>${esc(q.explanation)}</p></div>${hintHtml(q, myPick)}` : '';
     view.innerHTML = `
       <div class="page-title"><span class="label">${no}회 · ${list.length}문항 · 진행 중</span>실전 모의고사 ${no}회</div>
       <details class="card omr-panel" ${omrOpen() ? 'open' : ''}>
@@ -236,6 +238,7 @@
           <button class="q-star ${bm ? 'on' : ''}" data-bookmark="${esc(q.id)}" aria-pressed="${bm ? 'true' : 'false'}" title="${bm ? '북마크 해제' : '북마크'}">${bm ? '★' : '☆'}</button>
         </div>
         ${choiceHtml}
+        <div class="row" style="margin-top:10px">${aiBtn(q)}</div>
         ${gradeHtml}
         <div class="row" style="margin-top:14px">
           <span style="flex:1"></span>
