@@ -229,8 +229,42 @@ def icon_font(ic, th):
     dn = ic.layer('no'); dn.polygon([(56, 62), (63, 52), (49, 52)], fill=255); dn.rectangle([54, 42, 58, 52], fill=255)
 
 
+def icon_folder(ic, th):
+    # 폴더: 뒤판 + 탭, 안에 꽂힌 종이 두 장, 앞판(살짝 기울어진 입구), 이름표
+    back = ic.layer('wood'); back.polygon([(4, 14), (22, 14), (27, 19), (60, 19), (60, 56), (4, 56)], fill=255)
+    p1 = ic.layer('paper'); p1.polygon([(12, 12), (46, 9), (49, 40), (14, 42)], fill=255)
+    l1 = ic.layer('line', shade=False)
+    for k in range(3):
+        l1.line([(17, 18 + k * 5), (42, 16 + k * 5)], fill=255)
+    p2 = ic.layer('glass'); p2.rectangle([20, 16, 54, 42], fill=255)
+    l2 = ic.layer('a2', shade=False)
+    for k in range(3):
+        l2.line([(24, 22 + k * 5), (48, 22 + k * 5)], fill=255)
+    front = ic.layer('folder'); front.polygon([(2, 28), (62, 28), (58, 58), (6, 58)], fill=255)
+    lip = ic.layer('a1', shade=False); lip.line([(3, 29), (61, 29)], fill=255)
+    tag = ic.layer('paper'); tag.rectangle([22, 38, 42, 46], fill=255)
+    tl = ic.layer('ink', shade=False); tl.line([(25, 42), (39, 42)], fill=255)
+
+
+def icon_memo(ic, th):
+    # 메모장: 위쪽 묶음 띠 + 줄 쳐진 종이 + 접힌 아래 모서리 + 연필
+    pad = ic.layer('paper'); pad.polygon([(8, 10), (50, 10), (50, 48), (40, 58), (8, 58)], fill=255)
+    fold = ic.layer('metal', shade=False); fold.polygon([(40, 58), (40, 48), (50, 48)], fill=255)
+    top = ic.layer('a1'); top.rectangle([6, 4, 52, 13], fill=255)
+    holes = ic.layer('dark', shade=False)
+    for x in range(12, 50, 7):
+        holes.rectangle([x, 7, x + 2, 9], fill=255)
+    ruled(ic, 12, 46, range(20, 46, 6), 'line')
+    mg = ic.layer('no', shade=False); mg.line([(15, 15), (15, 56)], fill=255)
+    tx = ic.layer('ink', shade=False)
+    tx.line([(18, 19), (38, 19)], fill=255); tx.line([(18, 25), (44, 25)], fill=255); tx.line([(18, 31), (32, 31)], fill=255)
+    pen = ic.layer('a3'); pen.polygon([(40, 48), (56, 24), (62, 28), (46, 52)], fill=255)
+    cap = ic.layer('a1'); cap.polygon([(56, 24), (58, 21), (63, 25), (62, 28)], fill=255)
+    tip = ic.layer('wood'); tip.polygon([(40, 48), (46, 52), (39, 56)], fill=255)
+
+
 ICONS = {'01': icon_exam, '07': icon_practice, '11': icon_notes, '10': icon_theory, '12': icon_external,
-         '09': icon_settings, '13': icon_theme, '14': icon_font}
+         '09': icon_settings, '13': icon_theme, '14': icon_font, '15': icon_folder, '16': icon_memo}
 
 # ---------------- 테마 마무리 ----------------
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
@@ -357,6 +391,11 @@ def finish_matrix(img, mask, seed):
     d.rectangle([0, 0, S - 1, S - 1], outline=(90, 90, 90, 255))
     d.point([(1, 1), (S - 2, 1), (1, S - 2), (S - 2, S - 2)], fill=(200, 200, 200, 255))
     return base
+
+
+FOLDER = {'dear': '#F6D776', 'win': '#FFFF00', 'nature': '#E0B45A', 'coast': '#F3D48A', 'new': '#D4D4D4', 'matrix': '#8A8A8A'}
+for _k, _v in FOLDER.items():
+    PAL[_k]['folder'] = _v
 
 
 def build():
