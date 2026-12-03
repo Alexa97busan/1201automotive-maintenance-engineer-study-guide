@@ -14,11 +14,11 @@
   --line1: 1px solid var(--d-ink);
   --shadow: 6px 6px 0 var(--r-red);
   --shadow-sm: 3px 3px 0 var(--d-ink);
-  /* 영문·숫자는 Bebas Neue, 한글은 가독성 좋은 Pretendard(굵게). 아주 굵은 Black Han Sans 는 큰 제목에만 */
+  /* 영문·숫자는 Bebas Neue, 한글은 가독성 좋은 Pretendard(굵게). 제목은 명조 계열 Hahmlet(영화 자막·제목 카드 느낌) */
   --font-pixel: 'Bebas Neue', 'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif;
   --font-body: 'Pretendard Variable', Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
   --font-kr-bold: 'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif;
-  --font-title: 'Black Han Sans', 'Bebas Neue', 'Noto Sans KR', sans-serif;
+  --font-title: 'Hahmlet', 'Bebas Neue', 'Noto Sans KR', sans-serif;
   --matrix-void: var(--d-paper);
   --matrix-bloom: var(--d-ink);
   --matrix-phosphor: var(--d-ink);
@@ -275,7 +275,7 @@ html.embed #live-reel { display: none; }
 #live-reel .lr-field { position: absolute; inset: 0; background: radial-gradient(ellipse at 60% 40%, #FFE14D, #FFD400 55%, #F2B900 100%); }
 /* 아주 굵은 검정 글자 두 줄 (합 / 격) — 오른쪽에 꽉 차게 */
 #live-reel .lr-type { position: absolute; right: 4vw; top: 50%; transform: translateY(-52%); display: flex; flex-direction: column; align-items: flex-end;
-  font: 400 min(36vh, 24vw)/0.86 'Black Han Sans', sans-serif; color: #0E0B08; letter-spacing: -.02em; }
+  font: 800 min(34vh, 23vw)/0.9 'Hahmlet', sans-serif; color: #0E0B08; letter-spacing: -.02em; }
 #live-reel .lr-type span { display: block; }
 #live-reel .lr-type small { display: block; margin-top: 2.2vh; font: 700 min(2.4vh, 1.6vw)/1 'Bebas Neue', sans-serif; letter-spacing: .5em; color: #0E0B08; }
 /* 글자를 사선으로 가르는 핏자국 칼자국 */
@@ -293,13 +293,13 @@ html.embed #live-reel { display: none; }
 @keyframes lrGlint { 0% { background-position: -20% 0; } 14% { background-position: 120% 0; } 100% { background-position: 120% 0; } }
 /* 세로 띠: 검정 바탕 노란 일본어 (영화 포스터의 세로 제목 띠) */
 #live-reel .lr-vert { position: absolute; right: 0; top: 0; bottom: 44px; width: 46px; background: #0E0B08; color: #FFD400; writing-mode: vertical-rl;
-  display: flex; align-items: center; justify-content: space-around; font: 400 22px/1 'Black Han Sans', 'Noto Sans KR', sans-serif; letter-spacing: .5em; }
+  display: flex; align-items: center; justify-content: space-around; font: 600 22px/1 'Hahmlet', 'Noto Sans KR', sans-serif; letter-spacing: .5em; }
 #live-reel .lr-vert i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: #C1121F; }
 /* 왼쪽 아래 작은 일러스트 패널: 눈 내리는 밤의 정원과 붉은 해 */
 #live-reel .lr-panel { position: absolute; left: 40vw; bottom: 64px; width: 130px; height: 180px; border: 4px solid #0E0B08; box-shadow: 6px 6px 0 #C1121F;
   background: radial-gradient(circle at 50% 38%, #E0303A 0 22px, transparent 23px), linear-gradient(180deg, #13284F, #2E5C9E 70%, #EAF2FA 70%); overflow: hidden; }
 #live-reel .lr-panel::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#FFF 1.2px, transparent 1.6px), radial-gradient(#FFF 1px, transparent 1.4px); background-size: 22px 22px, 15px 15px; background-position: 0 0, 7px 9px; animation: lrSnow 6s linear infinite; }
-#live-reel .lr-panel::after { content: "雪"; position: absolute; left: 8px; bottom: 6px; font: 400 26px/1 'Black Han Sans', serif; color: #0E0B08; }
+#live-reel .lr-panel::after { content: "雪"; position: absolute; left: 8px; bottom: 6px; font: 400 26px/1 'Hahmlet', serif; color: #0E0B08; }
 @keyframes lrSnow { from { background-position: 0 0, 7px 9px; } to { background-position: 0 220px, 7px 229px; } }
 /* 필름 그레인·스크래치·깜빡임 (노란 화면에서는 은은하게) */
 #live-reel .lr-grain { position: absolute; inset: -60px; background: var(--r-grain); background-size: 160px; opacity: .22; mix-blend-mode: multiply; animation: lrGrain .5s steps(1) infinite; }
@@ -388,3 +388,36 @@ html { scrollbar-color: #FFD400 #0E0B08; }
 /* 칼 모양 커서 */
 html, body { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2 L20 17 L17 20 Z' fill='%23F2F4F6' stroke='%23111' stroke-width='1'/%3E%3Cpath d='M17 15 L22 20 M15 17 L20 22' stroke='%23C9962B' stroke-width='2.5'/%3E%3Cpath d='M20 20 L29 29' stroke='%23111' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M22 22 L27 27' stroke='%23F4C20D' stroke-width='1' stroke-dasharray='1.5 1.5'/%3E%3C/svg%3E") 2 2, auto; }
 a, button, .btn, .choice, .dm-icon, label, select { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2 L20 17 L17 20 Z' fill='%23FFD400' stroke='%23111' stroke-width='1'/%3E%3Cpath d='M17 15 L22 20 M15 17 L20 22' stroke='%23C1121F' stroke-width='2.5'/%3E%3Cpath d='M20 20 L29 29' stroke='%23111' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") 2 2, pointer; }
+
+
+/* ================= 덜 굵게: 제목은 Hahmlet(명조), 본문 굵기는 700 이하 ================= */
+.page-title { font-family: 'Hahmlet', serif; font-weight: 800; text-shadow: 0 2px 0 rgba(193,18,31,.55), 0 10px 24px rgba(193,18,31,.25); }
+html.embed .page-title { text-shadow: 0 2px 0 rgba(244,194,13,.9), 0 10px 22px rgba(120,60,0,.18); }
+.card h3, .card > h3, .card-title-row h3 { font-family: 'Hahmlet', serif; font-weight: 700; font-size: 19px; letter-spacing: 0; }
+.label, .page-title .label, .nav a, .btn, .chip, th, .block-head, .toast { font-weight: 700; }
+html[data-theme="reel"] .dm-win-title { font-family: 'Hahmlet', serif; font-weight: 700; font-size: 15px; }
+html[data-theme="reel"] .dm-ico-label { font-weight: 700; }
+.q-stem { font-weight: 600; }
+.stat-num { text-shadow: 0 2px 0 rgba(244,194,13,.9), 0 8px 18px rgba(193,18,31,.22); }
+
+/* ================= 그림자: 딱 떨어지는 빨강·검정 줄 대신 은은한 그라데이션 ================= */
+:root {
+  --r-soft: 0 1px 2px rgba(23,17,11,.18), 0 8px 18px -6px rgba(110,30,10,.28), 0 22px 40px -18px rgba(193,18,31,.30);
+  --r-soft-sm: 0 1px 2px rgba(23,17,11,.2), 0 5px 12px -4px rgba(110,30,10,.28);
+  --r-soft-lg: 0 2px 4px rgba(0,0,0,.25), 0 18px 40px -10px rgba(60,20,0,.45), 0 40px 80px -30px rgba(193,18,31,.45);
+  --shadow: var(--r-soft); --shadow-sm: var(--r-soft-sm);
+}
+.card, .block, table { box-shadow: var(--r-soft); }
+.btn, .btn.sm { box-shadow: var(--r-soft-sm); }
+.btn:hover:not(:disabled) { box-shadow: 0 2px 3px rgba(0,0,0,.2), 0 10px 22px -6px rgba(193,18,31,.4); }
+.btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.choice.ok { box-shadow: 0 1px 2px rgba(0,0,0,.15), 0 10px 24px -8px rgba(201,154,0,.65); }
+.choice.no-ok { box-shadow: 0 1px 2px rgba(0,0,0,.15), 0 10px 24px -8px rgba(193,18,31,.55); }
+.toast { box-shadow: var(--r-soft-lg); }
+html[data-theme="reel"] .dm-ico-label { box-shadow: 0 4px 10px -2px rgba(60,20,0,.45); }
+html[data-theme="reel"] .dm-icon.sel .dm-ico-label { box-shadow: 0 4px 12px -2px rgba(193,18,31,.6); }
+html[data-theme="reel"] .dm-ctx, html[data-theme="reel"].mode-desktop .dm-menu { box-shadow: var(--r-soft-lg); }
+html[data-theme="reel"] .dm-win { box-shadow: var(--r-soft-lg); }
+html[data-theme="reel"].mode-desktop .dm-start { box-shadow: 0 4px 14px -2px rgba(244,194,13,.55); }
+#live-reel .lr-panel { box-shadow: 0 16px 34px -10px rgba(60,20,0,.55); }
+#live-reel .lr-epigraph { box-shadow: 0 14px 30px -10px rgba(60,20,0,.6); }
