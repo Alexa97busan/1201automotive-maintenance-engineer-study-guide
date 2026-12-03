@@ -824,3 +824,38 @@ html[data-theme="coast"]:not(.embed) body::after { background: radial-gradient(e
 .fx-shimmer::before { content: ""; position: absolute; top: 0; bottom: 0; width: 40vw; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .22), transparent); animation: fx-shine 1.4s ease-in-out forwards; }
 @keyframes fx-shine { from { left: -40vw; } to { left: 110vw; } }
 @media (prefers-reduced-motion: reduce) { .fx-event { display: none; } html body::after { animation: none !important; } .page-title::after { animation: none !important; } }
+
+/* ===== 매트릭스 바탕화면 아이콘 집중 연출 =====
+   아이콘(64px 도트, 검은 판 + 글자 비)은 위에서 형광색으로 곱해진다. 여기서는 움직임을 더한다.
+   1) 스캔 빛줄기가 몇 초마다 위에서 아래로 훑는다 (아이콘마다 시점이 다르다)
+   2) 아주 가끔 깜빡임
+   3) 마우스를 올리면 글리치(가로로 찢어지듯 흔들림) + 이름 앞에 "> " 와 깜빡이는 커서
+   4) 선택된 아이콘은 형광 테두리 빛 */
+@keyframes mx-ico-scan { 0%, 78% { transform: translateY(-14px); opacity: 0; } 80% { opacity: 1; } 100% { transform: translateY(70px); opacity: 0; } }
+@keyframes mx-ico-flick { 0%, 96%, 100% { opacity: 1; } 97% { opacity: .55; } 98% { opacity: 1; } 99% { opacity: .75; } }
+@keyframes mx-ico-glitch {
+  0% { transform: translate(0); clip-path: inset(0 0 0 0); }
+  20% { transform: translate(-2px, 0); clip-path: inset(10% 0 55% 0); }
+  40% { transform: translate(2px, 0); clip-path: inset(60% 0 8% 0); }
+  60% { transform: translate(-1px, 0); clip-path: inset(30% 0 35% 0); }
+  80% { transform: translate(1px, 0); clip-path: inset(0 0 0 0); }
+  100% { transform: translate(0); clip-path: inset(0 0 0 0); }
+}
+@keyframes mx-ico-cursor { 50% { opacity: 0; } }
+html[data-theme="matrix"] .dm-ico-img { overflow: hidden; box-shadow: 0 0 0 1px rgba(var(--ph-rgb), .35), 0 0 10px rgba(var(--ph-rgb), .25); animation: mx-ico-flick 7s steps(1) infinite; }
+html[data-theme="matrix"] .dm-icon:nth-child(3n) .dm-ico-img { animation-delay: -2.3s; }
+html[data-theme="matrix"] .dm-icon:nth-child(3n+1) .dm-ico-img { animation-delay: -4.9s; }
+html[data-theme="matrix"] .dm-ico-img::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 12px; pointer-events: none; z-index: 2;
+  background: linear-gradient(180deg, transparent, rgba(var(--ph-rgb), .55) 70%, rgba(255, 255, 255, .85) 92%, transparent);
+  mix-blend-mode: screen; animation: mx-ico-scan 4.6s linear infinite;
+}
+html[data-theme="matrix"] .dm-icon:nth-child(2n) .dm-ico-img::after { animation-duration: 5.8s; animation-delay: -1.7s; }
+html[data-theme="matrix"] .dm-icon:nth-child(3n) .dm-ico-img::after { animation-duration: 6.9s; animation-delay: -3.1s; }
+html[data-theme="matrix"] .dm-icon:hover .dm-ico-img, html[data-theme="matrix"] .dm-icon:focus-visible .dm-ico-img {
+  animation: mx-ico-glitch .32s steps(2) 2; box-shadow: 0 0 0 1px var(--matrix-phosphor), 0 0 16px rgba(var(--ph-rgb), .7); }
+html[data-theme="matrix"] .dm-icon.sel .dm-ico-img { box-shadow: 0 0 0 2px var(--matrix-phosphor), 0 0 20px rgba(var(--ph-rgb), .8); }
+html[data-theme="matrix"] .dm-icon:hover .dm-ico-label::before, html[data-theme="matrix"] .dm-icon.sel .dm-ico-label::before { content: "> "; }
+html[data-theme="matrix"] .dm-icon:hover .dm-ico-label::after, html[data-theme="matrix"] .dm-icon.sel .dm-ico-label::after { content: "▌"; margin-left: 1px; animation: mx-ico-cursor .8s steps(1) infinite; }
+html[data-theme="matrix"] .dm-ico-label { text-shadow: 0 0 6px rgba(var(--ph-rgb), .6); }
+@media (prefers-reduced-motion: reduce) { html[data-theme="matrix"] .dm-ico-img, html[data-theme="matrix"] .dm-ico-img::after { animation: none !important; } }

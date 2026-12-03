@@ -77,12 +77,12 @@
     if (it.kind === 'folder') return FOLDER_SVG;
     const n = PX[it.key];
     if (!n) return '';
-    return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png" alt="" />`
-      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png" alt="" />`
-      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png" alt="" />`
-      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png" alt="" />`
-      + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png" alt="" />`
-      + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png" alt="" />`;
+    return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png?v=2" alt="" />`
+      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png?v=2" alt="" />`
+      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png?v=2" alt="" />`
+      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=2" alt="" />`
+      + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=2" alt="" />`
+      + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=2" alt="" />`;
   }
 
   function clamp(v, lo, hi) {
@@ -438,7 +438,7 @@
   function iconCards() {
     return ICONSETS.map((s) => `<button type="button" class="dm-ic-card" data-icons-pick="${s[0]}" aria-pressed="false">`
       + `<span class="dm-ic-prev ${s[3] ? 'set-' + s[3] : 'set-auto'}">`
-      + (s[3] ? ['01', '07', '12'].map((n) => `<img src="assets/desk-icons/${s[3]}-${n}.png" alt="" draggable="false">`).join('') : '<em>자동</em>')
+      + (s[3] ? ['01', '07', '12'].map((n) => `<img src="assets/desk-icons/${s[3]}-${n}.png?v=2" alt="" draggable="false">`).join('') : '<em>자동</em>')
       + `</span><span class="dm-th-name">${s[1]}</span><span class="dm-th-desc">${s[2]}</span></button>`).join('');
   }
 
