@@ -269,5 +269,26 @@ def wall_katana():
     open(os.path.join(OUT, 'wall-katana.svg'), 'w').write(svg)
 
 
+def wall_noir():
+    """신부 누아르 바탕: 칠흑 + 앤티크 골드 비네트 + 골드 조명 3D 일본도(scripts/blender_noir_katana.py). 구도는 wall_katana와 같다."""
+    import base64
+    W, H = 1600, 1000
+    k3d = base64.b64encode(open(os.path.join(OUT, 'noir-katana-3d.webp'), 'rb').read()).decode()
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMaxYMid slice">
+<defs>
+<radialGradient id="vig" cx="72%" cy="42%" r="75%"><stop offset="0" stop-color="#1C160A" stop-opacity=".95"/><stop offset=".55" stop-color="#0B0906"/><stop offset="1" stop-color="#050505"/></radialGradient>
+<radialGradient id="halo" cx="74%" cy="52%" r="28%"><stop offset="0" stop-color="#E8CA48" stop-opacity=".16"/><stop offset="1" stop-color="#E8CA48" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="{W}" height="{H}" fill="url(#vig)"/>
+<rect width="{W}" height="{H}" fill="url(#halo)"/>
+<g transform="translate(1185 500) rotate(-4)">
+  <image x="-200" y="-720" width="460" height="1890" preserveAspectRatio="none" href="data:image/webp;base64,{k3d}"/>
+</g>
+</svg>'''
+    open(os.path.join(OUT, 'wall-noir.svg'), 'w').write(svg)
+
+
 paper_sheet()
 wall_katana()
+if os.path.exists(os.path.join(OUT, 'noir-katana-3d.webp')):
+    wall_noir()

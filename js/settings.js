@@ -58,9 +58,13 @@
   }
 
   function apply(s) {
-    const theme = ['mac', 'dear', 'win', 'nature', 'coast', 'reel'].includes(s.theme) ? s.theme : 'matrix';
+    const picked = ['mac', 'dear', 'win', 'nature', 'coast', 'reel', 'noir'].includes(s.theme) ? s.theme : 'matrix';
+    // 신부 누아르(noir)는 복수극 필름(reel)의 소리·연출을 물려받고 겉모습(styles-noir.css)만 바꾼다
+    const variant = picked === 'noir' ? 'noir' : '';
+    const theme = variant ? 'reel' : picked;
     const isMac = theme !== 'matrix';  // 매트릭스가 아닌 테마(올드맥·디어 OS)는 레인·CRT·팔레트를 쓰지 않는다
     root.setAttribute('data-theme', theme);
+    if (variant) root.setAttribute('data-variant', variant); else root.removeAttribute('data-variant');
     root.setAttribute('data-palette', s.palette);
     document.getElementById('css-matrix').disabled = theme !== 'matrix';
     document.getElementById('css-mac').disabled = theme !== 'mac';
@@ -69,6 +73,7 @@
     document.getElementById('css-nature').disabled = theme !== 'nature';
     document.getElementById('css-coast').disabled = theme !== 'coast';
     document.getElementById('css-reel').disabled = theme !== 'reel';
+    document.getElementById('css-noir').disabled = variant !== 'noir';
     root.classList.toggle('fx-crt', !isMac && s.crt);
     root.classList.toggle('fx-curve', !isMac && s.curve);
     const desk = !EMBED && s.mode === 'desktop';
@@ -79,7 +84,7 @@
     if (!isMac && s.curve) ensureCurveMap();
 
     document.querySelectorAll('[data-matrix-only]').forEach((el) => { el.classList.toggle('hidden', isMac); });
-    document.getElementById('set-theme').value = theme;
+    document.getElementById('set-theme').value = picked;
     document.getElementById('set-palette').value = s.palette;
     document.getElementById('set-mode').value = s.mode === 'desktop' ? 'desktop' : 'site';
     document.getElementById('set-crt').checked = !!s.crt;

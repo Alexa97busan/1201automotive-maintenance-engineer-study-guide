@@ -905,6 +905,12 @@ html[data-theme="reel"] :is(.dm-px-new, .dm-px-matrix) { mix-blend-mode: multipl
 .dm-th-prev.p-reel { background: linear-gradient(180deg, transparent 60%, #0B0705 60%), radial-gradient(circle at 70% 60%, #F4C20D 0 6%, #C1121F 18%, transparent 19%), linear-gradient(180deg, #2A0F07, #B8461A 60%); }
 .dm-th-prev.p-reel b { background: #F2E6C9; border: 2px solid #0E0B08; box-shadow: 3px 3px 0 #C1121F; }
 .dm-th-prev.p-reel i { background: #0E0B08; border-bottom: 2px solid #F4C20D; }
+/* 신부 누아르: 칠흑 + 골드 원 + 크림슨 프레임 (styles-noir.css 가 꺼져 있을 때 누아르 바탕 조각은 숨김) */
+#live-reel .lr-noir { display: none; }
+.dm-th-prev.p-noir { background: radial-gradient(circle at 72% 42%, rgba(232,202,72,.55) 0 7%, rgba(232,202,72,.12) 22%, transparent 40%), radial-gradient(rgba(232,202,72,.18) 1px, transparent 1.2px) 0 0 / 4px 4px, #050505; }
+.dm-th-prev.p-noir b { background: #111111; border: 1px solid rgba(243,241,236,.72); box-shadow: none; }
+.dm-th-prev.p-noir i { background: #050505; border-bottom: 1px solid #E8CA48; }
+.dm-th-prev.p-noir u { background: #B80F14; }
 .dm-th-prev.p-reel u { background: #F4C20D; transform: skewX(-12deg); }
 /* 정답·오답 색: 정답 = 노랑(명중), 오답 = 핏빛 */
 html[data-theme="reel"] { --ok-bg: #F4C20D; --ok-fg: #0E0B08; --ok-bd: #0E0B08; --ok-sh: 3px 3px 0 #0E0B08; --no-bg: #C1121F; --no-fg: #FFF6DC; --no-bd: #0E0B08; --no-sh: 3px 3px 0 #0E0B08;

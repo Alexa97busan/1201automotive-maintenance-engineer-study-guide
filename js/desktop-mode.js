@@ -469,7 +469,7 @@
 
   // 배경 사진: 사용자가 고른 사진을 이 기기 브라우저에만 저장한다 (사이트·저장소에는 올라가지 않음). 테마마다 따로.
   const WP_KEY = 'study-desk-wallpaper-v1';
-  const curTheme = () => document.documentElement.getAttribute('data-theme') || 'dear';
+  const curTheme = () => document.documentElement.getAttribute('data-variant') || document.documentElement.getAttribute('data-theme') || 'dear';
   function wallpapers() { try { return JSON.parse(localStorage.getItem(WP_KEY) || '{}'); } catch (e) { return {}; } }
   const wpEl = document.createElement('div');
   wpEl.id = 'dm-wallpaper'; wpEl.setAttribute('aria-hidden', 'true');
@@ -507,7 +507,7 @@
     inp.click();
   }
   applyWallpaper();
-  new MutationObserver(applyWallpaper).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(applyWallpaper).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-variant'] });
 
   // 우클릭 "새 메모장": 바탕화면에 메모 아이콘을 만들고 바로 연다
   function newMemo(x, y) {
@@ -747,6 +747,7 @@
     ['dear', '디어 OS', '하늘색 · 크림 창 · 분홍 포인트'],
     ['coast', '해안가', '구름 비친 잔잔한 바다'],
     ['reel', '복수극 필름', '노랑·검정·핏빛 · 그라인드하우스 영화'],
+    ['noir', '신부 누아르', '칠흑 망점 · 샴페인 골드 · 크림슨'],
     ['nature', '자연', '바람에 흔들리는 숲 · 라이브 배경'],
     ['win', '윈도 95', '청록 바탕 · 회색 입체 창'],
     ['mac', '올드맥', '흑백 1비트 도트'],
@@ -992,7 +993,7 @@
       + '<div class="ts-door l"><i class="dk"></i><i class="ed"></i><i class="fr"></i><i class="sh"></i></div>'
       + '<div class="ts-door r"><i class="dk"></i><i class="ed"></i><i class="fr"></i><i class="sh"></i></div></div>';
     if (theme === 'matrix') html += '<div class="ts-scan"></div>';
-    if (theme === 'reel') html += '<div class="ts-grain"></div><div class="ts-axis"><i class="ts-lip a"></i><i class="ts-lip b"></i><div class="ts-slash"></div><div class="ts-katana"></div></div>';
+    if (theme === 'reel' || theme === 'noir') html += '<div class="ts-grain"></div><div class="ts-axis"><i class="ts-lip a"></i><i class="ts-lip b"></i><div class="ts-slash"></div><div class="ts-katana"></div></div>';
     html += '<div class="ts-band"></div><div class="ts-name"></div>';
     if (theme === 'win' || theme === 'mac') {
       html += '<div class="ts-dlg"><div class="ts-dlg-bar"><span>' + (theme === 'win' ? '테마 적용' : '제어판') + '</span><u>×</u></div>'
@@ -1023,7 +1024,7 @@
         });
       }
     }
-    if (theme === 'reel') {
+    if (theme === 'reel' || theme === 'noir') {
       // 칼이 지나간 대각선(화면 중심, -38°) 위에서 핏방울이 튄다
       const W = window.innerWidth, H = window.innerHeight, L = Math.hypot(W, H) / 2;
       const ca = Math.cos(38 * Math.PI / 180), sa = Math.sin(38 * Math.PI / 180);
