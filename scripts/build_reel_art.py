@@ -231,6 +231,9 @@ def wall_katana():
                     for y, c in ((rnd.uniform(-58, 26), rnd.choice(['#FFF4C0', '#6B4A0A'])) for _ in range(60)))
     hamon = 'M-33,-700 ' + ' '.join(f'Q{-18 + rnd.uniform(-6, 6):.1f},{y + 14} {-24 + rnd.uniform(-5, 5):.1f},{y + 28}' for y in range(-700, -88, 28))
     ser = "Hahmlet, Noto Serif KR, serif"
+    # 세로 칼은 Blender 3D 렌더(scripts/blender_wall_katana.py → assets/reel/wall-katana-3d.webp)를 SVG에 내장
+    import base64
+    k3d = base64.b64encode(open(os.path.join(OUT, 'wall-katana-3d.webp'), 'rb').read()).decode()
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMaxYMid slice">
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6C800"/><stop offset=".42" stop-color="#FFE300"/><stop offset="1" stop-color="#FFEA00"/></linearGradient>
@@ -260,33 +263,7 @@ def wall_katana():
 <rect width="{W}" height="{H}" filter="url(#blot)" opacity=".35"/>
 <rect width="{W}" height="{H}" filter="url(#fine)" opacity=".25"/>
 <g transform="translate(1185 500) rotate(-4)">
-  <g transform="translate(46 26)" opacity=".38" filter="url(#sh)"><rect x="-40" y="-700" width="80" height="640" fill="#5A3A00"/><rect x="-130" y="28" width="290" height="40" fill="#5A3A00"/><rect x="-58" y="60" width="116" height="1100" fill="#5A3A00"/></g>
-  <rect x="-37" y="-700" width="74" height="640" fill="url(#blade)"/>
-  <g clip-path="url(#bladeClip)">
-    <path d="{hamon} L-37,-60 L-37,-700 Z" fill="#FFFFFF" opacity=".7"/>
-    <path d="{hamon}" fill="none" stroke="#C9CDD3" stroke-width="2" filter="url(#bl2)"/>
-    <line x1="7" y1="-700" x2="7" y2="-60" stroke="#E8EAEE" stroke-width="1.4" opacity=".8"/>
-    <line x1="9" y1="-700" x2="9" y2="-60" stroke="#24272C" stroke-width="1.2" opacity=".7"/>
-    <rect x="-37" y="-700" width="74" height="640" fill="url(#bladeV)"/>
-    <ellipse cx="-14" cy="-420" rx="7" ry="150" fill="#fff" opacity=".55" filter="url(#bl4)"/>
-    <ellipse cx="24" cy="-520" rx="4" ry="80" fill="#9AA2AE" opacity=".5" filter="url(#bl4)"/>
-    <text x="-8" y="-310" font-family="{ser}" font-size="44" font-weight="700" fill="none" stroke="#5E636B" stroke-width="1.6" writing-mode="tb" letter-spacing="6">合格</text>
-    <text x="-7" y="-309" font-family="{ser}" font-size="44" font-weight="700" fill="none" stroke="#FFFFFF" stroke-width=".8" opacity=".8" writing-mode="tb" letter-spacing="6">合格</text>
-  </g>
-  <path d="M-46,-62 L46,-62 L48,28 L-48,28 Z" fill="url(#habaki)" stroke="#5A3A06" stroke-width="1.2"/>
-  {brush}
-  <rect x="-46" y="-62" width="92" height="8" fill="#FFF6C8" opacity=".5"/>
-  <rect x="-62" y="26" width="124" height="7" rx="2" fill="url(#habaki)"/>
-  <path d="M-136,34 L156,34 Q164,34 164,44 L164,58 Q164,66 156,66 L-136,66 Q-144,66 -144,58 L-144,44 Q-144,34 -136,34 Z" fill="url(#lacq)" stroke="#C9A23A" stroke-width="2.4"/>
-  <path d="M-130,38 L150,38" stroke="#8A8A96" stroke-width="2" opacity=".7"/>
-  <ellipse cx="-90" cy="40" rx="22" ry="2.5" fill="#fff" opacity=".6" filter="url(#bl2)"/>
-  <rect x="-60" y="66" width="120" height="7" rx="2" fill="url(#habaki)"/>
-  <path d="M-58,73 L58,73 L57,124 L-57,124 Z" fill="url(#tsukaG)"/>
-  <path d="M-38,92 l5,-11 l5,11 l11,1 l-9,7 l3,11 l-10,-6 l-10,6 l3,-11 l-9,-7 Z" fill="url(#gold)" stroke="#6A4A08" stroke-width=".8" filter="url(#dsh)"/>
-  <path d="M-57,124 L57,124 L53,1150 L-53,1150 Z" fill="url(#tsukaG)"/>
-  {tsuka_s}
-  {men}
-  <rect x="-10" y="124" width="9" height="1030" fill="#fff" opacity=".07" filter="url(#bl4)"/>
+  <image x="-200" y="-720" width="460" height="1890" preserveAspectRatio="none" href="data:image/webp;base64,{k3d}"/>
 </g>
 </svg>'''
     open(os.path.join(OUT, 'wall-katana.svg'), 'w').write(svg)
