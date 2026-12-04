@@ -1,0 +1,246 @@
+/* 엔진 3D 위젯 (three.js r170, vendor/three).
+ * V2·V4·V6·V8 단면을 실시간으로 돌린다: 크랭크-커넥팅 로드 공식으로 피스톤 위치를 계산하고,
+ * 점화 순서대로 연소실 색(행정)과 불빛을 바꾼다. 끌어서 돌려 보기, 휠로 확대.
+ * 테마마다 재질이 다르다: 금속(아이폰·킬빌), 평면+윤곽(윈도95), 1비트 망점(올드맥), 빛나는 선(매트릭스), 파스텔 툰(디어·해안·자연).
+ * widgets.js 가 처음 보일 때 import 해서 mount() 를 부른다.
+ */
+import * as THREE from '../vendor/three/three.module.min.js';
+import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
+
+export const ENGS = {
+  V2: { n: 2, v: 90, order: [1, 2], fire: [0, 270], gapTxt: '270°/450° (불균등)' },
+  V4: { n: 4, v: 90, order: [1, 3, 2, 4] },
+  V6: { n: 6, v: 60, order: [1, 2, 3, 4, 5, 6] },
+  V8: { n: 8, v: 90, order: [1, 5, 4, 8, 6, 3, 7, 2] },
+};
+const STROKES = ['폭발', '배기', '흡입', '압축'];
+const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+
+// 테마별 재질 표
+function themeCfg() {
+  const h = document.documentElement, t = h.dataset.theme || 'ios', v = h.dataset.variant || '';
+  const base = { kind: 'metal', head: 0x8C96A3, piston: 0xF2F4F7, rod: 0xC5CCD4, crank: 0xB7BEC7, ring: 0x2A2F36, plug: 0xEEEEEE, edge: 0xDCE6F2, liner: 0xAFC6E0, linerOp: 0.16, st: [0xFF6A3D, 0x8A939E, 0x4DA3FF, 0xFFD84A], fire: 0xFF8A30, shadow: 0.35 };
+  if (t === 'win') return { ...base, kind: 'flat', head: 0x808080, piston: 0xDFDFDF, rod: 0x808080, crank: 0xA0A0A0, ring: 0x000000, plug: 0xFFFFFF, edge: 0x000000, liner: 0xC0C0C0, linerOp: 0.22, st: [0xFF0000, 0x808080, 0x0000FF, 0xFFFF00], fire: 0xFFFF00, shadow: 0.3 };
+  if (t === 'mac') return { ...base, kind: 'dither', head: 0x8A8A8A, piston: 0xFFFFFF, rod: 0x6A6A6A, crank: 0xD8D8D8, ring: 0x000000, plug: 0xFFFFFF, edge: 0x000000, liner: 0xFFFFFF, linerOp: 0.0, st: [0x000000, 0x8A8A8A, 0xFFFFFF, 0xC8C8C8], fire: 0xFFFFFF, shadow: 0.7 };
+  if (t === 'matrix') return { ...base, kind: 'wire', edge: 0x00FF41, st: [0x00FF41, 0x0B5D1E, 0x7CFFB0, 0x1FAF45], fire: 0x00FF41 };
+  if (t === 'reel' && v.includes('veil')) return { ...base, head: 0x2A2A2A, piston: 0xE8E8E8, rod: 0xBDBDBD, crank: 0xD0D0D0, edge: 0x0A0A0A, liner: 0x0A0A0A, linerOp: 0.08, st: [0xC8102E, 0x777777, 0x2F6FD0, 0xD9B000], shadow: 0.25 };
+  if (t === 'reel' && v.includes('noir')) return { ...base, head: 0x151515, piston: 0xC9B27C, rod: 0xB09A66, crank: 0xC9B27C, ring: 0x0A0A0A, edge: 0xC9B27C, liner: 0x3A3020, linerOp: 0.25, st: [0xC8102E, 0x444444, 0xEEEEEE, 0xC9B27C], fire: 0xFF5030 };
+  if (t === 'reel') return { ...base, head: 0x151515, piston: 0xF2C200, rod: 0xE0B000, crank: 0xF2C200, ring: 0x0A0A0A, edge: 0xF2C200, liner: 0x1A1A1A, linerOp: 0.3, st: [0xC8102E, 0x444444, 0xEEEEEE, 0xF2C200], fire: 0xFF5030 };
+  if (t === 'dear') return { ...base, kind: 'toon', head: 0xB9C4F2, piston: 0xFFE3EC, rod: 0x9FB4FF, crank: 0xFFD3E2, ring: 0x26305C, plug: 0xFFFFFF, edge: 0x26305C, liner: 0xFFFFFF, linerOp: 0.25, st: [0xFF7AA2, 0xB8B8CC, 0x7FB2FF, 0xFFE27A], fire: 0xFF9AB8, shadow: 0.2 };
+  if (t === 'coast') return { ...base, kind: 'toon', head: 0x2D6FA8, piston: 0xF4EBDD, rod: 0x8FB9D9, crank: 0xE7D3B0, ring: 0x1C3F5E, plug: 0xFFFFFF, edge: 0x1C3F5E, liner: 0xD8F0FF, linerOp: 0.25, st: [0xFF7B54, 0xA9B4BE, 0x47A8E5, 0xF6D365], fire: 0xFFB070, shadow: 0.22 };
+  if (t === 'nature') return { ...base, kind: 'toon', head: 0x6B4A2E, piston: 0xF1E6C8, rod: 0x8DB255, crank: 0xC9A66B, ring: 0x14260F, plug: 0xFFFFFF, edge: 0x14260F, liner: 0xE9F3D2, linerOp: 0.25, st: [0xE8743B, 0x9A9A8A, 0x5FA8D3, 0xE9C46A], fire: 0xFFB060, shadow: 0.25 };
+  return base;
+}
+
+// 치수
+const R = 0.55, L = 1.75, BORE = 0.95, PH = 0.6, DECK = R + L + PH / 2 + 0.45, GAP = 1.05;
+
+export function mount(view, ui) {
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+  catch (e) { view.insertAdjacentHTML('beforeend', '<p class="wg-e-err">이 브라우저는 3D(WebGL)를 지원하지 않아요</p>'); return null; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  view.prepend(renderer.domElement);
+
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  const tgt = new THREE.Vector3(0, 1.25, 0);
+  const orb = { az: 0.36, el: 0.25, dist: 12.5 };
+  const placeCam = () => {
+    cam.position.set(tgt.x + orb.dist * Math.cos(orb.el) * Math.sin(orb.az), tgt.y + orb.dist * Math.sin(orb.el), tgt.z + orb.dist * Math.cos(orb.el) * Math.cos(orb.az));
+    cam.lookAt(tgt);
+  };
+  placeCam();
+
+  let scene, cfg, E, cyls = [], fireLight, envTex, post = null;
+  let theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
+
+  function dispose(o) {
+    o.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach((x) => x.dispose()); });
+  }
+
+  function mats() {
+    const k = cfg.kind;
+    const mk = (c) => {
+      if (k === 'metal') return new THREE.MeshStandardMaterial({ color: c, metalness: 0.9, roughness: 0.28 });
+      if (k === 'flat' || k === 'dither') return new THREE.MeshLambertMaterial({ color: c, flatShading: k === 'flat' });
+      if (k === 'toon') { const g = new THREE.DataTexture(new Uint8Array([90, 170, 255]), 3, 1, THREE.RedFormat); g.needsUpdate = true; return new THREE.MeshToonMaterial({ color: c, gradientMap: g }); }
+      return new THREE.MeshBasicMaterial({ color: 0x000000, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });   // wire: 뒤 선을 가리는 검정 몸통
+    };
+    return { head: mk(cfg.head), piston: mk(cfg.piston), rod: mk(cfg.rod), crank: mk(cfg.crank), ring: mk(cfg.ring), plug: mk(cfg.plug),
+      liner: new THREE.MeshBasicMaterial({ color: cfg.liner, transparent: true, opacity: k === 'wire' ? 0 : cfg.linerOp, side: THREE.DoubleSide, depthWrite: false }),
+      line: new THREE.LineBasicMaterial({ color: cfg.edge, transparent: true, opacity: k === 'metal' ? 0.35 : k === 'wire' ? 0.95 : 1 }) };
+  }
+
+  function build() {
+    if (scene) dispose(scene);
+    cfg = themeCfg(); E = ENGS[engName]; cyls = [];
+    scene = new THREE.Scene();
+    const k = cfg.kind, M = mats();
+    renderer.shadowMap.enabled = k !== 'wire';
+    if (k === 'metal') {
+      if (!envTex) envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environment = envTex;
+    }
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, k === 'metal' ? 0.5 : 1.2));
+    const sun = new THREE.DirectionalLight(0xffffff, k === 'metal' ? 1.6 : 1.7);
+    sun.position.set(4, 9, 6); sun.castShadow = k !== 'wire'; sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(sun);
+    fireLight = new THREE.PointLight(cfg.fire, 0, 3.2); scene.add(fireLight);
+
+    if (k === 'wire') { const g = new THREE.GridHelper(12, 12, 0x00FF41, 0x00FF41); g.material.transparent = true; g.material.opacity = 0.22; g.position.y = -1.35; scene.add(g); }
+    else { const f = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: cfg.shadow })); f.rotation.x = -Math.PI / 2; f.position.y = -1.35; f.receiveShadow = true; scene.add(f); }
+
+    const add = (geo, mat, parent = scene, edgeAngle = 30) => {
+      const m = new THREE.Mesh(geo, mat); m.castShadow = k !== 'wire'; m.receiveShadow = k !== 'wire';
+      m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, edgeAngle), M.line));
+      parent.add(m); return m;
+    };
+
+    const nb = E.n / 2, st = GAP * 0.42, half = (nb - 1) * GAP / 2;
+    const zOf = (side, i) => -half + i * GAP + (side > 0 ? st : 0) - st / 2;
+    // 크랭크축 본체·풀리·플라이휠
+    const shaftLen = nb * GAP + 1.0;
+    const sh = add(new THREE.CylinderGeometry(0.2, 0.2, shaftLen, 24), M.crank); sh.rotation.x = Math.PI / 2;
+    const pu = add(new THREE.CylinderGeometry(0.6, 0.6, 0.16, 40), M.crank); pu.rotation.x = Math.PI / 2; pu.position.z = shaftLen / 2 + 0.05;
+    const fw = add(new THREE.CylinderGeometry(1.05, 1.05, 0.14, 48), M.crank); fw.rotation.x = Math.PI / 2; fw.position.z = -shaftLen / 2 - 0.05;
+
+    // 크랭크 암 한 장: 위는 핀을 감싸는 둥근 끝, 아래는 반달 평형추
+    const arm = new THREE.Shape();
+    arm.moveTo(0.24, R); arm.absarc(0, R, 0.24, 0, Math.PI, false); arm.lineTo(-0.24, 0); arm.lineTo(-0.6, 0);
+    arm.absarc(0, 0, 0.6, Math.PI, Math.PI * 2, false); arm.lineTo(0.24, 0); arm.closePath();
+    const armGeo = new THREE.ExtrudeGeometry(arm, { depth: 0.08, bevelEnabled: false, curveSegments: 16 }); armGeo.translate(0, 0, -0.04);
+
+    for (const side of [-1, 1]) {
+      const a = side * E.v / 2 * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0);
+      const qa = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
+      for (let i = 0; i < nb; i++) {
+        const num = side < 0 ? 1 + i * 2 : 2 + i * 2, z = zOf(side, i);
+        const at = (s) => ax.clone().multiplyScalar(s).setZ(z);
+        // 실린더(투명 관)·헤드·점화 플러그
+        const ln = add(new THREE.CylinderGeometry(BORE / 2 + 0.05, BORE / 2 + 0.05, L + 0.9, 24, 1, true), M.liner, scene, 40);
+        ln.position.copy(at(R + L * 0.55 + 0.25)); ln.quaternion.copy(qa); ln.castShadow = false;
+        const hd = add(new THREE.BoxGeometry(BORE + 0.25, 0.32, GAP * 0.92), M.head); hd.position.copy(at(DECK + 0.2)); hd.quaternion.copy(qa);
+        const pl = add(new THREE.CylinderGeometry(0.07, 0.09, 0.42, 8), M.plug); pl.position.copy(at(DECK + 0.48)); pl.quaternion.copy(qa);
+        // 피스톤 + 링 3줄
+        const pg = new THREE.Group(); scene.add(pg);
+        add(new THREE.CylinderGeometry(BORE / 2, BORE / 2, PH, 32), M.piston, pg, 40);
+        if (k !== 'wire') for (const yy of [0.18, 0.06, -0.06]) { const rg = new THREE.Mesh(new THREE.TorusGeometry(BORE / 2 + 0.003, 0.018, 6, 32), M.ring); rg.rotation.x = Math.PI / 2; rg.position.y = yy; pg.add(rg); }
+        // 연소실(행정 색)
+        const gasM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: k === 'wire' ? 0.35 : 0.62, depthWrite: false, blending: k === 'wire' ? THREE.AdditiveBlending : THREE.NormalBlending });
+        const gas = new THREE.Mesh(new THREE.CylinderGeometry(BORE / 2 - 0.01, BORE / 2 - 0.01, 1, 24), gasM); scene.add(gas);
+        // 커넥팅 로드
+        const rod = add(new THREE.BoxGeometry(0.16, 1, 0.1), M.rod);
+        // 크랭크 스로: 암 2장 + 핀, 크랭크와 함께 돈다
+        const thr = new THREE.Group(); thr.position.z = z; scene.add(thr);
+        add(armGeo, M.crank, thr).position.z = -0.13;
+        add(armGeo, M.crank, thr).position.z = 0.13;
+        const pin = add(new THREE.CylinderGeometry(0.13, 0.13, 0.3, 16), M.crank, thr); pin.rotation.x = Math.PI / 2; pin.position.y = R;
+        cyls.push({ num, a, ax, z, qa, pg, gas, gasM, rod, thr });
+      }
+    }
+    // 올드맥: 1비트 망점(4×4 베이어) 후처리
+    if (post) { post.rt.dispose(); post.q.geometry.dispose(); post.q.material.dispose(); post = null; }
+    if (k === 'dither') {
+      const rt = new THREE.WebGLRenderTarget(2, 2);
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+        uniforms: { t: { value: rt.texture }, px: { value: Math.max(1, renderer.getPixelRatio()) } },
+        vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+        fragmentShader: 'uniform sampler2D t;uniform float px;varying vec2 u;'
+          + 'float b(vec2 p){int x=int(mod(p.x,4.)),y=int(mod(p.y,4.));int i=x+y*4;'
+          + 'float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);return (m[i]+.5)/16.;}'
+          + 'void main(){vec4 c=texture2D(t,u);float l=dot(c.rgb,vec3(.299,.587,.114));l=mix(1.,l,c.a);'
+          + 'float v=l>b(floor(gl_FragCoord.xy/px))?1.:0.;gl_FragColor=vec4(vec3(v),1.);}',
+      }));
+      post = { rt, q, scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+      post.scene.add(q);
+    }
+    view.dataset.kind = k;
+    legend();
+    resize();
+    pose(); draw();
+  }
+
+  function legend() {
+    if (!ui.legend) return;
+    ui.legend.innerHTML = STROKES.map((s, i) => '<span><i style="background:' + hex(cfg.st[i]) + '"></i>' + s + '</span>').join('');
+  }
+
+  const fireAt = (num) => (E.fire ? E.fire[E.order.indexOf(num)] : E.order.indexOf(num) * 720 / E.n);
+  const Y = new THREE.Vector3(0, 1, 0);
+  function pose() {
+    let last = null, lastPh = 1e9, fireOn = null;
+    for (const c of cyls) {
+      const ph = ((theta - fireAt(c.num)) % 720 + 720) % 720, rel = ph * Math.PI / 180, pa = c.a + rel;
+      const pinP = new THREE.Vector3(Math.sin(pa) * R, Math.cos(pa) * R, c.z);
+      const d = R * Math.cos(rel) + Math.sqrt(L * L - (R * Math.sin(rel)) ** 2);
+      const pp = c.ax.clone().multiplyScalar(d).setZ(c.z);
+      c.pg.position.copy(c.ax.clone().multiplyScalar(d + PH / 2 - 0.08).setZ(c.z)); c.pg.quaternion.copy(c.qa);
+      const dir = pp.clone().sub(pinP);
+      c.rod.position.copy(pinP).add(pp).multiplyScalar(0.5); c.rod.scale.y = dir.length(); c.rod.quaternion.setFromUnitVectors(Y, dir.normalize());
+      c.thr.rotation.z = -pa;
+      const top = d + PH - 0.08, dh = DECK + 0.04 - top;
+      c.gas.position.copy(c.ax.clone().multiplyScalar(top + dh / 2).setZ(c.z)); c.gas.scale.y = Math.max(0.02, dh); c.gas.quaternion.copy(c.qa);
+      const stk = Math.floor(ph / 180);
+      c.gasM.color.setHex(cfg.st[stk]);
+      if (ph < lastPh) { lastPh = ph; last = c; }
+      if (stk === 0 && ph < 50) fireOn = c;
+    }
+    fireLight.intensity = fireOn ? (cfg.kind === 'metal' ? 6 : 3) : 0;
+    if (fireOn) fireLight.position.copy(fireOn.ax.clone().multiplyScalar(DECK - 0.25).setZ(fireOn.z));
+    if (ui.order) ui.order.innerHTML = '<b>점화순서</b> ' + E.order.map((n) => '<span' + (last && n === last.num ? ' class="on"' : '') + '>' + n + '</span>').join('-');
+    if (ui.info) ui.info.textContent = 'V각 ' + E.v + '° · 점화간격 ' + (E.gapTxt || (720 / E.n) + '°') + ' · 크랭크 ' + Math.floor(theta % 720) + '°';
+  }
+
+  function draw() {
+    if (post) { renderer.setRenderTarget(post.rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(post.scene, post.cam); }
+    else renderer.render(scene, cam);
+  }
+
+  function resize() {
+    const w = view.clientWidth || 240, h = view.clientHeight || 180;
+    renderer.setSize(w, h, false);
+    renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
+    cam.aspect = w / h; cam.updateProjectionMatrix();
+    if (post) { const p = renderer.getPixelRatio(); post.rt.setSize(Math.round(w * p), Math.round(h * p)); }
+  }
+
+  // 끌어서 돌리기·휠 확대
+  const cv = renderer.domElement;
+  cv.style.touchAction = 'none'; cv.style.cursor = 'grab';
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
+    let x = e.clientX, y = e.clientY;
+    const mv = (ev) => { orb.az -= (ev.clientX - x) * 0.012; orb.el = Math.max(-0.2, Math.min(1.25, orb.el + (ev.clientY - y) * 0.01)); x = ev.clientX; y = ev.clientY; placeCam(); if (paused) draw(); };
+    const up = () => { cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); cv.style.cursor = 'grab'; };
+    cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); orb.dist = Math.max(6.5, Math.min(22, orb.dist * (e.deltaY > 0 ? 1.08 : 1 / 1.08))); placeCam(); if (paused) draw(); }, { passive: false });
+
+  // 보일 때만 돈다 (위젯 숨김·탭 숨김·화면 밖이면 멈춤)
+  let visible = false, raf = 0, prev = 0;
+  const loop = (t) => {
+    raf = 0;
+    if (!visible || document.hidden) return;
+    const dt = prev ? Math.min(0.05, (t - prev) / 1000) : 0; prev = t;
+    if (!paused) { theta = (theta + rpm * 6 * dt) % 720; pose(); }   // rpm × 360°/60초
+    draw();
+    raf = requestAnimationFrame(loop);
+  };
+  const kick = () => { if (!raf && visible && !document.hidden) { prev = 0; raf = requestAnimationFrame(loop); } };
+  new IntersectionObserver((es) => { visible = es[0].isIntersecting && view.offsetParent !== null; kick(); }).observe(view);
+  document.addEventListener('visibilitychange', kick);
+  new ResizeObserver(() => { resize(); draw(); }).observe(view);
+  new MutationObserver(() => build()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-variant'] });
+
+  build();
+  return {
+    setEngine(n) { if (ENGS[n]) { engName = n; build(); } },
+    setRpm(v) { rpm = v; },
+    togglePause() { paused = !paused; kick(); return paused; },
+    isPaused: () => paused,
+    step() { paused = true; theta = (Math.floor(theta / 30) * 30 + 30) % 720; pose(); draw(); },
+  };
+}
