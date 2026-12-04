@@ -8,10 +8,12 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 
 export const ENGS = {
+  I2: { n: 2, v: 0, inline: true, order: [1, 2], note: '360° 크랭크 병렬 2기통: 두 피스톤이 함께 오르내리고 360°마다 번갈아 폭발 · 피아트 트윈에어(875cc 터보)' },
   I3: { n: 3, v: 0, inline: true, order: [1, 2, 3], note: '1차 우력이 남아 밸런스 샤프트를 자주 씀 · 경차·소형차' },
   I4: { n: 4, v: 0, inline: true, order: [1, 3, 4, 2], note: '가장 흔한 배치 · 2차 진동이 남아 큰 배기량은 밸런스 샤프트' },
   I5: { n: 5, v: 0, inline: true, order: [1, 2, 4, 5, 3], note: '점화간격 144° · 직렬6보다 짧음 · 아우디·볼보' },
   I6: { n: 6, v: 0, inline: true, order: [1, 5, 3, 6, 2, 4], note: '1·2차 관성력과 우력이 모두 상쇄되는 가장 부드러운 직렬 · BMW' },
+  I8: { n: 8, v: 0, inline: true, order: [1, 6, 2, 5, 8, 3, 7, 4], note: '직렬 8기통: 1930~50년대 고급차(뷰익·패커드·부가티 타입 35)의 엔진 · 너무 길어 크랭크가 비틀려 V8에 자리를 내줌' },
   V2: { n: 2, v: 90, order: [1, 2], pins: [0], fire: [0, 450], note: '90°면 1차 관성력 상쇄 · 주로 오토바이' },
   V4: { n: 4, v: 90, order: [1, 3, 2, 4], pins: [0, 180], dohc: true, race: true, info: '90° · DOHC 캠 4개', note: '포르쉐 919 하이브리드형: 90°라 1차 관성력이 스스로 상쇄(밸런스 축 불필요) · V자 골짜기에 싱글 터보, 플라이휠 뒤에 MGU-K(운동에너지 회수 모터) · 헤드·밸브계·배기가 두 벌이라 승용차엔 드묾' },
   V4T: { n: 4, v: 60, order: [1, 3, 2, 4], pins: [0, 180], balance: true, info: '60° · 밸런스 샤프트', note: '포드 타우누스(사브 소네트)형 양산 V4: 60°라 진동이 남아 크랭크와 반대로 도는 밸런스 샤프트 1개가 필요' },
@@ -19,7 +21,12 @@ export const ENGS = {
   VR6: { n: 6, v: 15, narrow: true, off: 0.25, order: [1, 5, 3, 6, 2, 4], info: '협각 15° · 헤드 1개 · DOHC', note: '폭스바겐 VR6: 직렬6보다 짧고 V6보다 좁아 가로배치에 들어감' },
   V6: { n: 6, v: 60, order: [1, 2, 3, 4, 5, 6], note: '60° · 스플릿 핀 크랭크(실린더마다 핀)로 120° 등간격 · 엔진 길이가 짧아 가로배치 앞바퀴굴림 차에 적합 · 1차 우력이 조금 남음' },
   V8: { n: 8, v: 90, order: [1, 8, 4, 3, 6, 5, 7, 2], pins: [0, 90, 270, 180], swap: true, note: '90° 크로스플레인 크랭크(핀 0·90·270·180°) · 1·2차 관성력 상쇄 · 한 핀에 좌우 로드 2개' },
+  V10: { n: 10, v: 90, order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9], bankNum: true, note: '90° V10 · 실린더마다 핀을 비켜(스플릿 핀) 72° 등간격 점화 · BMW S85(M5), 아우디·람보르기니 V10' },
   V12: { n: 12, v: 60, order: [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10], pins: [0, 240, 120, 120, 240, 0], bankNum: true, note: '60° · 직렬6 두 개를 붙인 완전 균형 · 점화간격 60°로 매우 매끄러움' },
+  B6: { n: 6, v: 180, order: [1, 6, 2, 4, 3, 5], bankNum: true, info: '수평대향 6기통', note: '포르쉐 911 박서 6: 점화순서 1-6-2-4-3-5, 120° 등간격 · 낮고 짧아 뒤 차축 뒤에 실음' },
+  W12: { n: 12, w: { vee: 72, vr: 15 }, order: [1, 12, 5, 8, 3, 10, 6, 7, 2, 11, 4, 9], info: 'W12 · 72° × VR 15°', note: '폭스바겐 W12: 15° VR6 두 개를 72°로 붙인 실린더 4줄 · 60° 등간격(72°−60°=12° 핀 비킴) · 벤틀리·폭스바겐 페이톤·아우디 A8' },
+  W16: { n: 16, w: { vee: 90, vr: 15 }, order: [1, 14, 9, 4, 7, 12, 15, 6, 13, 8, 3, 16, 11, 2, 5, 10], info: 'W16 · 90° × VR 15°', note: '부가티 베이론·시롱 W16: VR8 두 개를 90°로 붙임 · 8.0L 쿼드 터보 · 45° 등간격' },
+  R2: { n: 2, rotary: true, order: [1, 2], info: '2로터 · 로터 1/3 속도', gapTxt: '180° (편심축)', note: '마쓰다 13B 로터리(방켈): 삼각 로터가 누에고치 모양 하우징 안을 돌며 세 면이 차례로 흡입·압축·폭발·배기 · 편심축 1회전에 로터마다 1번 폭발 · RX-7·RX-8' },
   B4: { n: 4, v: 180, order: [1, 3, 2, 4], info: '수평대향 180°', note: '박서: 마주 보는 피스톤이 서로 관성력을 상쇄 · 무게중심이 낮음 · 스바루·포르쉐' },
 };
 const STROKES = ['폭발', '배기', '흡입', '압축'];
@@ -134,9 +141,13 @@ export function mount(view, ui) {
       parent.add(m); return m;
     };
 
-    const nb = E.inline ? E.n : E.n / 2, st = E.inline ? 0 : E.pins ? 0.24 : GAP * (E.narrow ? 0.5 : 0.42), half = (nb - 1) * GAP / 2;   // 공유 핀: 오른쪽 뱅크를 로드 두께(Δz)만큼 비켜 놓음
+    if (E.rotary) { buildRotary(root, add, M, k); finish(k); return; }
+    const st = E.inline ? 0 : E.pins ? 0.24 : GAP * (E.narrow ? 0.5 : 0.42);
+    // 뱅크 목록: 직렬 1줄, V·박서 2줄, W 4줄(VR 두 쌍을 큰 V각으로)
+    const BK = E.w ? [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([sv, r], idx) => ({ idx, side: sv, r, deg: sv * E.w.vee / 2 + r * E.w.vr / 2, e: r * 0.25, zs: (r > 0 ? GAP * 0.5 : 0) + (sv > 0 ? 0.26 : 0) - (GAP * 0.5 + 0.26) / 2 }))
+      : E.inline ? [{ idx: 0, side: 0, deg: 0, e: 0, zs: 0 }] : [-1, 1].map((sv, idx) => ({ idx, side: sv, deg: sv * E.v / 2, e: sv * (E.off || 0), zs: sv > 0 ? st / 2 : -st / 2 }));
+    const nb = E.n / BK.length, half = (nb - 1) * GAP / 2;   // 공유 핀: 오른쪽 뱅크를 로드 두께(Δz)만큼 비켜 놓음
     crank = new THREE.Group(); root.add(crank);
-    const zOf = (side, i) => -half + i * GAP + (side > 0 ? st : 0) - st / 2;
     // 크랭크축 본체·풀리·플라이휠
     const shaftLen = nb * GAP + 1.0;
     const sh = add(new THREE.CylinderGeometry(0.2, 0.2, shaftLen, 24), M.crank, crank); sh.rotation.x = Math.PI / 2;
@@ -150,17 +161,17 @@ export function mount(view, ui) {
     const armGeo = new THREE.ExtrudeGeometry(arm, { depth: 0.08, bevelEnabled: false, curveSegments: 16 }); armGeo.translate(0, 0, -0.04);
 
     zExt = shaftLen / 2 + 0.3; setClip();
-    for (const side of (E.inline ? [0] : [-1, 1])) {
-      const a = side * E.v / 2 * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0);
+    for (const bk of BK) {
+      const side = bk.side, a = bk.deg * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0);
       const qa = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
-      const px = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0), e = side * (E.off || 0);   // 협각: 실린더 축을 옆으로 비켜 지그재그로 엇갈리게
+      const px = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0), e = bk.e;   // 협각·VR: 실린더 축을 옆으로 비켜 지그재그로 엇갈리게
       for (let i = 0; i < nb; i++) {
-        const num = numOf(E, side, i), z = zOf(side, i);
+        const num = E.w ? bk.idx * nb + i + 1 : numOf(E, side, i), z = -half + i * GAP + bk.zs;
         const at = (s) => ax.clone().multiplyScalar(s).addScaledVector(px, e).setZ(z);
         // 실린더(투명 관)·헤드·점화 플러그
         const ln = add(new THREE.CylinderGeometry(BORE / 2 + 0.05, BORE / 2 + 0.05, L + 0.9, 24, 1, true), M.liner, root, 40);
         ln.position.copy(at(R + L * 0.55 + 0.25)); ln.quaternion.copy(qa); ln.castShadow = false;
-        if (!E.narrow) { const hd = add(new THREE.BoxGeometry(BORE + 0.25, 0.32, GAP * 0.92), M.head); hd.position.copy(at(DECK + 0.2)); hd.quaternion.copy(qa); }
+        if (!E.narrow && !E.w) { const hd = add(new THREE.BoxGeometry(BORE + 0.25, 0.32, GAP * 0.92), M.head); hd.position.copy(at(DECK + 0.2)); hd.quaternion.copy(qa); }
         const pl = add(new THREE.CylinderGeometry(0.07, 0.09, 0.42, 8), M.plug); pl.position.copy(at(DECK + 0.48)); pl.quaternion.copy(qa);
         // 피스톤 + 링 3줄
         const pg = new THREE.Group(); root.add(pg);
@@ -202,6 +213,12 @@ export function mount(view, ui) {
       }
     }
     cams = [];
+    const vrHead = (deg, vr, zc, len, h, y, mat) => {   // VR 블록 하나를 덮는 헤드(또는 외피)
+      const a = deg * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0), span = 2 * (0.25 + (DECK + 0.2) * Math.sin(vr / 2 * Math.PI / 180)) + BORE + 0.35;
+      return [new THREE.BoxGeometry(span, h, len), ax.multiplyScalar(y).setZ(zc), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.sin(a), Math.cos(a), 0))];
+    };
+    const wz = (sv) => (GAP * 0.25 + (sv > 0 ? 0.26 : 0) - (GAP * 0.5 + 0.26) / 2);
+    if (E.w) for (const sv of [-1, 1]) { const [g, p, q] = vrHead(sv * E.w.vee / 2, E.w.vr, wz(sv), nb * GAP + GAP * 0.5, 0.36, DECK + 0.22); const hd = add(g, M.head); hd.position.copy(p); hd.quaternion.copy(q); }
     if (E.narrow) {   // 두 뱅크를 덮는 헤드 1개 + 캠축 2개(DOHC)
       const span = 2 * (E.off + (DECK + 0.2) * Math.sin(E.v / 2 * Math.PI / 180)) + BORE + 0.35, len = nb * GAP + GAP * 0.5;
       const hd = add(new THREE.BoxGeometry(span, 0.36, len), M.head); hd.position.set(0, DECK + 0.22, 0);
@@ -247,7 +264,8 @@ export function mount(view, ui) {
       fragmentShader: '#include <clipping_planes_pars_fragment>\nuniform vec3 c;varying vec3 n;varying vec3 v;void main(){\n#include <clipping_planes_fragment>\nfloat f=pow(1.-abs(dot(normalize(n),normalize(v))),2.2);gl_FragColor=vec4(c,.06+.75*f);}',
       transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: true, clippingPlanes: CL });
     const shell = (geo, pos, q) => { const m = new THREE.Mesh(geo, fres); m.position.copy(pos); if (q) m.quaternion.copy(q); m.visible = showShell; m.renderOrder = 5; root.add(m); shells.push(m); };
-    for (const side of (E.inline ? [0] : [-1, 1])) {
+    if (E.w) for (const sv of [-1, 1]) { const [g, p, q] = vrHead(sv * E.w.vee / 2, E.w.vr, wz(sv), nb * GAP + GAP * 0.5 + 0.1, L + 0.75, R + L * 0.5 + 0.55); shell(g, p, q); }
+    else for (const side of (E.inline ? [0] : [-1, 1])) {
       const a = side * E.v / 2 * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0), px = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0);
       const qa = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax), zc = E.inline ? 0 : (side > 0 ? st / 2 : -st / 2);
       if (E.narrow && side > 0) break;
@@ -255,6 +273,10 @@ export function mount(view, ui) {
       shell(new THREE.BoxGeometry(w, L + 0.75, nb * GAP + (E.narrow ? GAP * 0.5 : 0.1)), E.narrow ? new THREE.Vector3(0, R + L * 0.5 + 0.55, 0) : ax.clone().multiplyScalar(R + L * 0.5 + 0.55).addScaledVector(px, side * (E.off || 0)).setZ(zc), E.narrow ? null : qa);
     }
     shell(new THREE.CylinderGeometry(1.05, 1.05, shaftLen - 0.5, 28, 1, false, -Math.PI / 2, Math.PI), new THREE.Vector3(0, 0, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)));
+    finish(k);
+  }
+
+  function finish(k) {
     // 올드맥: 1비트 망점(4×4 베이어) 후처리
     if (post) { post.rt.dispose(); post.q.geometry.dispose(); post.q.material.dispose(); post = null; }
     if (k === 'dither') {
@@ -278,6 +300,77 @@ export function mount(view, ui) {
     pose(); draw();
   }
 
+  // ---------- 로터리(방켈): 편심축 θ, 로터는 같은 방향으로 θ/3, 하우징은 에피트로코이드 ----------
+  const RG = 1.45, EC = 0.25, RW = 0.45;   // 로터 꼭짓점 반지름, 편심량(= 링기어 0.75 − 고정기어 0.5), 로터 두께
+  const troch = (t) => new THREE.Vector2(EC * Math.cos(3 * t) + RG * Math.cos(t), EC * Math.sin(3 * t) + RG * Math.sin(t));
+  const flank = (k2, n2) => {   // 로터 한 면(꼭짓점 k2 → k2+1)의 볼록한 곡선, 로터 중심 기준
+    const a0 = k2 * 2 * Math.PI / 3, a1 = a0 + 2 * Math.PI / 3, am = (a0 + a1) / 2, pts = [];
+    const p0 = new THREE.Vector2(Math.cos(a0) * RG, Math.sin(a0) * RG), p1 = new THREE.Vector2(Math.cos(a1) * RG, Math.sin(a1) * RG), cp = new THREE.Vector2(Math.cos(am) * RG * 0.78, Math.sin(am) * RG * 0.78);
+    for (let j = 0; j <= n2; j++) { const t = j / n2; pts.push(new THREE.Vector2().addScaledVector(p0, (1 - t) ** 2).addScaledVector(cp, 2 * t * (1 - t)).addScaledVector(p1, t * t)); }
+    return pts;
+  };
+  let rot = null;
+  function buildRotary(root, add, M, k) {
+    const asm = new THREE.Group(); asm.position.y = 0.75; asm.rotation.z = Math.PI / 2; root.add(asm);   // 긴 축을 세로로
+    crank = new THREE.Group(); asm.add(crank);
+    const zr = [-0.36, 0.36], shaftLen = 2.8;
+    const sh = add(new THREE.CylinderGeometry(0.2, 0.2, shaftLen, 24), M.crank, crank); sh.rotation.x = Math.PI / 2;
+    const hous = new THREE.Shape(), hole = new THREE.Path(), N = 96;
+    for (let j = 0; j <= N; j++) { const t = j / N * Math.PI * 2, p = troch(t), o = p.clone().multiplyScalar(1 + 0.32 / p.length()); (j ? hous.lineTo(o.x, o.y) : hous.moveTo(o.x, o.y)); (j ? hole.lineTo(p.x, p.y) : hole.moveTo(p.x, p.y)); }
+    hous.holes.push(hole);
+    const rs = new THREE.Shape(); flank(0, 12).concat(flank(1, 12).slice(1), flank(2, 12).slice(1)).forEach((p, j) => (j ? rs.lineTo(p.x, p.y) : rs.moveTo(p.x, p.y)));
+    const rgeo = new THREE.ExtrudeGeometry(rs, { depth: RW * 0.9, bevelEnabled: false }); rgeo.translate(0, 0, -RW * 0.45);
+    const hgeo = new THREE.ExtrudeGeometry(hous, { depth: RW, bevelEnabled: false, curveSegments: 4 }); hgeo.translate(0, 0, -RW / 2);
+    rot = { rotors: [], ch: [], asm };
+    zr.forEach((z, ri) => {
+      const hs = add(hgeo, M.liner, asm, 20); hs.position.z = z; hs.castShadow = false;
+      const rg = new THREE.Group(); rg.position.z = z; asm.add(rg);
+      add(rgeo, M.piston, rg, 20);
+      add(new THREE.TorusGeometry(0.75, 0.05, 8, 40), M.ring, rg);   // 로터 안쪽 링기어
+      const lobe = add(new THREE.CylinderGeometry(0.6, 0.6, RW * 0.8, 28), M.crank, crank); lobe.rotation.x = Math.PI / 2; lobe.position.set(ri ? -EC : EC, 0, z);   // 편심 로브(두 로터 180° 반대)
+      const fg = add(new THREE.CylinderGeometry(0.5, 0.5, RW * 0.95, 24), M.rod, asm); fg.rotation.x = Math.PI / 2; fg.position.z = z;   // 고정 기어
+      for (const yy of [-0.28, 0.28]) { const pl = add(new THREE.CylinderGeometry(0.07, 0.09, 0.42, 8), M.plug, asm); pl.position.set(yy, -(RG - EC) - 0.45, z); }   // 스파크 플러그 2개(리딩·트레일링)
+      const chs = [0, 1, 2].map((f) => {
+        const m = new THREE.MeshBasicMaterial({ clippingPlanes: CL, color: 0xffffff, transparent: true, opacity: k === 'wire' ? 0.35 : 0.62, depthWrite: false, side: THREE.DoubleSide, blending: k === 'wire' ? THREE.AdditiveBlending : THREE.NormalBlending });
+        const me = new THREE.Mesh(new THREE.BufferGeometry(), m); me.position.z = z + RW * 0.46; asm.add(me);
+        const c = { rotor: ri + 1, f, me, m, ph: undefined }; rot.ch.push(c); return c;
+      });
+      rot.rotors.push({ rg, ri, chs });
+    });
+    // 흡기·배기 포트(플러그 반대쪽)
+    for (const sx of [-0.55, 0.55]) { const pt = add(new THREE.BoxGeometry(0.34, 0.6, RW * 2.4), M.head, asm); pt.position.set(sx, RG - EC + 0.55, 0); }
+    zExt = shaftLen / 2 + 0.3; setClip();
+  }
+  function poseRotary() {
+    const T = -theta * Math.PI / 180;   // 편심축 각(크랭크와 같은 방향)
+    crank.rotation.z = T;
+    let last = null, lastPh = 1e9, fireOn = null;
+    for (const r of rot.rotors) {
+      const Tr = T + (r.ri ? Math.PI : 0), phi = Tr / 3;
+      r.rg.position.set(EC * Math.cos(Tr), EC * Math.sin(Tr), r.rg.position.z); r.rg.rotation.z = phi;
+      for (const c of r.chs) {
+        const t0 = phi + c.f * 2 * Math.PI / 3, pts = [];
+        for (let j = 0; j <= 14; j++) pts.push(troch(t0 + j / 14 * 2 * Math.PI / 3));
+        const fl = flank(c.f, 14).reverse().map((p) => p.clone().rotateAround(new THREE.Vector2(), phi).add(new THREE.Vector2(EC * Math.cos(Tr), EC * Math.sin(Tr))));
+        const old = c.me.geometry; c.me.geometry = new THREE.ShapeGeometry(new THREE.Shape(pts.concat(fl))); old.dispose();
+        const mid = troch(t0 + Math.PI / 3), psi = ((Math.atan2(mid.y, mid.x) * 180 / Math.PI) % 360 + 360) % 360;
+        // 면의 위치 ψ(하우징 기준, 회전 방향은 −)로 행정: 플러그 쪽 단축(ψ=270°)이 압축 상사점
+        const ph = ((((270 - psi) % 360) + 360) % 360) * 2;   // 0=점화 … 720, 실린더 엔진과 같은 눈금(폭발→배기→흡입→압축)
+        c.ph = ph;
+        const stk = Math.floor(ph / 180);
+        if (ph >= 720 - ADV) c.m.color.setHex(0xffffff);
+        else if (stk === 0 && ph < 30) c.m.color.setHex(0xffffff).lerp(flash.setHex(cfg.st[0]), ph / 30);
+        else c.m.color.setHex(cfg.st[stk]);
+        if (ph < lastPh) { lastPh = ph; last = c; }
+        if ((stk === 0 && ph < 50) || ph >= 720 - ADV) fireOn = c;
+      }
+    }
+    fireLight.intensity = fireOn ? (cfg.kind === 'metal' ? 6 : 3) : 0;
+    if (fireOn) fireLight.position.set(0, -(RG - EC) - 0.2, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2).add(rot.asm.position);
+    if (ui.order) ui.order.innerHTML = '<b>점화순서</b> ' + E.order.map((n) => '<span' + (last && n === last.rotor ? ' class="on"' : '') + '>' + n + '</span>').join('-');
+    if (ui.info) ui.info.textContent = E.info + ' · 점화간격 ' + gapTxt() + ' · 편심축 ' + Math.floor(theta % 360) + '°';
+  }
+
   function legend() {
     if (!ui.legend) return;
     ui.legend.innerHTML = STROKES.map((s, i) => '<span><i style="background:' + hex(cfg.st[i]) + '"></i>' + s + '</span>').join('');
@@ -292,6 +385,7 @@ export function mount(view, ui) {
   const fireAt = (num) => (E.fire ? E.fire[E.order.indexOf(num)] : E.order.indexOf(num) * 720 / E.n);
   const Y = new THREE.Vector3(0, 1, 0);
   function pose() {
+    if (E.rotary) { poseRotary(); return; }
     let last = null, lastPh = 1e9, fireOn = null;
     for (const c of cyls) {
       const ph = ((theta - fireAt(c.num)) % 720 + 720) % 720, rel = ph * Math.PI / 180, pa = c.a + rel;
@@ -411,10 +505,10 @@ export function mount(view, ui) {
     if (paused) return;
     const crossed = (a, b, x) => (a <= b ? a < x && x <= b : x > a || x <= b);
     const f = Math.max(38, Math.min(220, 42 + rpm * 0.04 * 25));   // 위젯 RPM ×25 를 실제 회전수로 보고 음높이를 정함
-    cyls.forEach((c, i) => {
+    (E.rotary ? rot.ch : cyls).forEach((c, i) => {
       const a = prevPh[i]; if (a === undefined) return;
       if (crossed(a, c.ph, 720 - ADV)) play(pulseBuf(f), 0.8 / Math.sqrt(E.n / 4), 0.97 + Math.random() * 0.06);
-      if (crossed(a, c.ph, 150) || crossed(a, c.ph, 330)) play(tickBuf(), 0.06, 0.9 + Math.random() * 0.2);
+      if (!E.rotary && (crossed(a, c.ph, 150) || crossed(a, c.ph, 330))) play(tickBuf(), 0.06, 0.9 + Math.random() * 0.2);
     });
   }
   function setSound(v) {
@@ -428,7 +522,7 @@ export function mount(view, ui) {
     raf = 0;
     if (!visible || document.hidden) return;
     const dt = prev ? Math.min(0.05, (t - prev) / 1000) : 0; prev = t;
-    const prevPh = cyls.map((c) => c.ph);
+    const prevPh = (E.rotary && rot ? rot.ch : cyls).map((c) => c.ph);
     if (!paused) { theta = (theta + rpm * 6 * dt) % 720; pose(); }   // rpm × 360°/60초
     sndFrame(prevPh);
     draw();
@@ -442,7 +536,7 @@ export function mount(view, ui) {
 
   build();
   return {
-    setEngine(n) { if (ENGS[n]) { engName = n; const e = ENGS[n], nb = e.inline ? e.n : e.n / 2; orb.dist = 9.5 + nb * 0.75 + (e.v >= 180 ? 1.5 : 0); placeCam(); build(); } },
+    setEngine(n) { if (ENGS[n]) { engName = n; const e = ENGS[n], nb = e.rotary ? 3 : e.inline ? e.n : e.w ? e.n / 4 : e.n / 2; orb.dist = 9.5 + nb * 0.75 + (e.v >= 180 ? 1.5 : 0) + (e.w ? 1.5 : 0); placeCam(); build(); } },
     setRpm(v) { rpm = v; },
     setCut(v) { cut = v; setClip(); draw(); },
     setShell(v) { showShell = v; shells.forEach((m) => { m.visible = v; }); draw(); return v; },

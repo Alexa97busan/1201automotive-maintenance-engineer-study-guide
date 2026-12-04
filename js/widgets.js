@@ -162,7 +162,7 @@
   }
 
   /* ---------- 4. 엔진 3D (three.js, 처음 보일 때 불러옴) ---------- */
-  const ewg = make('engine', '엔진 3D', '<div class="wg-e-tabs">' + ['I3', 'I4', 'I5', 'I6', 'V2', 'V4', 'V4T', 'V4N', 'VR6', 'V6', 'V8', 'V12', 'B4'].map((n) => { const T = { V4: ['V4', '포르쉐 919식 90° V4 · DOHC · 터보 · MGU-K'], V4T: ['60°V4', '포드 타우누스식 60° V4 · 밸런스 샤프트'], V4N: ['협각V4', '란치아 풀비아식 협각 V4'], VR6: ['VR6', '폭스바겐식 협각 V6'], B4: ['수평4', '수평대향(박서) 4기통'] }[n] || [n, '']; return '<button type="button" class="wg-btn wg-e-tab' + (n === 'V8' ? ' on' : '') + '" data-eng="' + n + '" aria-pressed="' + (n === 'V8') + '"' + (T[1] ? ' title="' + T[1] + '"' : '') + '>' + T[0] + '</button>'; }).join('') + '</div>'
+  const ewg = make('engine', '엔진 3D', '<div class="wg-e-tabs">' + ['I2', 'I3', 'I4', 'I5', 'I6', 'I8', 'V2', 'V4', 'V4T', 'V4N', 'VR6', 'V6', 'V8', 'V10', 'V12', 'B4', 'B6', 'W12', 'W16', 'R2'].map((n) => { const T = { V4: ['V4', '포르쉐 919식 90° V4 · DOHC · 터보 · MGU-K'], V4T: ['60°V4', '포드 타우누스식 60° V4 · 밸런스 샤프트'], V4N: ['협각V4', '란치아 풀비아식 협각 V4'], VR6: ['VR6', '폭스바겐식 협각 V6'], B4: ['수평4', '수평대향(박서) 4기통'], B6: ['수평6', '포르쉐 911식 수평대향 6기통'], W12: ['W12', '폭스바겐 W12 (VR6 × 2)'], W16: ['W16', '부가티 W16 (VR8 × 2)'], R2: ['로터리', '마쓰다 13B 2로터 방켈'], I2: ['I2', '피아트 트윈에어식 병렬 2기통'], I8: ['I8', '직렬 8기통'] }[n] || [n, '']; return '<button type="button" class="wg-btn wg-e-tab' + (n === 'V8' ? ' on' : '') + '" data-eng="' + n + '" aria-pressed="' + (n === 'V8') + '"' + (T[1] ? ' title="' + T[1] + '"' : '') + '>' + T[0] + '</button>'; }).join('') + '</div>'
     + '<div class="wg-e-view"><span class="wg-e-hint">끌어서 돌리기 · 휠로 확대</span></div>'
     + '<div class="wg-e-info"></div><div class="wg-e-order"></div><div class="wg-e-leg"></div><p class="wg-e-note"></p>'
     + '<div class="wg-row wg-e-ctl"><label>RPM <input type="range" class="wg-e-rpm" min="6" max="240" step="6" value="30" aria-label="회전 속도"></label><span class="wg-e-rv">30</span>'
@@ -176,7 +176,7 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261204p9', document.baseURI).href).then((m) => {
+    import(new URL('js/engine3d.js?v=20261204q1', document.baseURI).href).then((m) => {
       eng = m.mount(engView, { info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note') });
       if (eng && eng.isPaused()) ewg.querySelector('[data-act="epause"]').textContent = '▶';
     }).catch(() => { engView.insertAdjacentHTML('beforeend', '<p class="wg-e-err">3D 엔진을 불러오지 못했어요</p>'); });
