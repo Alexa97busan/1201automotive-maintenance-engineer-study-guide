@@ -1007,3 +1007,6 @@ html[data-icons="veil"] :is(.dm-px-new, .dm-px-matrix, .dm-px-dear, .dm-px-win, 
 html[data-theme="reel"][data-variant~="noir"][data-icons="auto"] :is(.dm-px-reel, .dm-px-noir, .dm-px-veil) { display: none; }
 html[data-icons="noir"] .dm-px-noir, html[data-theme="reel"][data-variant="noir"][data-icons="auto"] .dm-px-noir,
 html[data-icons="veil"] .dm-px-veil, html[data-theme="reel"][data-variant~="veil"][data-icons="auto"] .dm-px-veil { display: block; filter: none; mix-blend-mode: normal; }
+
+/* 2026-12-04 테마 전용 아이콘(scripts/build_theme_icons.py): 매끈한 세트는 부드럽게, 도트 세트(윈도·올드맥·매트릭스)만 픽셀로 */
+.dm-px.dm-px-dear, .dm-px.dm-px-coast, .dm-px.dm-px-nature, .dm-px.dm-px-reel, .dm-ic-prev img[src*="dear-"], .dm-ic-prev img[src*="coast-"], .dm-ic-prev img[src*="nature-"], .dm-ic-prev img[src*="reel-"] { image-rendering: auto; }

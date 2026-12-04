@@ -538,6 +538,7 @@
 
   window.EXAM = {
     ensureData,
+    chapterTitle: (c) => chapterTitles[c] || '',
     list: async () => {
       await ensureData(); stopTimer(); renderExamList();
       if (window.EXAM_SPECIAL) { const g = document.getElementById('examGrid'); const html = await EXAM_SPECIAL.cards(); if (g) g.insertAdjacentHTML('afterbegin', html); }

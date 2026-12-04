@@ -164,6 +164,7 @@
           if (a) return await EXAM.run(a);
           return await EXAM.list();
         case 'practice': return await EXAM.practice(a ? { chapter: a } : null);
+        case 'search': return await SEARCH.render(a);
         case 'ai': return await EXAM.ai(a);
         case 'theory': return a ? await THEORY.section(a) : await THEORY.chapters();
         case 'summary': return await SUMMARY.render();

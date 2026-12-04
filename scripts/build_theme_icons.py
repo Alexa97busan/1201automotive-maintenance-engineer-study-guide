@@ -1,0 +1,428 @@
+"""테마별 바탕화면 아이콘 (테마마다 재질·장식·마감이 다른 전용 세트)
+python3 scripts/build_theme_icons.py   → assets/desk-icons/<세트>-<nn>.png
+
+같은 '물건'(답안지, 책, 돋보기 …)을 그리되 테마마다 재질과 소품, 마감을 다르게 한다.
+  dear    파스텔 스티커: 두꺼운 흰 테두리, 둥근 모서리, 반짝이·하트
+  coast   바닷가: 모래빛 종이·청록/산호색, 물결 거품 받침, 불가사리·조개·물방울
+  nature  숲: 크라프트지·나뭇결, 잎사귀 가지·도토리·무당벌레, 이끼색
+  reel    그라인드하우스: 노랑+굵은 검정 외곽, 경고 테이프, 핏자국, 망점
+  win     윈도95: 회색 입체 베벨 + VGA 16색, 32px 도트로 줄임
+  new     올드맥: 1비트 흑백 32px 도트(디더링)
+  matrix  매트릭스: 검은 판 + 흰 선(화면에서 형광색으로 곱해짐), 스캔라인, 글자비, 32px 도트
+아이콘 번호: 01 모의고사 07 단원·오답 09 화면설정 10 이론PDF 11 정리노트 12 다른 사이트(회로)
+            13 테마 14 글자크기 15 폴더 16 메모 17 계기판(주관식) 18 문제 검색
+렌더: 크롬 헤드리스로 SVG → 투명 PNG (CHROME 경로), 도트 세트는 PIL로 32px 양자화 후 64px 확대.
+"""
+import math, os, random, subprocess, sys, tempfile
+from PIL import Image
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+OUT = os.environ.get('ICON_OUT') or os.path.join(ROOT, 'assets', 'desk-icons')
+CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+LIGHT = (-0.6, -0.8)  # 왼쪽 위
+NUMS = ['01', '07', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18']
+
+# 역할별 색 (모든 세트 공통 이름)
+PAL = {
+    'dear': dict(paper=('#FFFDF8', '#FFF1DE'), paper2=('#EAF3FF', '#CFE0FA'), ink='#3A4677', line='#9DB9E8', a1='#F4A7BE', a2='#8FB8F0',
+                 a3='#F9D978', a4='#BBA8EA', ok='#5FC48B', no='#F07A96', metal=('#FFFFFF', '#DDE3F6', '#A8B2D6'), fold=('#FFD9A8', '#F6B979'),
+                 sw=3.2, rx=12, shadow=('#6C7CC0', .28)),
+    'coast': dict(paper=('#FFFBF0', '#F2E3C4'), paper2=('#E3F4F2', '#B9E0DC'), ink='#1F4E5F', line='#6FB5C0', a1='#FF8A6B', a2='#2B9AA8',
+                  a3='#F5C96A', a4='#7FC8D8', ok='#2BA89A', no='#E8604C', metal=('#FFFFFF', '#CFE3E6', '#86A9B0'), fold=('#E9CFA0', '#C9A46B'),
+                  sw=3, rx=6, shadow=('#1F4E5F', .30)),
+    'nature': dict(paper=('#F6EBD3', '#DCC59A'), paper2=('#E7EFD6', '#C3D5A2'), ink='#3B2A1A', line='#8C6A43', a1='#C8553D', a2='#5E8C3A',
+                   a3='#E0A83A', a4='#8FB56A', ok='#4E8A2E', no='#B8452F', metal=('#F3E6C8', '#B99A63', '#6E5230'), fold=('#C9965A', '#94643A'),
+                   sw=3, rx=4, shadow=('#2A1E10', .35)),
+    'reel': dict(paper=('#FFF6D0', '#F2DE8A'), paper2=('#FFD400', '#E8B800'), ink='#0E0B08', line='#0E0B08', a1='#C8102E', a2='#0E0B08',
+                 a3='#FFD400', a4='#C8102E', ok='#0E0B08', no='#C8102E', metal=('#FFFFFF', '#C9C9C9', '#5A5A5A'), fold=('#FFD400', '#E0B000'),
+                 sw=5, rx=0, shadow=('#000000', .55)),
+    'win': dict(paper=('#FFFFFF', '#FFFFFF'), paper2=('#C0C0C0', '#C0C0C0'), ink='#000000', line='#000080', a1='#FF0000', a2='#0000FF',
+                a3='#FFFF00', a4='#00FFFF', ok='#008000', no='#FF0000', metal=('#FFFFFF', '#C0C0C0', '#808080'), fold=('#FFFF00', '#808000'),
+                sw=5, rx=0, shadow=None),
+    'new': dict(paper=('#FFFFFF', '#FFFFFF'), paper2=('#FFFFFF', '#FFFFFF'), ink='#000000', line='#000000', a1='#808080', a2='#404040',
+                a3='#C0C0C0', a4='#A0A0A0', ok='#000000', no='#000000', metal=('#FFFFFF', '#B0B0B0', '#606060'), fold=('#FFFFFF', '#FFFFFF'),
+                sw=5, rx=0, shadow=None),
+    'matrix': dict(paper=('#101010', '#050505'), paper2=('#1C1C1C', '#0A0A0A'), ink='#FFFFFF', line='#BDBDBD', a1='#FFFFFF', a2='#9A9A9A',
+                   a3='#DADADA', a4='#7A7A7A', ok='#FFFFFF', no='#FFFFFF', metal=('#4A4A4A', '#2A2A2A', '#151515'), fold=('#161616', '#0C0C0C'),
+                   sw=4.5, rx=0, shadow=None),
+}
+PIXEL = {'win', 'new', 'matrix'}
+
+
+def defs(P, T):
+    p, q, m, f = P['paper'], P['paper2'], P['metal'], P['fold']
+    sh = ''
+    if P['shadow']:
+        dx, dy = -LIGHT[0] * 3, -LIGHT[1] * 4
+        sh = f'<filter id="sh" x="-30%" y="-30%" width="170%" height="170%"><feDropShadow dx="{dx:.1f}" dy="{dy:.1f}" stdDeviation="3" flood-color="{P["shadow"][0]}" flood-opacity="{P["shadow"][1]}"/></filter>'
+    grain = ''
+    if T == 'nature':
+        grain = ('<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9 .08" numOctaves="2" seed="7"/>'
+                 '<feColorMatrix values="0 0 0 0 .23  0 0 0 0 .16  0 0 0 0 .08  0 0 0 .55 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>')
+    glow = '<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' if T == 'matrix' else ''
+    return f'''<defs>
+<linearGradient id="pp" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="{p[0]}"/><stop offset="1" stop-color="{p[1]}"/></linearGradient>
+<linearGradient id="p2" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="{q[0]}"/><stop offset="1" stop-color="{q[1]}"/></linearGradient>
+<linearGradient id="mt" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="{m[0]}"/><stop offset=".5" stop-color="{m[1]}"/><stop offset="1" stop-color="{m[2]}"/></linearGradient>
+<radialGradient id="mr" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="{m[0]}"/><stop offset=".55" stop-color="{m[1]}"/><stop offset="1" stop-color="{m[2]}"/></radialGradient>
+<linearGradient id="fd" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="{f[0]}"/><stop offset="1" stop-color="{f[1]}"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".6"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+<pattern id="ht" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.1" fill="#0E0B08" opacity=".22"/></pattern>
+<pattern id="hz" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#FFD400"/><rect width="7" height="14" fill="#0E0B08"/></pattern>
+<pattern id="dith" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="#000"/><rect x="1" y="1" width="1" height="1" fill="#000"/></pattern>
+{sh}{grain}{glow}</defs>'''
+
+
+# ---------- 공통 도형 ----------
+class D:
+    """한 세트의 그리기 도구 (팔레트 P, 세트 이름 T)"""
+    def __init__(self, P, T):
+        self.P, self.T = P, T
+        self.sw = P['sw']
+
+    def S(self, extra=''):
+        return f' stroke="{self.P["ink"]}" stroke-width="{self.sw}" stroke-linejoin="round" stroke-linecap="round"{extra}'
+
+    def rect(self, x, y, w, h, fill='url(#pp)', rx=None, sw=None, stroke=None):
+        r = self.P['rx'] if rx is None else rx
+        s = f' stroke="{stroke or self.P["ink"]}" stroke-width="{self.sw if sw is None else sw}" stroke-linejoin="round"'
+        out = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}"{s}/>'
+        if self.T == 'win':   # 윈도95 입체 베벨: 왼쪽·위 흰 선, 오른쪽·아래 회색 선
+            i = (self.sw if sw is None else sw) / 2 + 1.6
+            out += (f'<path d="M{x+i},{y+h-i} L{x+i},{y+i} L{x+w-i},{y+i}" fill="none" stroke="#FFFFFF" stroke-width="3"/>'
+                    f'<path d="M{x+i},{y+h-i} L{x+w-i},{y+h-i} L{x+w-i},{y+i}" fill="none" stroke="#808080" stroke-width="3"/>')
+        elif self.T in ('dear', 'coast') and w > 24 and h > 24:  # 위쪽 광택
+            out += f'<rect x="{x+4}" y="{y+3}" width="{w-8}" height="{min(h*.32, 18)}" rx="{max(r-3, 0)}" fill="url(#gl)"/>'
+        elif self.T == 'nature' and w > 20 and h > 20:      # 결(섬유) 질감
+            out += f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}" filter="url(#grain)" opacity=".7"/>'
+        elif self.T == 'reel' and w > 24 and h > 24:        # 망점
+            out += f'<rect x="{x+2}" y="{y+2}" width="{w-4}" height="{h-4}" fill="url(#ht)"/>'
+        return out
+
+    def line(self, x1, y1, x2, y2, c=None, w=None):
+        return f'<path d="M{x1},{y1} L{x2},{y2}" stroke="{c or self.P["line"]}" stroke-width="{w or max(self.sw*.8, 2.4)}" stroke-linecap="round"/>'
+
+    def path(self, d, fill='none', stroke=None, w=None, extra=''):
+        return f'<path d="{d}" fill="{fill}" stroke="{stroke or self.P["ink"]}" stroke-width="{w or self.sw}" stroke-linejoin="round" stroke-linecap="round"{extra}/>'
+
+    def circ(self, cx, cy, r, fill, stroke=None, w=None):
+        return f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill}" stroke="{stroke or self.P["ink"]}" stroke-width="{self.sw if w is None else w}"/>'
+
+    def text(self, x, y, s, size, fill=None, weight=800, fam=None, anchor='start', ls=0):
+        fam = fam or {"dear": "'Arial Rounded MT Bold','Helvetica Neue',sans-serif", "reel": "Impact,'Arial Black',sans-serif",
+                      "nature": "Georgia,serif", "coast": "'Avenir Next','Helvetica Neue',sans-serif"}.get(self.T, "'Arial Black',Arial,sans-serif")
+        return f'<text x="{x}" y="{y}" font-family="{fam}" font-size="{size}" font-weight="{weight}" fill="{fill or self.P["ink"]}" text-anchor="{anchor}" letter-spacing="{ls}">{s}</text>'
+
+    # ---- 테마 소품 ----
+    def sparkle(self, cx, cy, r, c=None):
+        c = c or self.P['a3']
+        return f'<path d="M{cx},{cy-r} Q{cx+r*.18},{cy-r*.18} {cx+r},{cy} Q{cx+r*.18},{cy+r*.18} {cx},{cy+r} Q{cx-r*.18},{cy+r*.18} {cx-r},{cy} Q{cx-r*.18},{cy-r*.18} {cx},{cy-r}Z" fill="{c}" stroke="#FFFFFF" stroke-width="1.6"/>'
+
+    def heart(self, cx, cy, s, c=None):
+        c = c or self.P['a1']
+        return f'<path d="M{cx},{cy+s*.9} C{cx-s*1.4},{cy} {cx-s*.9},{cy-s} {cx},{cy-s*.35} C{cx+s*.9},{cy-s} {cx+s*1.4},{cy} {cx},{cy+s*.9}Z" fill="{c}" stroke="#FFFFFF" stroke-width="1.8"/>'
+
+    def starfish(self, cx, cy, r, ang=-90):
+        pts = []
+        for k in range(10):
+            a = math.radians(ang + k * 36)
+            rr = r if k % 2 == 0 else r * .45
+            pts.append(f'{cx+rr*math.cos(a):.1f},{cy+rr*math.sin(a):.1f}')
+        dots = ''.join(f'<circle cx="{cx+r*.55*math.cos(math.radians(ang+k*72)):.1f}" cy="{cy+r*.55*math.sin(math.radians(ang+k*72)):.1f}" r="1.2" fill="#FFF3E0"/>' for k in range(5))
+        return f'<path d="M{" L".join(pts)}Z" fill="{self.P["a1"]}" stroke="{self.P["ink"]}" stroke-width="2" stroke-linejoin="round"/>' + dots
+
+    def shell(self, cx, cy, r):
+        rays = ''.join(f'<path d="M{cx},{cy+r*.55} L{cx+r*math.cos(math.radians(a)):.1f},{cy-r*math.sin(math.radians(a))*.85+r*.1:.1f}" stroke="{self.P["ink"]}" stroke-width="1.2" opacity=".55"/>' for a in range(30, 160, 25))
+        return (f'<path d="M{cx-r},{cy+r*.1} Q{cx},{cy-r*1.25} {cx+r},{cy+r*.1} L{cx+r*.25},{cy+r*.6} L{cx-r*.25},{cy+r*.6}Z" fill="#FFE4D6" stroke="{self.P["ink"]}" stroke-width="2" stroke-linejoin="round"/>' + rays)
+
+    def waves(self, y, x0=10, x1=118):
+        d = f'M{x0},{y}'
+        x = x0
+        while x < x1:
+            d += f' q6,-6 12,0'
+            x += 12
+        foam = ''.join(f'<circle cx="{x0+6+i*12}" cy="{y-5}" r="1.4" fill="#FFFFFF"/>' for i in range(int((x1-x0)/12)))
+        return (f'<path d="{d} L{x1},{y+10} L{x0},{y+10}Z" fill="{self.P["a2"]}" opacity=".85"/>'
+                f'<path d="{d}" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>' + foam)
+
+    def bubbles(self, x, y):
+        return ''.join(f'<circle cx="{x+dx}" cy="{y+dy}" r="{r}" fill="#FFFFFF" fill-opacity=".35" stroke="{self.P["a4"]}" stroke-width="1.6"/>' for dx, dy, r in ((0, 0, 4), (7, -9, 2.6), (2, -17, 1.8)))
+
+    def leaf(self, cx, cy, L, ang, c=None):
+        c = c or self.P['a2']
+        a = math.radians(ang)
+        tx, ty = cx + L * math.cos(a), cy + L * math.sin(a)
+        nx, ny = -math.sin(a) * L * .38, math.cos(a) * L * .38
+        mx, my = (cx + tx) / 2, (cy + ty) / 2
+        return (f'<path d="M{cx:.1f},{cy:.1f} Q{mx+nx:.1f},{my+ny:.1f} {tx:.1f},{ty:.1f} Q{mx-nx:.1f},{my-ny:.1f} {cx:.1f},{cy:.1f}Z" fill="{c}" stroke="{self.P["ink"]}" stroke-width="1.8" stroke-linejoin="round"/>'
+                f'<path d="M{cx:.1f},{cy:.1f} L{tx:.1f},{ty:.1f}" stroke="#E7EFD6" stroke-width="1.1" opacity=".8"/>')
+
+    def sprig(self, x, y, s=1.0, flip=False):
+        k = -1 if flip else 1
+        stem = f'<path d="M{x},{y} q{8*k*s},{-10*s} {6*k*s},{-24*s}" fill="none" stroke="{self.P["line"]}" stroke-width="2.4" stroke-linecap="round"/>'
+        return stem + self.leaf(x + 3 * k * s, y - 8 * s, 13 * s, -150 if not flip else -30, self.P['a4']) + self.leaf(x + 6 * k * s, y - 18 * s, 15 * s, -40 if not flip else -140)
+
+    def acorn(self, cx, cy):
+        return (f'<ellipse cx="{cx}" cy="{cy+4}" rx="5.5" ry="7" fill="#B07A3A" stroke="{self.P["ink"]}" stroke-width="1.8"/>'
+                f'<path d="M{cx-7},{cy+1} Q{cx},{cy-8} {cx+7},{cy+1}Z" fill="#6E4A24" stroke="{self.P["ink"]}" stroke-width="1.8"/><path d="M{cx},{cy-5} l1,-4" stroke="{self.P["ink"]}" stroke-width="1.8"/>')
+
+    def ladybug(self, cx, cy):
+        return (f'<circle cx="{cx}" cy="{cy}" r="6" fill="#C8302A" stroke="{self.P["ink"]}" stroke-width="1.6"/><path d="M{cx},{cy-6} L{cx},{cy+6}" stroke="{self.P["ink"]}" stroke-width="1.2"/>'
+                f'<circle cx="{cx-6}" cy="{cy-3}" r="2.6" fill="{self.P["ink"]}"/><circle cx="{cx-2.6}" cy="{cy+2}" r="1.2" fill="{self.P["ink"]}"/><circle cx="{cx+2.8}" cy="{cy-1.5}" r="1.2" fill="{self.P["ink"]}"/>')
+
+    def tape(self, x, y, w, ang=-24):
+        return (f'<g transform="rotate({ang} {x+w/2} {y+6})"><rect x="{x}" y="{y}" width="{w}" height="12" fill="url(#hz)" stroke="#0E0B08" stroke-width="2"/></g>')
+
+    def splat(self, cx, cy, r, seed=1):
+        rnd = random.Random(seed)
+        pts = []
+        for k in range(14):
+            a = k / 14 * math.tau
+            rr = r * (1.0 if k % 2 else .62) * rnd.uniform(.8, 1.2)
+            pts.append(f'{cx+rr*math.cos(a):.1f},{cy+rr*math.sin(a):.1f}')
+        drops = ''.join(f'<circle cx="{cx+rnd.uniform(-2.2,2.2)*r:.1f}" cy="{cy+rnd.uniform(-2.2,2.2)*r:.1f}" r="{rnd.uniform(.12,.3)*r:.1f}" fill="#C8102E"/>' for _ in range(4))
+        return f'<path d="M{" L".join(pts)}Z" fill="#C8102E"/>' + drops
+
+    def perf(self, x, y, h):   # 필름 구멍 띠
+        holes = ''.join(f'<rect x="{x+3}" y="{y+4+i*11}" width="6" height="6" rx="1" fill="#FFF6D0"/>' for i in range(int((h-6)/11)))
+        return f'<rect x="{x}" y="{y}" width="12" height="{h}" fill="#0E0B08"/>' + holes
+
+
+# ---------- 아이콘 본체 (모든 세트 공통 물건) ----------
+def gear(cx, cy, R, r, n, tw=.42):
+    pts = []
+    for k in range(n):
+        a0 = k / n * math.tau
+        for da, rr in ((-tw / 2 * math.tau / n, r), (-tw / 2 * math.tau / n + .04, R), (tw / 2 * math.tau / n - .04, R), (tw / 2 * math.tau / n, r)):
+            pts.append(f'{cx+rr*math.cos(a0+da):.1f},{cy+rr*math.sin(a0+da):.1f}')
+    return 'M' + ' L'.join(pts) + 'Z'
+
+
+def icons(d):
+    P, T = d.P, d.T
+    I = {}
+    ink, ln = P['ink'], P['line']
+
+    # 01 모의고사: 답안지(OMR) + 체크 + 연필
+    b = d.rect(24, 12, 66, 92)
+    b += d.rect(24, 12, 66, 16, fill=P['a2'] if T != 'matrix' else '#2A2A2A', rx=P['rx'])
+    b += d.text(57, 25, 'EXAM', 11, '#FFFFFF' if T not in ('new', 'matrix', 'win') else ('#FFFFFF' if T != 'new' else '#000000'), anchor='middle', ls=1.5)
+    for r in range(5):
+        for c in range(4):
+            on = (r * 3 + c) % 4 == 1
+            b += d.circ(38 + c * 12, 40 + r * 12, 3.6, (ink if T != 'matrix' else '#FFFFFF') if on else 'none', ln, 1.8)
+    b += d.path('M30,94 l7,7 l14,-16', stroke=P['ok'], w=d.sw + 1.5)
+    b += (f'<g transform="rotate(38 96 74)"><rect x="90" y="40" width="12" height="46" fill="{P["a3"]}" stroke="{ink}" stroke-width="{d.sw}"/>'
+          f'<path d="M90,86 L96,98 L102,86Z" fill="#F2D4A8" stroke="{ink}" stroke-width="{d.sw*.8}" stroke-linejoin="round"/><path d="M94.3,94 L96,98 L97.7,94Z" fill="{ink}"/>'
+          f'<rect x="90" y="36" width="12" height="7" fill="{P["a1"]}" stroke="{ink}" stroke-width="{d.sw*.8}"/></g>')
+    I['01'] = b
+
+    # 07 단원·오답: 겹친 두 장 + X + 다시 풀기 화살표
+    b = d.rect(36, 10, 62, 80, fill='url(#p2)') + d.rect(22, 22, 62, 84)
+    for i in range(4):
+        b += d.line(32, 42 + i * 11, 74 - (i % 2) * 12, 42 + i * 11)
+    b += d.path('M34,82 l16,16 M50,82 l-16,16', stroke=P['no'], w=d.sw + 2)
+    b += d.path('M66,98 a16,16 0 1 0 6,-26', stroke=P['ok'], w=d.sw + 2) + d.path('M66,64 l8,8 l-10,4', stroke=P['ok'], w=d.sw + 2)
+    I['07'] = b
+
+    # 09 화면 설정: 슬라이더 판 + 톱니
+    b = d.rect(14, 18, 74, 74, fill='url(#p2)')
+    for i, (y, k) in enumerate(((36, 50), (55, 30), (74, 62))):
+        b += d.line(26, y, 76, y, ink, 3) + d.rect(k - 5, y - 7, 10, 14, fill=(P['a1'], P['a2'], P['a3'])[i], rx=min(P['rx'], 3), sw=2.4)
+    b += f'<path d="{gear(88, 84, 26, 19, 9)}" fill="url(#mr)" stroke="{ink}" stroke-width="{d.sw}" stroke-linejoin="round"/>' + d.circ(88, 84, 8, P['paper'][0])
+    I['09'] = b
+
+    # 10 이론·PDF: 펼친 책 + PDF 꼬리표
+    b = d.path('M64,34 Q40,22 12,28 L12,98 Q40,92 64,104 Q88,92 116,98 L116,28 Q88,22 64,34Z', fill='url(#pp)')
+    b += d.path('M64,34 L64,104', w=d.sw * .8)
+    for i in range(5):
+        b += d.line(22, 44 + i * 10, 54, 41 + i * 10 + (i % 2)) + d.line(74, 41 + i * 10, 106, 44 + i * 10)
+    b += d.rect(80, 10, 34, 18, fill=P['no'] if T != 'matrix' else '#2A2A2A', rx=min(P['rx'], 4)) + d.text(97, 24, 'PDF', 12, '#FFFFFF' if T != 'new' else '#000000', anchor='middle')
+    I['10'] = b
+
+    # 11 정리노트: 스프링 노트 + 펜 + 책갈피
+    b = d.rect(26, 14, 66, 94) + d.rect(26, 14, 14, 94, fill=P['a2'] if T != 'matrix' else '#2A2A2A', rx=P['rx'])
+    for i in range(7):
+        b += d.circ(33, 22 + i * 13, 3.2, 'url(#mt)', ink, 1.8)
+    for i in range(5):
+        b += d.line(48, 36 + i * 12, 82, 36 + i * 12)
+    b += f'<path d="M74,14 L74,36 L80,30 L86,36 L86,14Z" fill="{P["no"]}" stroke="{ink}" stroke-width="{d.sw*.7}" stroke-linejoin="round"/>'
+    b += (f'<g transform="rotate(32 100 70)"><rect x="95" y="30" width="10" height="52" fill="{P["a4"]}" stroke="{ink}" stroke-width="{d.sw}"/>'
+          f'<path d="M95,82 L100,94 L105,82Z" fill="url(#mt)" stroke="{ink}" stroke-width="{d.sw*.8}" stroke-linejoin="round"/></g>')
+    I['11'] = b
+
+    # 12 다른 사이트(회로·전장 노트): 회로 기판 지구 + 바깥으로 화살표
+    b = d.circ(56, 60, 40, 'url(#p2)')
+    b += d.path('M16,60 L96,60 M56,20 L56,100', stroke=ln, w=2.2) + d.path('M24,38 Q56,50 88,38 M24,82 Q56,70 88,82', stroke=ln, w=2.2)
+    for x, y in ((40, 46), (72, 46), (56, 60), (40, 74), (72, 74)):
+        b += d.circ(x, y, 4.6, P['a3'], ink, 2)
+    b += d.path('M40,46 L56,60 L72,46 M40,74 L56,60 L72,74', stroke=P['a1'], w=2.6)
+    b += d.rect(78, 78, 38, 38, fill='url(#pp)', rx=min(P['rx'], 6)) + d.path('M88,106 L106,88 M94,88 L106,88 L106,100', stroke=ink, w=d.sw + .5)
+    I['12'] = b
+
+    # 13 테마 바꾸기: 팔레트 + 붓
+    b = d.path('M64,14 C30,14 10,40 14,68 C18,96 44,112 66,104 C80,99 72,86 84,82 C100,77 118,78 116,58 C112,30 92,14 64,14Z', fill='url(#pp)')
+    b += d.circ(76, 90, 0.1, 'none', 'none', 0)
+    for (x, y), c in zip(((38, 38), (64, 30), (90, 42), (32, 66), (48, 88)), (P['a1'], P['a3'], P['a2'], P['ok'], P['a4'])):
+        b += d.circ(x, y, 8.5, c, ink, 2.4)
+    b += (f'<g transform="rotate(-38 92 82)"><rect x="88" y="54" width="9" height="40" rx="2" fill="{P["fold"][1]}" stroke="{ink}" stroke-width="{d.sw*.8}"/>'
+          f'<rect x="87" y="48" width="11" height="8" fill="url(#mt)" stroke="{ink}" stroke-width="{d.sw*.8}"/><path d="M87,48 Q92.5,30 98,48Z" fill="{P["a1"]}" stroke="{ink}" stroke-width="{d.sw*.8}" stroke-linejoin="round"/></g>')
+    I['13'] = b
+
+    # 14 글자 크기: 카드 + 큰 A 작은 a + 위아래 화살표
+    b = d.rect(12, 20, 78, 84)
+    b += d.text(46, 88, 'A', 62, ink, anchor='middle') + d.text(76, 92, 'a', 28, P['a2'] if T not in ('new', 'matrix') else ink, anchor='middle')
+    b += d.line(22, 96, 82, 96, P['a1'], 3)
+    b += d.path('M106,16 L106,56 M96,28 L106,16 L116,28', stroke=P['ok'], w=d.sw + 1.5) + d.path('M106,68 L106,108 M96,96 L106,108 L116,96', stroke=P['no'], w=d.sw + 1.5)
+    I['14'] = b
+
+    # 15 폴더: 뒤판 탭 + 종이 + 앞판
+    b = d.path('M10,32 L10,104 L118,104 L118,38 L58,38 L50,26 L14,26 Q10,26 10,32Z', fill='url(#fd)')
+    b += d.rect(22, 30, 70, 40, fill='url(#pp)', rx=min(P['rx'], 3), sw=2.4) + d.line(30, 42, 80, 42) + d.line(30, 52, 70, 52)
+    b += d.path('M6,50 L122,50 L114,108 L14,108Z', fill='url(#fd)')
+    b += d.rect(52, 66, 24, 10, fill='url(#mt)', rx=min(P['rx'], 3), sw=2.2)
+    I['15'] = b
+
+    # 16 메모: 비스듬한 쪽지 + 접힌 모서리 + 압정
+    b = '<g transform="rotate(-6 64 64)">' + d.path('M20,18 L108,18 L108,86 L86,108 L20,108Z', fill='url(#pp)') + d.path('M108,86 L86,86 L86,108Z', fill='url(#p2)', w=d.sw * .8)
+    for i in range(4):
+        b += d.line(32, 44 + i * 13, 94 - (i == 3) * 26, 44 + i * 13)
+    b += '</g>' + d.circ(64, 22, 8, P['a1'], ink, d.sw * .8) + d.circ(61.5, 19.5, 2.4, '#FFFFFF', 'none', 0)
+    I['16'] = b
+
+    # 17 계기판(주관식 풀기): 베젤 + 눈금 + 레드존 + 바늘
+    b = d.circ(64, 66, 50, 'url(#mt)') + d.circ(64, 66, 40, 'url(#p2)', ink, d.sw * .7)
+    for k in range(11):
+        a = math.radians(150 + k * 24)
+        r1 = 30 if k % 2 == 0 else 34
+        b += d.line(64 + r1 * math.cos(a), 66 + r1 * math.sin(a), 64 + 38 * math.cos(a), 66 + 38 * math.sin(a), ink, 2.6 if k % 2 == 0 else 1.6)
+    a0, a1 = math.radians(342), math.radians(390)
+    b += d.path(f'M{64+36*math.cos(a0):.1f},{66+36*math.sin(a0):.1f} A36,36 0 0 1 {64+36*math.cos(a1):.1f},{66+36*math.sin(a1):.1f}', stroke=P['no'], w=6)
+    an = math.radians(312)
+    b += d.path(f'M64,66 L{64+32*math.cos(an):.1f},{66+32*math.sin(an):.1f}', stroke=P['a1'] if T != 'reel' else '#C8102E', w=d.sw + 1) + d.circ(64, 66, 6, 'url(#mr)', ink, 2)
+    I['17'] = b
+
+    # 18 문제 검색: 문제지 + 돋보기(렌즈 속 확대된 줄·물음표)
+    b = d.rect(14, 12, 62, 84)
+    for i in range(6):
+        b += d.line(24, 28 + i * 11, 66 - (i % 3) * 8, 28 + i * 11)
+    b += d.text(26, 24, 'Q.', 11, P['a2'] if T not in ('new', 'matrix') else ink, anchor='start')
+    lens_fill = '#FFFFFF' if T not in ('matrix',) else '#0A0A0A'
+    b += (f'<g><path d="M86,86 L114,114" stroke="{ink}" stroke-width="{d.sw*3.4}" stroke-linecap="round"/>'
+          f'<path d="M86,86 L114,114" stroke="{P["a1"] if T not in ("new", "matrix") else "#808080"}" stroke-width="{d.sw*2}" stroke-linecap="round"/></g>')
+    b += d.circ(70, 70, 26, 'url(#mt)') + d.circ(70, 70, 19, lens_fill, ink, d.sw * .7)
+    b += f'<circle cx="70" cy="70" r="19" fill="{P["a4"]}" fill-opacity="{.18 if T not in ("new", "win", "matrix") else 0}"/>'
+    b += d.line(58, 66, 82, 66, ln, 3) + d.line(58, 75, 76, 75, ln, 3)
+    b += d.path('M60,60 Q62,54 68,53', stroke='#FFFFFF' if T != 'new' else '#FFFFFF', w=3)
+    I['18'] = b
+    return I
+
+
+# ---------- 테마 소품 (아이콘마다 자리를 골라 얹는다) ----------
+def deco(d, n):
+    T = d.T
+    if T == 'dear':
+        spots = {'01': d.sparkle(108, 20, 9) + d.heart(16, 108, 6), '07': d.sparkle(112, 16, 8), '09': d.heart(112, 20, 7), '10': d.sparkle(20, 16, 9),
+                 '11': d.heart(108, 106, 7), '12': d.sparkle(18, 20, 9), '13': d.sparkle(18, 104, 8), '14': d.heart(22, 14, 6), '15': d.sparkle(110, 20, 9),
+                 '16': d.heart(104, 104, 7), '17': d.sparkle(110, 18, 8), '18': d.sparkle(98, 22, 9) + d.heart(14, 108, 5)}
+        return spots.get(n, '')
+    if T == 'coast':
+        base = d.waves(114, 4, 124) if n not in ('17',) else d.waves(116, 4, 124)
+        spots = {'01': d.starfish(16, 100, 11), '07': d.shell(108, 100, 11), '09': d.bubbles(12, 30), '10': d.starfish(110, 108, 9, -70),
+                 '11': d.shell(14, 100, 10), '12': d.bubbles(112, 30), '13': d.starfish(104, 104, 10), '14': d.shell(106, 106, 9),
+                 '15': d.starfish(110, 18, 10), '16': d.shell(106, 104, 10), '17': d.starfish(108, 106, 10), '18': d.bubbles(102, 34) + d.shell(16, 104, 9)}
+        return (base, spots.get(n, ''))
+    if T == 'nature':
+        spots = {'01': d.sprig(18, 112), '07': d.sprig(110, 112, 1, True) + d.ladybug(28, 18), '09': d.acorn(110, 28), '10': d.sprig(64, 116, .9),
+                 '11': d.sprig(112, 112, 1, True), '12': d.sprig(16, 112), '13': d.ladybug(104, 108), '14': d.sprig(110, 116, .9, True),
+                 '15': d.acorn(110, 20) + d.leaf(20, 24, 16, -150, d.P['a4']), '16': d.sprig(112, 30, .8, True), '17': d.sprig(18, 116, .9) + d.acorn(110, 108),
+                 '18': d.sprig(14, 112, .9) + d.ladybug(100, 20)}
+        return spots.get(n, '')
+    if T == 'reel':
+        spots = {'01': d.tape(4, 96, 70, -18) + d.splat(108, 18, 7, 1), '07': d.splat(104, 104, 9, 2), '09': d.tape(0, 6, 60, -16),
+                 '10': d.splat(18, 110, 7, 3), '11': d.splat(104, 112, 6, 4), '12': d.tape(64, 4, 64, 14), '13': d.splat(100, 18, 8, 5),
+                 '14': d.tape(2, 4, 58, -14), '15': d.splat(28, 18, 7, 6), '16': d.tape(60, 106, 66, -10), '17': d.splat(110, 18, 7, 7),
+                 '18': d.splat(108, 22, 7, 8) + d.tape(2, 104, 64, -12)}
+        return spots.get(n, '')
+    if T == 'matrix':
+        rnd = random.Random(int(n))
+        rain = ''.join(f'<text x="{8+c*14}" y="{14+rnd.randint(0,90)}" font-family="monospace" font-size="9" fill="#FFFFFF" opacity="{rnd.uniform(.25,.6):.2f}">{rnd.choice("01アイウエオカキクケコｱｲｳ")}</text>' for c in range(8))
+        return rain
+    return ''
+
+
+def svg_for(T, n):
+    P = PAL[T]
+    d = D(P, T)
+    body = icons(d)[n]
+    dec = deco(d, n)
+    under, over = ('', dec) if not isinstance(dec, tuple) else dec
+    if T == 'dear':   # 스티커: 같은 그림을 흰색 굵은 테두리로 한 번 더 깐다
+        sticker = body.replace(f'stroke="{P["ink"]}"', 'stroke="#FFFFFF"').replace('stroke-width="', 'stroke-width="9" data-w="')
+        g = f'<g filter="url(#sh)"><g opacity="1">{sticker}</g>{body}</g>{over}'
+    elif T == 'matrix':  # 검은 판 + 흰 선 + 빛 번짐 + 스캔라인
+        lines = ''.join(f'<rect x="0" y="{y}" width="128" height="1.4" fill="#000" opacity=".35"/>' for y in range(0, 128, 4))
+        g = f'<rect x="2" y="2" width="124" height="124" fill="#000"/>{over}<g filter="url(#glow)">{body}</g>{lines}<rect x="2" y="2" width="124" height="124" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity=".7"/>'
+    elif T == 'coast':  # 바다유리 받침: 둥근 청록 유리판 + 아래 물결
+        plate = ('<rect x="4" y="4" width="120" height="120" rx="30" fill="#BFE6E3" fill-opacity=".55" stroke="#FFFFFF" stroke-width="3"/>'
+                 '<rect x="10" y="8" width="108" height="30" rx="20" fill="url(#gl)" opacity=".7"/>')
+        clip = '<clipPath id="cp"><rect x="4" y="4" width="120" height="120" rx="30"/></clipPath>'
+        g = f'{clip}{plate}<g clip-path="url(#cp)">{under}</g><g transform="translate(64 62) scale(.84) translate(-64 -64)" filter="url(#sh)">{body}</g>{over}'
+    elif T == 'nature':  # 통나무 단면 받침: 나이테 + 껍질
+        rings = ''.join(f'<circle cx="64" cy="66" r="{r}" fill="none" stroke="#9A7046" stroke-width="1.3" opacity=".45"/>' for r in range(10, 56, 7))
+        plate = (f'<circle cx="64" cy="66" r="60" fill="#6E4A2A" stroke="#3B2A1A" stroke-width="3"/><circle cx="64" cy="66" r="54" fill="#E9C995"/>'
+                 f'<circle cx="64" cy="66" r="54" fill="#E9C995" filter="url(#grain)" opacity=".8"/>{rings}')
+        g = f'{plate}<g transform="translate(64 64) scale(.78) translate(-64 -64)" filter="url(#sh)">{body}</g>{over}'
+    elif P['shadow']:
+        g = f'{under}<g filter="url(#sh)">{body}</g>{over}'
+    else:
+        g = f'{under}{body}{over}'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">{defs(P, T)}{g}</svg>'
+
+
+# ---------- 렌더 + 도트 마감 ----------
+VGA = [(0, 0, 0), (128, 0, 0), (0, 128, 0), (128, 128, 0), (0, 0, 128), (128, 0, 128), (0, 128, 128), (192, 192, 192),
+       (128, 128, 128), (255, 0, 0), (0, 255, 0), (255, 255, 0), (0, 0, 255), (255, 0, 255), (0, 255, 255), (255, 255, 255)]
+
+
+def render(svg_text, tmp, name):
+    sp = os.path.join(tmp, name + '.svg')
+    pp = os.path.join(tmp, name + '.png')
+    open(sp, 'w').write(svg_text)
+    subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--default-background-color=00000000',
+                    '--window-size=128,128', '--force-device-scale-factor=2', f'--screenshot={pp}', 'file://' + sp],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    return Image.open(pp).convert('RGBA')
+
+
+def pixelize(im, T, size=32):
+    small = im.resize((size, size), Image.LANCZOS)
+    a = small.split()[3].point(lambda v: 255 if v > 110 else 0)
+    rgb = Image.new('RGB', small.size, (255, 255, 255))
+    rgb.paste(small, mask=small.split()[3])
+    if T == 'win':
+        pal = Image.new('P', (1, 1)); pal.putpalette(sum(VGA, ()) + (0, 0, 0) * (256 - 16))
+        q = rgb.quantize(palette=pal, dither=Image.Dither.NONE).convert('RGB')
+    elif T == 'new':
+        q = rgb.convert('L').point(lambda v: 255 if v > 150 else 0).convert('RGB')   # 1비트 (디더 없이 또렷하게)
+    else:  # matrix: 밝기 4단계
+        q = rgb.convert('L').point(lambda v: min(255, (v // 64) * 85 + (40 if v > 20 else 0))).convert('RGB')
+    out = q.convert('RGBA'); out.putalpha(a)
+    return out.resize((64, 64), Image.NEAREST)
+
+
+def main(sets):
+    tmp = tempfile.mkdtemp(prefix='icons-')
+    for T in sets:
+        for n in NUMS:
+            im = render(svg_for(T, n), tmp, f'{T}-{n}')
+            if T in PIXEL:
+                im = pixelize(im, T)
+            else:
+                im = im.resize((128, 128), Image.LANCZOS)
+            im.save(os.path.join(OUT, f'{T}-{n}.png'))
+        print(T, 'ok')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:] or ['dear', 'coast', 'nature', 'reel', 'win', 'new', 'matrix'])

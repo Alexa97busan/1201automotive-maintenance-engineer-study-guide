@@ -257,6 +257,18 @@ def build(P):
     b += text(cx, cy + 31, 'RPM ×1000', 5.5, S, ls=1.2, anchor='middle')
     b += f'<ellipse cx="44" cy="34" rx="13" ry="4.5" transform="rotate(-38 44 34)" fill="#fff" opacity=".28"/>'
     I['17'] = b
+
+    # 18 문제 검색: 옻칠 문제지(세리프 'Q.' + 헤어라인 줄) + 금속 테 돋보기(망점 렌즈 속 확대된 줄) + 크림슨 손잡이 + ◆
+    b = panel(P, 16, 14, 60, 82, fill='url(#pp)')
+    b += text(24, 30, 'Q.', 11, L, SERIF, 400, 0) + lace(P, 24, 68, 36)
+    for k in range(5):
+        b += f'<rect x="24" y="{44 + k * 9}" width="{42 - (k % 2) * 12}" height="1.3" fill="{P["paperLine"]}"/>'
+    b += f'<path d="M86,86 L112,112" stroke="{P["outline"]}" stroke-width="12" stroke-linecap="round"/><path d="M87,87 L111,111" stroke="url(#acL)" stroke-width="8" stroke-linecap="round"/>'
+    b += f'<circle cx="68" cy="68" r="25" fill="url(#mtR)" stroke="{P["outline"]}" stroke-width="1"/>'
+    b += f'<circle cx="68" cy="68" r="19" fill="url(#bd)"/><circle cx="68" cy="68" r="19" fill="url(#dt)"/>'
+    b += f'<rect x="56" y="63" width="24" height="2" fill="{L}"/><rect x="56" y="71" width="16" height="2" fill="{P["paperLine"]}"/>'
+    b += dia(68, 52, 2.8, A[1]) + f'<path d="M55,60 Q57,53 64,51" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>'
+    I['18'] = b
     return I
 
 
