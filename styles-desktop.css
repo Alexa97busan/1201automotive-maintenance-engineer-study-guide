@@ -1178,7 +1178,7 @@ html[data-theme="ios"].mode-desktop.dm-phone .dm-ios-status, #ios-lock .dm-ios-s
 .dm-ios-status .is-bat::after { content: ""; position: absolute; right: -3px; top: 2px; width: 2px; height: 3px; background: #FFFFFF; border-radius: 0 1px 1px 0; }
 .dm-ios-status .is-bat b { display: block; height: 100%; background: #FFFFFF; }
 /* 상태 막대만큼 아이콘을 내린다 */
-html[data-theme="ios"].mode-desktop.dm-phone .dm-icons { top: 20px; }
+
 /* 빨간 알림 배지: 2px 흰 테두리 + 광택 + 그림자 (DESIGN.md --ios6-badge-red) */
 .dm-badge { display: none; }
 html[data-theme="ios"] .dm-badge { display: block; position: absolute; top: -7px; right: -7px; z-index: 3; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 11px;
@@ -1206,7 +1206,7 @@ html[data-theme="ios"].dm-phone .dm-dock .dm-icon { top: 16px; }
 #ios-lock.open .dm-ios-status { opacity: 1; }
 /* 폰 아이폰 테마: 꽉 찬 창이 위 상태 막대(20px)에 겹치지 않게 그 아래부터 */
 @media (max-width: 760px) {
-  html[data-theme="ios"].mode-desktop.dm-phone .dm-win { top: 20px !important; height: calc(100vh - 64px) !important; }
+
 }
 
 /* ================= 위젯 (js/widgets.js): 시계·날씨, 공식 한 줄, 한 문제 카드 — 테마마다 다른 옷 ================= */
@@ -1357,3 +1357,22 @@ html[data-theme="matrix"] .wg-wx-ico, html[data-theme="matrix"] .wg-f-eq, html[d
 .dm-wg-btn { display: none; }
 html.mode-desktop .dm-wg-btn { display: inline-flex; align-items: center; flex: none; margin-left: 4px; }
 
+
+/* ================= 폰 화면: 작업표시줄을 위로, 시계는 가운데 ================= */
+@media (max-width: 760px) {
+  html.mode-desktop .dm-taskbar { top: 0; bottom: auto; }
+  html.mode-desktop .dm-clock { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; pointer-events: none; }
+  html.mode-desktop .dm-wg-btn { margin-left: auto; }
+  html.mode-desktop .dm-menu { top: 50px; bottom: auto; }
+  html.mode-desktop .dm-win { top: 44px !important; height: calc(100vh - 44px) !important; }
+  html.mode-desktop.dm-phone .dm-icons { top: 44px; }
+  html.mode-desktop.dm-phone .dm-dock { bottom: 0; }
+  html.dm-phone .dm-dots { bottom: 116px; }
+  html.dm-phone .dm-widgets { inset: 44px 0 0 0; padding-top: 12px; }
+  /* 아이폰 테마: 맨 위 상태 막대(20px) 바로 아래에 작업표시줄 */
+  html[data-theme="ios"].mode-desktop.dm-phone .dm-taskbar { top: 20px; }
+  html[data-theme="ios"].mode-desktop.dm-phone .dm-menu { top: 70px; }
+  html[data-theme="ios"].mode-desktop.dm-phone .dm-win { top: 64px !important; height: calc(100vh - 64px) !important; }
+  html[data-theme="ios"].mode-desktop.dm-phone .dm-icons { top: 64px; }
+  html[data-theme="ios"].dm-phone .dm-widgets { inset: 64px 0 0 0; }
+}

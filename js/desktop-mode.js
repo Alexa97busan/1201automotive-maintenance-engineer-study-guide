@@ -616,7 +616,7 @@
   function phoneArrange() {
     const page = phGeo ? phCur() : 0;
     document.documentElement.classList.add('dm-phone');
-    iconsEl.style.bottom = (TASK_H + DOCK_H) + 'px';
+    iconsEl.style.bottom = DOCK_H + 'px';   // 폰 화면은 작업표시줄이 위에 있다 (styles-desktop.css '폰: 작업표시줄 위로')
     phGeo = phGeom();
     const firstDock = localStorage.getItem(DOCK_KEY) === null;
     phDock = dkNormalize(dkLoad()); dkSave();
