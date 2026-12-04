@@ -19,7 +19,7 @@
       ansNo: q.subj ? 0 : q.answer, ex: q.explanation || '', img: q.img || '', subj: !!q.subj, accept: q.accept || [],
     }));
     // 12월 3일 시험·12월 4일 시험의 선긋기(단원·오답 풀이에 없는 문항)도 넣는다
-    const extra = await Promise.all(['1203', '1204-1', '1204-2', '1204-3', '1204-4', 'ext1'].map((id) => fetch('data/exam_' + id + '.json?v=20261204e').then((r) => r.json()).catch(() => null)));
+    const extra = await Promise.all(['1203', '1204-1', '1204-2', '1204-3', '1204-4', 'ext1'].map((id) => fetch('data/exam_' + id + '.json?v=20261204f').then((r) => r.json()).catch(() => null)));
     extra.forEach((ex) => {
       if (!ex) return;
       const all = ex.id === '1203';
