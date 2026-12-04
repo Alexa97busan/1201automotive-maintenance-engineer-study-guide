@@ -1011,12 +1011,17 @@ html[data-icons="veil"] .dm-px-veil, html[data-theme="reel"][data-variant~="veil
 /* 2026-12-04 테마 전용 아이콘(scripts/build_theme_icons.py): 매끈한 세트는 부드럽게, 도트 세트(윈도·올드맥·매트릭스)만 픽셀로 */
 .dm-px.dm-px-dear, .dm-px.dm-px-coast, .dm-px.dm-px-nature, .dm-px.dm-px-reel, .dm-ic-prev img[src*="dear-"], .dm-ic-prev img[src*="coast-"], .dm-ic-prev img[src*="nature-"], .dm-ic-prev img[src*="reel-"] { image-rendering: auto; }
 
-/* 2026-12-04 윈95 아이콘: 해가 바로 위(90°)에 있다고 보고 그림자는 아이콘 바로 밑에 고르게 번지는 그라데이션. 마우스 가까이 오면 들썩·기울기 (js/desktop-mode.js 끝) */
+/* 2026-12-04 윈95 아이콘: 해가 바로 위(90°) → 아이콘 둘레에 고르게 깔리는 픽셀 그림자(농도 6단계+디더, win-sh-NN.png, scripts/build_win_shadows.py). 마우스 가까이 오면 들썩·기울기 (js/desktop-mode.js 끝) */
 html[data-icons="win"] .dm-ico-img, html[data-theme="win"][data-icons="auto"] .dm-ico-img {
-  --wx: 0px; --wy: 0px; --sx: 0px; --sy: 0px; --sb: 3px; --so: .22; --tilt: 0deg;
+  --wx: 0px; --wy: 0px; --tilt: 0deg;
   transform: translate(var(--wx), var(--wy)) rotate(var(--tilt));
-  transition: transform .12s steps(3), filter .18s ease-out;
-  filter: drop-shadow(var(--sx) var(--sy) var(--sb) rgba(0, 0, 0, var(--so)));
+  transition: transform .12s steps(3);
 }
 html[data-icons="win"] .dm-px-win, html[data-theme="win"][data-icons="auto"] .dm-px-win { image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) { html[data-theme="win"] .dm-ico-img { transform: none !important; } }
+
+.dm-sh-win { display: none; }
+html[data-icons="win"] .dm-sh-win, html[data-theme="win"][data-icons="auto"] .dm-sh-win {
+  display: block; position: absolute; left: calc(50% - 40px); top: -2px; width: 80px; height: 80px; pointer-events: none;
+  image-rendering: pixelated; --ss: 1; --so: 1; transform: scale(var(--ss)); opacity: var(--so); transition: transform .12s steps(3), opacity .12s steps(3);
+}

@@ -439,6 +439,13 @@
     const label = document.createElement('span');
     label.className = 'dm-ico-label';
     label.textContent = it.label + (it.kind === 'ext' ? ' ↗' : '');
+    const shn = it.kind === 'folder' ? '15' : it.kind === 'memo' ? '16' : PX[it.key];
+    if (shn) {                                   // 윈95 픽셀 그림자(바닥에 고정, 아이콘만 뜬다)
+      const sh = document.createElement('img');
+      sh.className = 'dm-sh-win'; sh.alt = ''; sh.draggable = false;
+      sh.src = `assets/desk-icons/win-sh-${shn}.png?v=1`;
+      b.append(sh);
+    }
     b.append(img, label);
     if (!inFolder) iconEls.set(it.key, b);
     return b;
@@ -1577,17 +1584,15 @@
       if (!r.width) return;
       const dx = mx - (r.left + r.width / 2), dy = my - (r.top + r.height / 2), d = Math.hypot(dx, dy);
       const k = Math.max(0, 1 - d / R);
-      if (k <= 0) { if (el.style.cssText) el.removeAttribute('style'); return; }
+      if (k <= 0) { if (el.style.cssText) el.removeAttribute('style'); const s0 = el.parentElement && el.parentElement.querySelector('.dm-sh-win'); if (s0 && s0.style.cssText) s0.removeAttribute('style'); return; }
       const ux = d ? dx / d : 0, uy = d ? dy / d : 0;
       const lift = snap(k * 8);
       // 마우스 쪽으로 살짝 끌려오고 위로 뜬다
       el.style.setProperty('--wx', snap(ux * k * 6) + 'px');
       el.style.setProperty('--wy', (snap(uy * k * 6) - lift) + 'px');
-      // 해가 바로 위: 그림자는 바닥(원래 자리)에 남고, 높이 뜰수록 넓고 옅게 번진다
-      el.style.setProperty('--sx', (-snap(ux * k * 6)) + 'px');
-      el.style.setProperty('--sy', (lift - snap(uy * k * 6)) + 'px');
-      el.style.setProperty('--sb', (3 + lift * .9).toFixed(1) + 'px');
-      el.style.setProperty('--so', (0.22 - k * 0.08).toFixed(2));
+      // 해가 바로 위: 그림자는 바닥(원래 자리)에 남고, 높이 뜰수록 조금 넓어지고 옅어진다(픽셀 단위)
+      const sh = el.parentElement && el.parentElement.querySelector('.dm-sh-win');
+      if (sh) { sh.style.setProperty('--ss', (1 + lift * .02).toFixed(3)); sh.style.setProperty('--so', (1 - k * .35).toFixed(2)); last.push(sh); }
       el.style.setProperty('--tilt', (ux * k * 6).toFixed(1) + 'deg');
       last.push(el);
     });
