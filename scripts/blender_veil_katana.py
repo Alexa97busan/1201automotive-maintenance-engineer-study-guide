@@ -236,7 +236,7 @@ mp.inputs['Rotation'].default_value = (math.radians(70), 0, math.atan2(LIGHT.y, 
 nt.links.new(tc.outputs['Generated'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], env.inputs['Vector'])
 nt.links.new(env.outputs['Color'], nt.nodes['Background'].inputs['Color']); nt.nodes['Background'].inputs['Strength'].default_value = 0.55
 # 벽(그림자 받이): 칼 윗부분이 벽에 거의 닿게
-bpy.ops.mesh.primitive_plane_add(size=10, location=(0, 0, -0.27)); bpy.context.object.is_shadow_catcher = True
+bpy.ops.mesh.primitive_plane_add(size=10, location=(0, 0, -0.27)); bpy.context.object.is_shadow_catcher = True; bpy.context.object.hide_render = True  # 흰 바탕: 판 경계가 회색 사각형으로 보여서 끔, 그림자는 SVG 블러로
 
 # ---------- 카메라: 망원 원근, SVG 영역 x -200..260, y -720..1170 ----------
 X0, X1, Y0, Y1 = -200, 260, -720, 1170

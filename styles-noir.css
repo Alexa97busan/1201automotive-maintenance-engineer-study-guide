@@ -162,3 +162,7 @@ html.n-reticle[data-variant~="noir"] :is(input[type="text"], input[type="search"
 html[data-variant~="noir"] #theme-fx .ts-slash { background: linear-gradient(90deg, transparent, #FFF3B0 12%, #E8CA48 60%, transparent); box-shadow: 0 0 14px #FFF3B0, 0 0 40px #E8CA48, 0 0 80px #B80F14; }
 html[data-variant~="noir"] #theme-fx .ts-lip { background: linear-gradient(90deg, transparent, #FFF3B0 10%, #E8CA48 50%, #FFF3B0 90%, transparent); box-shadow: 0 0 10px #E8CA48, 0 0 26px #B80F14; }
 html[data-variant~="noir"] #theme-fx .ts-drop { background: #B80F14; box-shadow: 0 0 0 1px #5C0609; }
+/* 문제 창 상단 요약줄(풀이·오답·북마크): 변수 색을 따라가게 (화이트 베일에서 흰 글자로 사라지던 것) */
+html[data-variant~="noir"].embed .pr-sum, html[data-variant~="noir"].embed .pr-sum *, html[data-variant~="noir"].embed .card-title-row .mono { color: var(--n-ink); }
+html[data-variant~="noir"].embed .pr-sum-hint { color: var(--n-gold); }
+html[data-variant~="veil"].embed .pr-sum-hint { color: #9E0B0F; }

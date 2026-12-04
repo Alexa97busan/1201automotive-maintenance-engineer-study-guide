@@ -294,10 +294,12 @@ def wall_veil():
     W, H = 1600, 1000
     k3d = base64.b64encode(open(os.path.join(OUT, 'veil-katana-3d.webp'), 'rb').read()).decode()
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMaxYMid slice">
-<defs><radialGradient id="sw" cx="68%" cy="45%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#FAFAF9"/><stop offset="1" stop-color="#E6E6E4"/></radialGradient></defs>
+<defs><radialGradient id="sw" cx="68%" cy="45%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#FAFAF9"/><stop offset="1" stop-color="#E6E6E4"/></radialGradient>
+<filter id="sh" x="-30%" y="-10%" width="160%" height="120%"><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0"/><feGaussianBlur stdDeviation="14"/></filter></defs>
 <rect width="{W}" height="{H}" fill="url(#sw)"/>
 <g transform="translate(1185 500) rotate(-4)">
-  <image x="-200" y="-720" width="460" height="1890" preserveAspectRatio="none" href="data:image/webp;base64,{k3d}"/>
+  <use href="#k" transform="translate(26 22)" filter="url(#sh)"/>
+  <image id="k" x="-200" y="-720" width="460" height="1890" preserveAspectRatio="none" href="data:image/webp;base64,{k3d}"/>
 </g>
 </svg>'''
     open(os.path.join(OUT, 'wall-veil.svg'), 'w').write(svg)

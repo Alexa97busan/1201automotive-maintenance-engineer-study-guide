@@ -17,7 +17,7 @@ html[data-variant~="veil"] {
 html[data-variant~="veil"] ::selection { background: #0A0A0A; color: #FFFFFF; }
 
 /* ---------- 바탕: 순백 스튜디오 + 은염 3D 칼 + 레이스 띠 + 먹색 록업 ---------- */
-html[data-variant~="veil"] #live-reel .ln-wall { background-image: url("assets/reel/wall-veil.svg?v=1"); }
+html[data-variant~="veil"] #live-reel .ln-wall { background-image: url("assets/reel/wall-veil.svg?v=2"); }
 html[data-variant~="veil"] #live-reel .ln-lace { display: block; position: absolute; left: 0; right: 0; top: 0; height: 34px; opacity: .55;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='34' viewBox='0 0 48 34'%3E%3Cg fill='none' stroke='%230A0A0A' stroke-width='.7'%3E%3Cpath d='M0 20 Q12 34 24 20 Q36 34 48 20'/%3E%3Cpath d='M0 14 Q12 28 24 14 Q36 28 48 14' stroke-opacity='.5'/%3E%3Ccircle cx='24' cy='8' r='3.2'/%3E%3Ccircle cx='24' cy='8' r='1.2'/%3E%3Ccircle cx='0' cy='8' r='3.2'/%3E%3Ccircle cx='48' cy='8' r='3.2'/%3E%3Ccircle cx='12' cy='26' r='1'/%3E%3Ccircle cx='36' cy='26' r='1'/%3E%3C/g%3E%3Cpath d='M0 0H48' stroke='%230A0A0A' stroke-width='1'/%3E%3C/svg%3E") 0 0 / 48px 34px repeat-x; }
 #live-reel .ln-lace { display: none; }
@@ -30,8 +30,8 @@ html[data-variant~="veil"] #live-reel .ln-credits, html[data-variant~="veil"] #l
 html[data-variant~="veil"] #live-reel .ln-insets { top: 11vh; }
 /* 은염 액자: 크림슨 베일 없이 흑백만. 마우스를 올리면 대비가 살아난다 */
 html[data-variant~="veil"] #live-reel .ln-frame { background-color: #FFFFFF; border-color: rgba(10,10,10,.78); }
-html[data-variant~="veil"] #live-reel .ln-frame.f1 { background-image: url("assets/reel/veil-inset-1.webp?v=1"); }
-html[data-variant~="veil"] #live-reel .ln-frame.f2 { background-image: url("assets/reel/veil-inset-2.webp?v=1"); }
+html[data-variant~="veil"] #live-reel .ln-frame.f1 { background-image: url("assets/reel/veil-inset-1.webp?v=2"); }
+html[data-variant~="veil"] #live-reel .ln-frame.f2 { background-image: url("assets/reel/veil-inset-2.webp?v=2"); }
 html[data-variant~="veil"] #live-reel .ln-frame::before { filter: grayscale(1) contrast(1.05); transition: filter .5s var(--n-ease); }
 html[data-variant~="veil"] #live-reel .ln-frame:hover::before { filter: grayscale(1) contrast(1.35); }
 html[data-variant~="veil"] #live-reel .ln-frame::after { display: none; }
