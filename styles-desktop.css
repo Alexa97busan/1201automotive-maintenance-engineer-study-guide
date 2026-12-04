@@ -1082,3 +1082,4 @@ html[data-theme="matrix"].dm-phone .dm-dots i { background: var(--matrix-phospho
   html[data-theme="reel"][data-variant~="veil"] #live-reel { background: #F4F4F2 !important; }
   html[data-theme="reel"]:not(.embed) body::after { display: none; }
 }
+html[data-variant~="veil"].dm-phone .dm-dots i { background: #0A0A0A; box-shadow: none; }
