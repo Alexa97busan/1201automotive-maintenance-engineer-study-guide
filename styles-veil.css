@@ -110,3 +110,4 @@ html[data-variant~="veil"] .card h3, html[data-variant~="veil"] .card-title-row 
 html[data-variant~="veil"] .dm-icon:hover, html[data-variant~="veil"] .dm-icon:focus-visible { background: rgba(37,99,235,.07); border-color: #2563EB; }
 html[data-variant~="veil"] .dm-icon.sel { background: rgba(37,99,235,.13); border: 2px solid #2563EB; }
 html[data-variant~="veil"] .dm-icon.sel .dm-ico-label { background: #2563EB; color: #FFFFFF; border-color: #2563EB; box-shadow: 0 4px 12px -3px rgba(37,99,235,.55); }
+html[data-variant~="veil"] .dm-marquee { border: 2px dashed #2563EB; background: rgba(37,99,235,.08); }
