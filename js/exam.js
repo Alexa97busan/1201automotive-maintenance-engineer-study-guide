@@ -34,13 +34,13 @@
       });
     });
     // 12월 4일 시험(1~4회)도 넣는다: 책 단원(ch)에 맞춰 들어가고, '12월 4일 시험 전체'로도 골라 풀 수 있다
-    const MOCK = ['1204-1', '1204-2', '1204-3', '1204-4'];
-    const mk = await Promise.all(MOCK.map((id) => fetch('data/exam_' + id + '.json?v=20261204c').then((r) => r.json()).catch(() => null)));
+    const MOCK = ['1204-1', '1204-2', '1204-3', '1204-4', 'ext1'];  // ext1 = 과정평가형 외부평가 모의고사
+    const mk = await Promise.all(MOCK.map((id) => fetch('data/exam_' + id + '.json?v=20261204d').then((r) => r.json()).catch(() => null)));
     mk.forEach((ex, k) => {
       if (!ex) return;
       ex.questions.forEach((q) => {
         if (!['mc', 'ox', 'short', 'calc'].includes(q.type)) return;
-        const base = { id: MOCK[k] + '-q' + String(q.n).padStart(2, '0'), exam_no: ex.title.replace('시험 ', ''), q_no: q.n, chapter_id: String(q.ch || '0'), question: q.q, explanation: q.explanation || '', img: q.img || '', mock: true };
+        const base = { id: MOCK[k] + '-q' + String(q.n).padStart(2, '0'), exam_no: ex.title.replace('시험 ', ''), q_no: q.n, chapter_id: String(q.ch || '0'), question: q.q, explanation: q.explanation || '', img: q.img || '', mock: true, mockset: MOCK[k] };
         if (q.type === 'mc') qs.push(Object.assign(base, { choices: q.choices, answer: q.answer }));
         else if (q.type === 'ox') qs.push(Object.assign(base, { choices: ['O', 'X'], answer: q.answer === 'O' ? 1 : 2 }));
         else qs.push(Object.assign(base, { choices: [], subj: q.type, answer: q.answer, accept: q.accept || [] }));
@@ -375,17 +375,19 @@
   /* ---------- 단원·오답 풀이 ---------- */
   const AI_CH = 'ai';
   const MOCK_CH = 'mock1204';
+  const EXT_CH = 'mockext';   // 외부평가 모의고사만
   // AI 캠퍼스 문제는 책 단원에 맞춰 'ai-<장>' 으로 나눈다. 'ai' 는 AI 캠퍼스 전체.
   const isAiCh = (c) => String(c).indexOf('ai') === 0;
-  const chTitle = (c) => (c === MOCK_CH ? '12월 4일 시험 전체' : c === AI_CH ? 'AI 캠퍼스 전체' : isAiCh(c) ? 'AI - ' + (chapterTitles[String(c).slice(3)] || '') : chapterTitles[c] || '');
-  const chLabel = (c) => (c === MOCK_CH ? '12월 4일 시험 전체 (1~4회)' : c === AI_CH ? 'AI - 전체 (AI 캠퍼스 문제)' : isAiCh(c) ? chTitle(c) : c + '장 ' + (chapterTitles[c] || ''));
+  const chTitle = (c) => (c === MOCK_CH ? '12월 4일 시험 전체' : c === EXT_CH ? '외부평가 모의고사' : c === AI_CH ? 'AI 캠퍼스 전체' : isAiCh(c) ? 'AI - ' + (chapterTitles[String(c).slice(3)] || '') : chapterTitles[c] || '');
+  const chLabel = (c) => (c === MOCK_CH ? '12월 4일 시험 전체 (1~4회)' : c === EXT_CH ? '외부평가 모의고사 전체' : c === AI_CH ? 'AI - 전체 (AI 캠퍼스 문제)' : isAiCh(c) ? chTitle(c) : c + '장 ' + (chapterTitles[c] || ''));
   const subjNorm = (s) => String(s || '').toLowerCase().replace(/[\s()]/g, '');
   const subjOk = (q, a) => !!a && (q.accept || []).some((g) => g.every((re) => new RegExp(re).test(subjNorm(a))));
   function practiceList() {
     const cbt = ST().cbt;
     return questions.filter((q) => {
       if (practice.chapter === AI_CH) { if (!q.ai) return false; }
-      else if (practice.chapter === MOCK_CH) { if (!q.mock) return false; }
+      else if (practice.chapter === MOCK_CH) { if (!q.mock || q.mockset === 'ext1') return false; }
+      else if (practice.chapter === EXT_CH) { if (q.mockset !== 'ext1') return false; }
       else if (practice.chapter !== 'all' && String(q.chapter_id) !== practice.chapter) return false;
       if (practice.mode === 'wrong') return !!cbt.wrongIds[q.id];
       if (practice.mode === 'bookmark') return !!cbt.bookmarks[q.id];
@@ -405,7 +407,7 @@
     const cbt = ST().cbt;
     const list = practiceList();
     if (practice.idx >= list.length) practice.idx = 0;
-    const chapterOpts = ['all', MOCK_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)), questions.some((q) => q.ai) ? [AI_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)).map((c) => 'ai-' + c).filter((c) => questions.some((q) => q.chapter_id === c))) : []);
+    const chapterOpts = ['all', MOCK_CH, EXT_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)), questions.some((q) => q.ai) ? [AI_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)).map((c) => 'ai-' + c).filter((c) => questions.some((q) => q.chapter_id === c))) : []);
     const view = document.getElementById('view');
     const solvedCnt = questions.filter((q) => cbt.attempts[q.id]).length;
     const okCnt = questions.filter((q) => cbt.attempts[q.id] && cbt.attempts[q.id].correct).length;

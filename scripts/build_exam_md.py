@@ -205,7 +205,7 @@ if __name__ == '__main__':
         f = f'assets/exam/{eid}/q{q["n"]}.jpg'
         if os.path.exists(f):
             q['img'] = f + '?v=1'
-            q['q'] = '\n'.join(l for l in q['q'].split('\n') if not re.match(r'^\((회로|그래프|오실로)', l))
+            q['q'] = '\n'.join(l for l in q['q'].split('\n') if not re.match(r'^\((회로|그래프|오실로|그림)', l))
     for q in qs: q['ch'] = CH_FIX.get(f"{eid}:{q['n']}", classify(q))
     out = {'id': eid, 'title': title, 'subtitle': sub, 'date': date, 'questions': qs}
     json.dump(out, open(f'data/exam_{eid}.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
