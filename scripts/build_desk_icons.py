@@ -326,8 +326,18 @@ def icon_calc(ic, th):
             k.rectangle([x, y, x + 4, y + 5], fill=255)
 
 
+def icon_carlab(ic, th):
+    # CarLab(외부): 플라스크 + 액체 + 작은 자동차 + 바깥 화살표
+    f = ic.layer('paper'); f.polygon([(22, 6), (36, 6), (36, 22), (50, 48), (8, 48), (22, 22)], fill=255)
+    l = ic.layer('ok'); l.polygon([(15, 34), (43, 34), (50, 48), (8, 48)], fill=255)
+    c = ic.layer('metal'); c.rectangle([6, 50, 36, 57], fill=255); c.rectangle([12, 45, 30, 50], fill=255)
+    w = ic.layer('ink', shade=False); w.ellipse([8, 55, 14, 61], fill=255); w.ellipse([28, 55, 34, 61], fill=255)
+    b = ic.layer('paper'); b.rectangle([42, 4, 60, 22], fill=255)
+    a = ic.layer('ink', shade=False); a.line([(47, 17), (55, 9)], fill=255, width=2); a.line([(50, 9), (55, 9), (55, 14)], fill=255, width=2)
+
+
 ICONS = {'01': icon_exam, '07': icon_practice, '11': icon_notes, '10': icon_theory, '12': icon_external,
-         '09': icon_settings, '13': icon_theme, '14': icon_font, '15': icon_folder, '16': icon_memo, '17': icon_subjective, '18': icon_search, '19': icon_mechnote, '20': icon_calc}
+         '09': icon_settings, '13': icon_theme, '14': icon_font, '15': icon_folder, '16': icon_memo, '17': icon_subjective, '18': icon_search, '19': icon_mechnote, '20': icon_calc, '21': icon_carlab}
 
 # ---------------- 테마 마무리 ----------------
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]

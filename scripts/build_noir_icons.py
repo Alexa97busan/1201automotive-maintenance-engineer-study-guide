@@ -290,6 +290,19 @@ def build(P):
             fill = 'url(#ac)' if (r, c) == (3, 3) else ('url(#mtR)' if c == 3 else 'url(#pp)')
             b += f'<rect x="{x}" y="{y}" width="12.5" height="13" rx="1.5" fill="{fill}" stroke="{P["outline"]}" stroke-width=".8"/>'
     I['20'] = b
+
+    # 21 CarLab(외부): 금속 테 플라스크(망점 액체) + 옻칠 자동차 + 금속 테 바깥 화살표 + 인장
+    fl = 'M46,12 L74,12 L74,18 L70,18 L70,42 L94,88 Q98,100 86,100 L34,100 Q22,100 26,88 L50,42 L50,18 L46,18 Z'
+    b = f'<path d="{fl}" fill="url(#pp)" stroke="{P["outline"]}" stroke-width="1"/>'
+    b += f'<path d="M39,66 L81,66 L94,90 Q97,98 86,98 L34,98 Q23,98 26,90 Z" fill="url(#ac)"/><path d="M39,66 L81,66 L94,90 Q97,98 86,98 L34,98 Q23,98 26,90 Z" fill="url(#dt)" opacity=".5"/>'
+    b += f'<path d="{fl}" fill="none" stroke="{L}" stroke-width="1.4"/>'
+    b += f'<circle cx="52" cy="82" r="3" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/><circle cx="66" cy="88" r="2" fill="#fff" opacity=".6"/>'
+    b += f'<path d="M55,22 L55,40" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".5"/>'
+    b += f'<path d="M10,108 L14,96 Q16,90 24,90 L44,90 Q50,90 54,96 L60,100 Q66,102 66,108 L66,112 L10,112 Z" fill="url(#mtH)" stroke="{P["outline"]}" stroke-width="1"/>'
+    b += f'<path d="M20,96 L24,92 L42,92 L48,98 L20,98 Z" fill="{P["paper"][1]}" stroke="{L}" stroke-width=".8"/>'
+    b += f'<circle cx="22" cy="113" r="6" fill="url(#mtR)" stroke="{P["outline"]}" stroke-width="1"/><circle cx="54" cy="113" r="6" fill="url(#mtR)" stroke="{P["outline"]}" stroke-width="1"/>'
+    b += panel(P, 84, 8, 32, 32, rx=2, inset=3) + f'<path d="M92,32 L108,16 M97,16 L108,16 L108,27" fill="none" stroke="{L}" stroke-width="2.2" stroke-linecap="round"/>'
+    I['21'] = b
     return I
 
 
