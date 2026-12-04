@@ -56,7 +56,8 @@ html[data-variant~="noir"] #live-reel .ln-frame:hover::after { opacity: .52; }
 #live-reel .ln-frame span { position: absolute; right: 10px; bottom: 8px; z-index: 2; font: 400 10px/1 var(--n-mono); letter-spacing: .14em; color: rgba(255,255,255,.9); background: rgba(5,5,5,.72); padding: 3px 8px; border: 1px solid rgba(255,255,255,.24); }
 /* 화면 전체 필름 그레인 + 비네트 (reel 의 곱하기 그레인 대신 밝은 입자) */
 html[data-theme="reel"][data-variant~="noir"]:not(.embed) body::after { background: var(--r-grain); background-size: 160px; opacity: .16; mix-blend-mode: screen; filter: invert(1); animation: nGrain .35s steps(2) infinite; }
-@keyframes nGrain { 0% { transform: translate(0, 0); } 50% { transform: translate(-1.5%, 1%); } 100% { transform: translate(1%, -1.5%); } }
+/* 판 자체를 움직이면 화면 가장자리가 드러나 깜빡인다(글리치) → 판은 고정하고 알갱이 무늬(background-position)만 옮긴다 */
+@keyframes nGrain { 0% { background-position: 0 0; } 50% { background-position: -37px 23px; } 100% { background-position: 29px -41px; } }
 
 /* ---------- 바탕화면 아이콘·메뉴·창·작업줄 ---------- */
 html[data-variant~="noir"] .dm-ico-label { background: rgba(5,5,5,.78); color: var(--n-ink); font-family: var(--font-body); font-weight: 600; letter-spacing: .02em; border: 1px solid var(--n-hair-soft); box-shadow: none; }
