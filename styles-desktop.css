@@ -1277,8 +1277,9 @@ html[data-theme="ios"] .wg-ch.no { background: linear-gradient(180deg, #EC7070 0
 html[data-theme="ios"] .wg-wx-ico { color: #FFD84A; } html[data-theme="ios"] .wg-wx { border-top-color: rgba(255,255,255,.25); }
 
 /* --- 복수극 필름(킬빌): 노란 판, 검정 머리줄 + 빨간 선, 굵은 글씨 --- */
-html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg { background: #F2C200; color: #0A0A0A; border: 3px solid #0A0A0A; box-shadow: 6px 6px 0 #C8102E; }
-html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg-h { background: #0A0A0A; color: #F2C200; border-bottom: 3px solid #C8102E; letter-spacing: .08em; text-transform: uppercase; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg { background: #F2C200; color: #0A0A0A; border: 3px solid #0A0A0A;
+  box-shadow: 0 1px 2px rgba(0,0,0,.16), 0 3px 6px rgba(0,0,0,.12), 0 8px 16px rgba(0,0,0,.09), 0 16px 32px rgba(0,0,0,.06), 0 28px 56px rgba(0,0,0,.04); }   /* 빨간 선 대신 밀도가 다른 그림자 5겹(은은하게) */
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg-h { background: #0A0A0A; color: #F2C200; border-bottom: 0; letter-spacing: .08em; text-transform: uppercase; }
 html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-btn { background: #0A0A0A; color: #F2C200; border: 0; font-weight: 700; }
 html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-ch { background: #FFFFFF; border: 2px solid #0A0A0A; }
 html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-ch:hover:not(:disabled) { background: #FFF2B0; }
