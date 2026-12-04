@@ -246,9 +246,71 @@
     saveLayout();
   }
 
+  /* 맥처럼 격자 정렬: 정리하기(가까운 칸으로 맞춤) · 이름순/종류순 정렬(오른쪽 위부터 세로로) · 격자에 맞추기(드롭할 때 칸에 붙음) */
+  const GRID_KEY = 'study-desk-grid-v1';
+  const gridOn = () => { try { return localStorage.getItem(GRID_KEY) === '1'; } catch (e) { return false; } };
+  function gridCells() {
+    const cols = Math.max(1, Math.floor((window.innerWidth - PAD * 2 + (CELL_W - ICON_W)) / CELL_W));
+    const rows = Math.max(1, Math.floor((window.innerHeight - TASK_H - PAD * 2 + (CELL_H - ICON_H)) / CELL_H));
+    return { cols, rows, at: (c, r) => [PAD + c * CELL_W, PAD + r * CELL_H] };
+  }
+  function animateMove(fn) {
+    desk.classList.add('dm-arranging');
+    fn(); saveLayout();
+    clearTimeout(animateMove.t); animateMove.t = setTimeout(() => desk.classList.remove('dm-arranging'), 450);
+  }
+  // 칸 맞춤: 각 아이콘을 가장 가까운 빈 칸으로 (가까운 것부터 먼저 차지)
+  function snapToCells(keys, taken) {
+    const g = gridCells(), used = new Set(taken || []);
+    const want = keys.map((k) => {
+      const p = layout[k] || [PAD, PAD];
+      const c = clamp(Math.round((p[0] - PAD) / CELL_W), 0, g.cols - 1), r = clamp(Math.round((p[1] - PAD) / CELL_H), 0, g.rows - 1);
+      const q = g.at(c, r);
+      return { k, p, d: Math.hypot(q[0] - p[0], q[1] - p[1]) };
+    }).sort((a, b) => a.d - b.d);
+    want.forEach(({ k, p }) => {
+      let best = null, bd = Infinity;
+      for (let c = 0; c < g.cols; c++) for (let r = 0; r < g.rows; r++) {
+        if (used.has(c + ',' + r)) continue;
+        const q = g.at(c, r), d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2;
+        if (d < bd) { bd = d; best = [c, r]; }
+      }
+      if (!best) return;
+      used.add(best.join(','));
+      const q = g.at(best[0], best[1]);
+      placeIcon(k, q[0], q[1]);
+    });
+  }
+  function cleanUp() { animateMove(() => snapToCells(allItems().map((it) => it.key))); }
+  const KIND_RANK = { folder: 0, app: 1, memo: 3, ext: 4 };
+  function sortIcons(by) {
+    const list = allItems().slice().sort((a, b) => (by === 'kind' ? (KIND_RANK[a.kind] ?? 2) - (KIND_RANK[b.kind] ?? 2) : 0)
+      || String(a.label).localeCompare(String(b.label), 'ko'));
+    const g = gridCells();
+    animateMove(() => list.forEach((it, i) => {
+      const c = Math.max(0, g.cols - 1 - Math.floor(i / g.rows)), r = i % g.rows;   // 맥처럼 오른쪽 위부터 세로로
+      const q = g.at(c, r);
+      placeIcon(it.key, q[0], q[1]);
+    }));
+  }
+  function toggleGrid() {
+    const on = !gridOn();
+    try { localStorage.setItem(GRID_KEY, on ? '1' : '0'); } catch (e) { /* 저장 불가 */ }
+    if (on) cleanUp();
+  }
+
   /* 드롭: targets 의 아이콘을 손을 놓은 자리에 놓는다. 다른 아이콘과 겹치면 가장 가까운 빈 자리로 밀린다. */
   function dropGroup(targets) {
     const keys = Object.keys(targets);
+    if (gridOn()) {                                   // 격자에 맞추기: 놓은 자리에서 가장 가까운 빈 칸으로
+      const g = gridCells();
+      const taken = Object.keys(layout).filter((k) => !(k in targets)).map((k) => {
+        const p = layout[k]; return Math.round((p[0] - PAD) / CELL_W) + ',' + Math.round((p[1] - PAD) / CELL_H);
+      });
+      keys.forEach((k) => { layout[k] = [targets[k][0], targets[k][1]]; });
+      animateMove(() => snapToCells(keys, taken));
+      return g;
+    }
     const others = Object.keys(layout).filter((k) => !(k in targets)).map((k) => layout[k]);
     keys.forEach((k) => {
       const s = freeSpot(targets[k][0], targets[k][1], others);
@@ -1500,6 +1562,10 @@
     showCtx(e.clientX, e.clientY, [
       { label: '새 폴더', run: () => newFolder(e.clientX, e.clientY) },
       { label: '새 메모장', run: () => newMemo(e.clientX, e.clientY) },
+      { label: '정리하기 (격자 칸에 맞춤)', run: cleanUp },
+      { label: '이름순으로 정렬', run: () => sortIcons('name') },
+      { label: '종류순으로 정렬', run: () => sortIcons('kind') },
+      { label: (gridOn() ? '✓ ' : '　') + '격자에 맞추기', run: toggleGrid },
     ].concat(wpList));
   });
 

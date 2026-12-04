@@ -1044,3 +1044,8 @@ html[data-variant~="veil"] .dm-icon .dm-ico-img { --tt: .4s; --te: cubic-bezier(
 html[data-theme="reel"] .dm-icon:hover .dm-ico-img { transform: translate(var(--wx), var(--wy)) rotate(var(--tilt)) scale(var(--sc)); }
 html[data-variant~="noir"] .dm-icon .dm-ico-img img, html[data-variant~="veil"] .dm-icon .dm-ico-img img { filter: none; }
 @media (prefers-reduced-motion: reduce) { .dm-icon .dm-ico-img { transform: none !important; transition: none; } }
+
+/* 우클릭 정리하기·정렬: 아이콘이 새 칸으로 미끄러지듯 이동 (js/desktop-mode.js cleanUp/sortIcons) */
+.dm-arranging .dm-icon { transition: left .38s cubic-bezier(.2, .8, .2, 1), top .38s cubic-bezier(.2, .8, .2, 1); }
+html[data-theme="win"] .dm-arranging .dm-icon, html[data-theme="mac"] .dm-arranging .dm-icon { transition-timing-function: steps(5); }
+@media (prefers-reduced-motion: reduce) { .dm-arranging .dm-icon { transition: none; } }
