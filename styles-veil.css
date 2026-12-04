@@ -105,3 +105,8 @@ html[data-variant~="veil"] .card > h3, html[data-variant~="veil"] .card-title-ro
 html[data-variant~="veil"].embed .card-title-row .muted, html[data-variant~="veil"].embed .card-title-row .mono { color: #0A0A0A; }
 html[data-variant~="veil"] .card-title-row .chip:not(.ink):not(.gold) { background: #FFFFFF; color: #0A0A0A; border: 1px solid #0A0A0A; }
 html[data-variant~="veil"] .card h3, html[data-variant~="veil"] .card-title-row h3 { background: transparent; color: #0A0A0A; box-shadow: none; }
+
+/* ---------- 2026-12-04 아이콘 고르기·올리기: 복수극의 노랑 테·핏빛 바탕 대신 파랑 + 흰색 ---------- */
+html[data-variant~="veil"] .dm-icon:hover, html[data-variant~="veil"] .dm-icon:focus-visible { background: rgba(37,99,235,.07); border-color: #2563EB; }
+html[data-variant~="veil"] .dm-icon.sel { background: rgba(37,99,235,.13); border: 2px solid #2563EB; }
+html[data-variant~="veil"] .dm-icon.sel .dm-ico-label { background: #2563EB; color: #FFFFFF; border-color: #2563EB; box-shadow: 0 4px 12px -3px rgba(37,99,235,.55); }
