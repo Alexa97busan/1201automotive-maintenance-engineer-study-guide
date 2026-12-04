@@ -176,7 +176,7 @@
     // 지금 보는 쪽 번호: 화면 위쪽 1/3 지점에 걸친 쪽
     box.addEventListener('scroll', () => {
       const y = box.scrollTop + box.clientHeight / 3, step = slots[1] ? slots[1].offsetTop - slots[0].offsetTop : 1;
-      const p = Math.min(n, Math.max(1, Math.floor((y - (slots[0].offsetTop - box.offsetTop)) / step) + 1));
+      const p = Math.min(n, Math.max(1, Math.floor((y - slots[0].offsetTop) / step) + 1));
       if (p === pdfPage) return;
       pdfPage = p;
       const inp = document.getElementById('pdf-page');
@@ -186,7 +186,7 @@
     jsGoto = (p) => {
       pdfPage = Math.min(Math.max(1, p), n);
       const inp = document.getElementById('pdf-page'); if (inp) inp.value = pdfPage;
-      box.scrollTop = slots[pdfPage - 1].offsetTop - box.offsetTop;
+      box.scrollTop = slots[pdfPage - 1].offsetTop;   // .pdf-js 가 position:relative 라 쪽의 offsetTop 은 상자 기준
     };
     jsGoto(pdfPage);
   }
