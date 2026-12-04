@@ -41,6 +41,12 @@ function themeCfg() {
   return base;
 }
 
+// 밸브 스프링 코일(단위 길이 1, 스케일로 압축) 공용 형상
+class Helix extends THREE.Curve { getPoint(t, o = new THREE.Vector3()) { const a = t * Math.PI * 2 * 6; return o.set(Math.cos(a) * 0.065, t, Math.sin(a) * 0.065); } }
+const HELIX = new THREE.TubeGeometry(new Helix(), 96, 0.011, 5, false);
+const HELIX_PTS = new THREE.BufferGeometry().setFromPoints(new Helix().getPoints(96));
+const CANT = 18 * Math.PI / 180, SPRING = 0.23, ADV = 15;   // 밸브 경사각, 스프링 자유 길이, 점화 진각(BTDC)
+
 // 치수 (λ = R/L ≈ 0.31, 명세서 권장 0.28~0.33)
 const R = 0.55, L = 1.75, BORE = 0.95, PH = 0.6, DECK = R + L + PH / 2 + 0.45, GAP = 1.05;
 
@@ -84,7 +90,7 @@ export function mount(view, ui) {
   let theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
 
   function dispose(o) {
-    o.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach((x) => x.dispose()); });
+    o.traverse((m) => { if (m.geometry && m.geometry !== HELIX && m.geometry !== HELIX_PTS) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach((x) => x.dispose()); });
   }
 
   function mats() {
@@ -95,7 +101,7 @@ export function mount(view, ui) {
       if (k === 'toon') { const g = new THREE.DataTexture(new Uint8Array([90, 170, 255]), 3, 1, THREE.RedFormat); g.needsUpdate = true; return new THREE.MeshToonMaterial({ color: c, gradientMap: g }); }
       return new THREE.MeshBasicMaterial({ color: 0x000000, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });   // wire: 뒤 선을 가리는 검정 몸통
     };
-    const o = { head: mk(cfg.head), piston: mk(cfg.piston), rod: mk(cfg.rod), crank: mk(cfg.crank), ring: mk(cfg.ring), plug: mk(cfg.plug), valve: mk(cfg.plug),
+    const o = { head: mk(cfg.head), piston: mk(cfg.piston), rod: mk(cfg.rod), crank: mk(cfg.crank), ring: mk(cfg.ring), plug: mk(cfg.plug), valve: mk(cfg.plug), spring: mk(cfg.rod),
       liner: new THREE.MeshBasicMaterial({ color: cfg.liner, transparent: true, opacity: k === 'wire' ? 0 : cfg.linerOp, side: THREE.DoubleSide, depthWrite: false }),
       line: new THREE.LineBasicMaterial({ color: cfg.edge, transparent: true, opacity: k === 'metal' ? 0.35 : k === 'wire' ? 0.95 : 1 }) };
     Object.values(o).forEach((m) => { m.clippingPlanes = CL; });   // 단면 슬라이더
@@ -177,11 +183,19 @@ export function mount(view, ui) {
           const pin = add(new THREE.CylinderGeometry(0.13, 0.13, hw * 2 + 0.04, 16), M.crank, thr); pin.rotation.x = Math.PI / 2; pin.position.y = R;
         }
         // 흡기·배기 밸브: 버섯 모양, 캠(크랭크 절반 속도)에 맞춰 내려간다
+        // 흡·배기 밸브: 보어를 가로질러 양쪽에, 바깥으로 18° 기울여(DOHC 경사각) 단다. 스프링은 헤드 자리와 리테이너 사이
         const vs = [-1, 1].map((sz) => {
-          const vg = new THREE.Group(); vg.quaternion.copy(qa); root.add(vg);
+          const qv = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -sz * CANT);
+          const qq = qa.clone().multiply(qv), va = new THREE.Vector3(0, 1, 0).applyQuaternion(qq);
+          const vg = new THREE.Group(); vg.quaternion.copy(qq); root.add(vg);
           add(new THREE.CylinderGeometry(0.15, 0.05, 0.05, 20), M.valve, vg, 40).position.y = 0.025;
           add(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8), M.valve, vg, 40).position.y = 0.28;
-          vg.userData.base = at(DECK - 0.03).add(new THREE.Vector3(0, 0, sz * 0.21));
+          add(new THREE.CylinderGeometry(0.075, 0.075, 0.025, 12), M.valve, vg, 40).position.y = 0.53;   // 리테이너
+          const base = at(DECK - 0.03).addScaledVector(px, sz * 0.2);
+          vg.userData.base = base; vg.userData.va = va;
+          const spr = k === 'wire' ? new THREE.Line(HELIX_PTS, M.line) : new THREE.Mesh(HELIX, M.spring);
+          spr.castShadow = k !== 'wire'; spr.quaternion.copy(qq); spr.position.copy(base).addScaledVector(va, 0.3); root.add(spr);
+          vg.userData.spr = spr;
           return vg;
         });
         cyls.push({ num, a, ax, px, e, z, qa, pg, gas, gasM, rod, be, vEx: vs[0], vIn: vs[1] });
@@ -203,7 +217,7 @@ export function mount(view, ui) {
         const a = side * E.v / 2 * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0), px = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0);
         const len = nb * GAP + 0.3, zc = side > 0 ? st / 2 : -st / 2;
         for (const s2 of [-1, 1]) {
-          const cg = new THREE.Group(); cg.position.copy(ax.clone().multiplyScalar(DECK + 0.48).addScaledVector(px, s2 * 0.26)).setZ(zc); root.add(cg);
+          const cg = new THREE.Group(); cg.position.copy(ax.clone().multiplyScalar(DECK + 0.56).addScaledVector(px, s2 * 0.36)).setZ(zc); root.add(cg);
           const cs = add(new THREE.CylinderGeometry(0.08, 0.08, len, 12), M.crank, cg); cs.rotation.x = Math.PI / 2;
           for (let j = 0; j < nb * 2; j++) { const lb = add(new THREE.BoxGeometry(0.26, 0.13, 0.1), M.crank, cg); lb.position.z = -len / 2 + 0.25 + j * (len - 0.5) / (nb * 2 - 1); lb.rotation.z = j * Math.PI / 2; lb.position.x = 0.05; }
           cams.push(cg);
@@ -292,13 +306,17 @@ export function mount(view, ui) {
       const top = d + PH - 0.08, dh = DECK + 0.04 - top;
       c.gas.position.copy(on(top + dh / 2)); c.gas.scale.y = Math.max(0.02, dh); c.gas.quaternion.copy(c.qa);
       const stk = Math.floor(ph / 180);
-      if (stk === 0 && ph < 30) c.gasM.color.setHex(0xffffff).lerp(flash.setHex(cfg.st[0]), ph / 30);   // 점화 순간 흰 섬광 → 폭발색
+      if (ph >= 720 - ADV) c.gasM.color.setHex(0xffffff);   // 상사점 15° 전(BTDC) 스파크 플러그 점화: 흰 섬광
+      else if (stk === 0 && ph < 30) c.gasM.color.setHex(0xffffff).lerp(flash.setHex(cfg.st[0]), ph / 30);   // → 폭발색으로 팽창 발광
       else c.gasM.color.setHex(cfg.st[stk]);
       const lift = (cen) => { const dd = ph - cen; return Math.abs(dd) <= 120 ? 0.11 * Math.cos(Math.PI * dd / 240) ** 2 : 0; };   // cos² 캠 양정, 작용각 240°
-      c.vEx.position.copy(c.vEx.userData.base).addScaledVector(c.ax, -lift(270));
-      c.vIn.position.copy(c.vIn.userData.base).addScaledVector(c.ax, -lift(450));
+      for (const [v, h] of [[c.vEx, lift(270)], [c.vIn, lift(450)]]) {
+        v.position.copy(v.userData.base).addScaledVector(v.userData.va, -h);
+        v.userData.spr.scale.y = SPRING - h;   // 열릴수록 스프링이 눌린다
+      }
+      c.ph = ph;
       if (ph < lastPh) { lastPh = ph; last = c; }
-      if (stk === 0 && ph < 50) fireOn = c;
+      if ((stk === 0 && ph < 50) || ph >= 720 - ADV) fireOn = c;
     }
     cams.forEach((cg) => { cg.children.forEach((m, j) => { if (j) m.rotation.z = (j - 1) * Math.PI / 2 - theta * Math.PI / 360; }); });   // 캠은 크랭크의 절반 속도
     crank.rotation.z = -theta * Math.PI / 180;
@@ -337,17 +355,88 @@ export function mount(view, ui) {
 
   // 보일 때만 돈다 (위젯 숨김·탭 숨김·화면 밖이면 멈춤)
   let visible = false, raf = 0, prev = 0;
+  // ---------- 소리: 점화(BTDC 15°)마다 연소 펄스, 밸브 열림 딸깍, 흡·배기 바람, 919형은 터보 휘파람 ----------
+  // Blender 패키지 synth_v4_audio.py 의 합성식(기본음 42+rpm×0.04 Hz + 2·3배음, 지수 감쇠, 저역 통과, tanh 소프트 클립)을 Web Audio 로 옮김
+  const snd = { on: false, ac: null, out: null, turbo: null, air: null, buf: {} };
+  const vol = () => { try { const v = (window.THEME ? window.THEME.get() : {}).vol; return (typeof v === 'number' ? v : 70) / 100; } catch (e) { return 0.7; } };
+  function sndInit() {
+    if (snd.ac) return snd.ac;
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+    const ac = snd.ac = new A();
+    const ws = ac.createWaveShaper(), cv = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) cv[i] = Math.tanh((i / 511.5 - 1) * 1.15);
+    ws.curve = cv;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+    snd.out = ac.createGain(); snd.out.connect(ws); ws.connect(lp); lp.connect(ac.destination);
+    // 흡·배기 바람: 낮게 깔리는 걸러진 잡음
+    const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = nb.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ns = ac.createBufferSource(); ns.buffer = nb; ns.loop = true;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = 0.7;
+    snd.air = ac.createGain(); snd.air.gain.value = 0; ns.connect(bp); bp.connect(snd.air); snd.air.connect(snd.out); ns.start();
+    const to = ac.createOscillator(); to.type = 'sine';
+    snd.turbo = ac.createGain(); snd.turbo.gain.value = 0; to.connect(snd.turbo); snd.turbo.connect(snd.out); to.start(); snd.tOsc = to;
+    return ac;
+  }
+  function pulseBuf(f) {   // 연소 한 번: 기본음+배음 감쇠 + 첫 순간 짧은 폭발 잡음
+    const key = Math.round(f);
+    if (snd.buf[key]) return snd.buf[key];
+    const ac = snd.ac, n = Math.round(ac.sampleRate * 0.32), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    const dec = 28 + rpm * 0.015;
+    for (let i = 0; i < n; i++) {
+      const t = i / ac.sampleRate, env = Math.exp(-t * dec);
+      d[i] = (Math.sin(2 * Math.PI * f * t) + 0.45 * Math.sin(4 * Math.PI * f * t) + 0.2 * Math.sin(6 * Math.PI * f * t)) * env * 0.55
+        + (Math.random() * 2 - 1) * Math.exp(-t * 90) * 0.35;
+    }
+    return (snd.buf[key] = b);
+  }
+  function play(buf, g, rate = 1) {
+    const s2 = snd.ac.createBufferSource(), gn = snd.ac.createGain();
+    s2.buffer = buf; s2.playbackRate.value = rate; gn.gain.value = g; s2.connect(gn); gn.connect(snd.out); s2.start();
+  }
+  let tick = null;
+  function tickBuf() {
+    if (tick) return tick;
+    const ac = snd.ac, n = Math.round(ac.sampleRate * 0.03), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / ac.sampleRate * 260) * (i % 6 < 3 ? 1 : -1);
+    return (tick = b);
+  }
+  function sndFrame(prevPh) {   // 매 프레임: 각 실린더가 점화·밸브 열림 지점을 지났는지 본다
+    if (!snd.on || !snd.ac) return;
+    const v = vol(), now = snd.ac.currentTime;
+    snd.out.gain.setTargetAtTime(paused ? 0 : 0.9 * v, now, 0.05);
+    snd.air.gain.setTargetAtTime(paused ? 0 : (0.02 + 0.05 * rpm / 240), now, 0.1);
+    snd.turbo.gain.setTargetAtTime(paused || !E.race ? 0 : 0.012 + 0.04 * rpm / 240, now, 0.1);
+    snd.tOsc.frequency.setTargetAtTime(900 + rpm * 8, now, 0.2);
+    if (paused) return;
+    const crossed = (a, b, x) => (a <= b ? a < x && x <= b : x > a || x <= b);
+    const f = Math.max(38, Math.min(220, 42 + rpm * 0.04 * 25));   // 위젯 RPM ×25 를 실제 회전수로 보고 음높이를 정함
+    cyls.forEach((c, i) => {
+      const a = prevPh[i]; if (a === undefined) return;
+      if (crossed(a, c.ph, 720 - ADV)) play(pulseBuf(f), 0.8 / Math.sqrt(E.n / 4), 0.97 + Math.random() * 0.06);
+      if (crossed(a, c.ph, 150) || crossed(a, c.ph, 330)) play(tickBuf(), 0.06, 0.9 + Math.random() * 0.2);
+    });
+  }
+  function setSound(v) {
+    if (v && !sndInit()) return false;
+    snd.on = v;
+    if (v) snd.ac.resume(); else if (snd.ac) { snd.out.gain.setTargetAtTime(0, snd.ac.currentTime, 0.03); setTimeout(() => { if (!snd.on) snd.ac.suspend(); }, 200); }
+    return v;
+  }
+
   const loop = (t) => {
     raf = 0;
     if (!visible || document.hidden) return;
     const dt = prev ? Math.min(0.05, (t - prev) / 1000) : 0; prev = t;
+    const prevPh = cyls.map((c) => c.ph);
     if (!paused) { theta = (theta + rpm * 6 * dt) % 720; pose(); }   // rpm × 360°/60초
+    sndFrame(prevPh);
     draw();
     raf = requestAnimationFrame(loop);
   };
   const kick = () => { if (!raf && visible && !document.hidden) { prev = 0; raf = requestAnimationFrame(loop); } };
   new IntersectionObserver((es) => { visible = es[0].isIntersecting && view.offsetParent !== null; kick(); }).observe(view);
-  document.addEventListener('visibilitychange', kick);
+  document.addEventListener('visibilitychange', () => { kick(); if (snd.ac && snd.on) { if (document.hidden) snd.ac.suspend(); else snd.ac.resume(); } });
   new ResizeObserver(() => { resize(); draw(); }).observe(view);
   new MutationObserver(() => build()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-variant'] });
 
@@ -358,6 +447,7 @@ export function mount(view, ui) {
     setCut(v) { cut = v; setClip(); draw(); },
     setShell(v) { showShell = v; shells.forEach((m) => { m.visible = v; }); draw(); return v; },
     togglePause() { paused = !paused; kick(); return paused; },
+    setSound,
     isPaused: () => paused,
     step() { paused = true; theta = (Math.floor(theta / 30) * 30 + 30) % 720; pose(); draw(); },
   };
