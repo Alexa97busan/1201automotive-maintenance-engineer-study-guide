@@ -897,7 +897,7 @@
       const ic = e.target.closest('[data-icons-pick]');
       if (ic && window.THEME) window.THEME.set({ icons: ic.dataset.iconsPick });
       const t = e.target.closest('[data-theme-pick]');
-      if (t && window.THEME) window.THEME.set({ theme: t.dataset.themePick });
+      if (t && window.THEME) switchTheme(t.dataset.themePick);
       const fb = e.target.closest('[data-fb-test]');
       if (fb && window.FEEDBACK) { const ev = fb.dataset.fbTest; if (ev === 'next') window.FEEDBACK.ui('next'); else window.FEEDBACK.play(ev); }
     });
@@ -1185,10 +1185,15 @@
     return fx;
   }
   function nextTheme() {
-    if (!window.THEME || sweeping) return;
+    if (!window.THEME) return;
     const order = THEMES.map((t) => t[0]);
     const cur = window.THEME.get().theme;
-    const next = order[(order.indexOf(cur) + 1) % order.length];
+    switchTheme(order[(order.indexOf(cur) + 1) % order.length]);
+  }
+  // 정해진 테마로 바꾸기 (테마 바꾸기 아이콘·설정의 테마 카드 모두 이 애니메이션을 탄다)
+  function switchTheme(next) {
+    if (!window.THEME || sweeping) return;
+    if (next === window.THEME.get().theme) return;
     const name = (THEMES.find((t) => t[0] === next) || [])[1] || next;
     const root = document.documentElement;
     const apply = () => {
@@ -1196,7 +1201,7 @@
       syncPanels(window.THEME.get());
     };
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || !document.startViewTransition) { apply(); return; }
+    if (reduce) { apply(); return; }
     sweeping = true;
     let cols = null;
     if (next === 'matrix') {
@@ -1289,8 +1294,16 @@
     }
     const fx = buildFx(next, name, cols);
     root.classList.add('theme-sweeping');
-    const vt = document.startViewTransition(() => { apply(); document.body.appendChild(fx); });
     const done = () => { clearInterval(fx._timer); fx.remove(); root.classList.remove('theme-sweeping'); root.style.removeProperty('--ts-mx'); root.style.removeProperty('--ts-dmask'); root.style.removeProperty('--ts-cmask'); root.style.removeProperty('--ts-wmask'); sweeping = false; };
+    if (!document.startViewTransition) {
+      // 화면 전환 API가 없는 브라우저(iOS 17 이하 사파리 등): 효과 층만 덮어 띠·입자·대화상자 연출을 보여 주고 그 아래에서 테마를 바꾼다
+      root.classList.add('theme-sweeping-lite');
+      document.body.appendChild(fx);
+      setTimeout(apply, 420);
+      setTimeout(() => { root.classList.remove('theme-sweeping-lite'); done(); }, 3400);
+      return;
+    }
+    const vt = document.startViewTransition(() => { apply(); document.body.appendChild(fx); });
     vt.finished.then(done, done);
   }
 
