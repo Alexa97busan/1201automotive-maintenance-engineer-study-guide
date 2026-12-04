@@ -1049,3 +1049,10 @@ html[data-variant~="noir"] .dm-icon .dm-ico-img img, html[data-variant~="veil"] 
 .dm-arranging .dm-icon { transition: left .38s cubic-bezier(.2, .8, .2, 1), top .38s cubic-bezier(.2, .8, .2, 1); }
 html[data-theme="win"] .dm-arranging .dm-icon, html[data-theme="mac"] .dm-arranging .dm-icon { transition-timing-function: steps(5); }
 @media (prefers-reduced-motion: reduce) { .dm-arranging .dm-icon { transition: none; } }
+
+/* 폰·태블릿: PDF.js 로 그린 원본 PDF (쪽마다 캔버스, 세로로 이어 보기) */
+.pdf-frame.pdf-js { overflow-y: auto; -webkit-overflow-scrolling: touch; background: #6b6b6b; padding: 0; position: relative; }
+.pdf-js-page { width: 100%; background: #fff; margin: 0 0 6px; }
+.pdf-js-page canvas { display: block; width: 100%; height: auto; }
+.pdf-js-msg { margin: 0; padding: 40px 16px; text-align: center; color: #fff; }
+.pdf-js-msg a { color: #fff; text-decoration: underline; }

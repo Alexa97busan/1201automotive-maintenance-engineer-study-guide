@@ -104,6 +104,89 @@
   }
 
   /* ---------- 원본 PDF ---------- */
+  // 폰·태블릿 브라우저는 iframe 안에 PDF 를 그리지 못한다(안드로이드 크롬은 '열기' 버튼만, iOS 는 첫 쪽만).
+  // 그런 환경에서는 PDF.js 로 쪽마다 캔버스에 직접 그린다. 큰 파일이라 필요한 쪽만 범위 요청으로 받는다.
+  const PDFJS_MODE = navigator.pdfViewerEnabled === false
+    || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const PDFJS_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+  let pdfDocP = null;
+  function loadPdfDoc() {
+    if (!pdfDocP) {
+      pdfDocP = import(PDFJS_CDN + 'pdf.min.mjs').then((lib) => {
+        lib.GlobalWorkerOptions.workerSrc = PDFJS_CDN + 'pdf.worker.min.mjs';
+        return lib.getDocument({
+          url: PDF_FILE, rangeChunkSize: 262144, disableAutoFetch: true, disableStream: true,
+          cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/cmaps/', cMapPacked: true,
+          standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/standard_fonts/',
+        }).promise;
+      });
+      pdfDocP.catch(() => { pdfDocP = null; });
+    }
+    return pdfDocP;
+  }
+  let jsGoto = () => {};
+  async function mountPdfJs() {
+    const box = document.getElementById('pdf-frame');
+    let doc;
+    try { doc = await loadPdfDoc(); } catch (e) {
+      if (box.isConnected) box.innerHTML = `<p class="pdf-js-msg">PDF 를 열지 못했습니다. 인터넷 연결을 확인하거나 <a href="${PDF_FILE}#page=${pdfPage}" target="_blank" rel="noopener">새 창으로 열기</a>를 눌러 주세요.</p>`;
+      return;
+    }
+    if (!box.isConnected) return;
+    const first = await doc.getPage(1);
+    const vp1 = first.getViewport({ scale: 1 });
+    const ratio = vp1.height / vp1.width;
+    const n = doc.numPages;
+    pdfPage = Math.min(pdfPage, n);
+    box.innerHTML = '';
+    const slots = [];
+    for (let i = 1; i <= n; i++) {
+      const d = document.createElement('div');
+      d.className = 'pdf-js-page'; d.dataset.p = i;
+      d.style.aspectRatio = '1 / ' + ratio;
+      box.appendChild(d); slots.push(d);
+    }
+    const drawn = new Map();               // 쪽 번호 → 캔버스 (화면 근처 쪽만 유지)
+    const render = async (i) => {
+      if (drawn.has(i)) return;
+      drawn.set(i, null);
+      const page = await doc.getPage(i);
+      const w = slots[i - 1].clientWidth || box.clientWidth;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const vp = page.getViewport({ scale: (w * dpr) / page.getViewport({ scale: 1 }).width });
+      const cv = document.createElement('canvas');
+      cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      if (!drawn.has(i)) return;
+      drawn.set(i, cv);
+      slots[i - 1].replaceChildren(cv);
+    };
+    const visible = new Set();
+    const io = new IntersectionObserver((ents) => {
+      ents.forEach((en) => {
+        const i = Number(en.target.dataset.p);
+        if (en.isIntersecting) { visible.add(i); render(i); if (i < n) render(i + 1); }
+        else visible.delete(i);
+      });
+      // 멀리 벗어난 쪽은 지워 메모리를 아낀다
+      const lo = Math.min(...visible, Infinity), hi = Math.max(...visible, -Infinity);
+      drawn.forEach((cv, i) => { if (cv && (i < lo - 3 || i > hi + 3)) { drawn.delete(i); slots[i - 1].replaceChildren(); } });
+      if (visible.size) {
+        pdfPage = lo;
+        const inp = document.getElementById('pdf-page');
+        if (inp && document.activeElement !== inp) inp.value = lo;
+      }
+    }, { root: box, rootMargin: '200% 0px' });
+    slots.forEach((d) => io.observe(d));
+    jsGoto = (p) => {
+      pdfPage = Math.min(Math.max(1, p), n);
+      const inp = document.getElementById('pdf-page'); if (inp) inp.value = pdfPage;
+      box.scrollTop = slots[pdfPage - 1].offsetTop - box.offsetTop;
+    };
+    jsGoto(pdfPage);
+  }
+
   function pdf(page) {
     if (page) pdfPage = Math.max(1, Number(page) || 1);
     const view = document.getElementById('view');
@@ -123,8 +206,11 @@
             <a class="btn sm" href="${PDF_FILE}#page=${pdfPage}" target="_blank" rel="noopener">새 창으로 열기</a>
           </div>
         </div>
-        <iframe class="pdf-frame" id="pdf-frame" title="원본 PDF" allow="fullscreen" allowfullscreen src="${PDF_FILE}#page=${pdfPage}&view=FitH"></iframe>
+        ${PDFJS_MODE
+          ? '<div class="pdf-frame pdf-js" id="pdf-frame"><p class="pdf-js-msg">PDF 여는 중…</p></div>'
+          : `<iframe class="pdf-frame" id="pdf-frame" title="원본 PDF" allow="fullscreen" allowfullscreen src="${PDF_FILE}#page=${pdfPage}&view=FitH"></iframe>`}
       </div>`;
+    if (PDFJS_MODE) mountPdfJs();
     view.onclick = (e) => {
       const t = e.target.closest('[data-pdf]');
       if (!t) return;
@@ -137,10 +223,12 @@
       }
       if (v === 'go') pdfPage = Math.max(1, Number(document.getElementById('pdf-page').value) || 1);
       else pdfPage = Math.max(1, pdfPage + Number(v));
-      pdf();
+      if (PDFJS_MODE) jsGoto(pdfPage); else pdf();
     };
     view.onchange = (e) => {
-      if (e.target.id === 'pdf-page') { pdfPage = Math.max(1, Number(e.target.value) || 1); pdf(); }
+      if (e.target.id !== 'pdf-page') return;
+      pdfPage = Math.max(1, Number(e.target.value) || 1);
+      if (PDFJS_MODE) jsGoto(pdfPage); else pdf();
     };
   }
 
