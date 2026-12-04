@@ -871,9 +871,12 @@
       <div class="dm-sec">테마 연출</div>
       <label class="dm-row dm-check"><input type="checkbox" data-k="decode"> 글자 등장 효과</label>
       <label class="dm-row dm-check"><input type="checkbox" data-k="glitch"> 가끔 화면 연출 <small>(글리치·반짝이·낙엽 등)</small></label>
-      <div class="dm-sec">채점 피드백 <small>테마마다 다른 소리·진동</small></div>
+      <div class="dm-sec">소리·진동 <small>버튼·보기·다음 문제·채점 피드백</small></div>
       <label class="dm-row dm-check"><input type="checkbox" data-k="sound"> 소리</label>
-      <label class="dm-row dm-check"><input type="checkbox" data-k="haptic"> 진동 <small>(지원 기기만)</small></label>`;
+      <label class="dm-row">소리 크기<span class="dm-fs"><input type="range" data-k="vol" min="0" max="100" step="5" aria-label="소리 크기"><output data-vol-out>70%</output></span></label>
+      <label class="dm-row dm-check"><input type="checkbox" data-k="haptic"> 진동 <small>(안드로이드는 세기 조절, 아이폰은 '톡' 한 번)</small></label>
+      <label class="dm-row">진동 세기<span class="dm-fs"><input type="range" data-k="hap" min="20" max="200" step="10" aria-label="진동 세기"><output data-hap-out>보통</output></span></label>
+      <div class="dm-row"><button type="button" class="btn sm" data-fb-test="next">다음 문제 느낌 해보기</button> <button type="button" class="btn sm" data-fb-test="ok">정답</button> <button type="button" class="btn sm" data-fb-test="no">오답</button></div>`;
   }
 
   function settingsPanel() {
@@ -895,6 +898,8 @@
       if (ic && window.THEME) window.THEME.set({ icons: ic.dataset.iconsPick });
       const t = e.target.closest('[data-theme-pick]');
       if (t && window.THEME) window.THEME.set({ theme: t.dataset.themePick });
+      const fb = e.target.closest('[data-fb-test]');
+      if (fb && window.FEEDBACK) { const ev = fb.dataset.fbTest; if (ev === 'next') window.FEEDBACK.ui('next'); else window.FEEDBACK.play(ev); }
     });
     return node;
   }
@@ -956,6 +961,9 @@
     document.querySelectorAll('.dm-panel [data-pal-box], .dm-panel [data-fx-box]').forEach((b) => { b.style.display = s.theme === 'matrix' ? '' : 'none'; });
     document.querySelectorAll('.dm-panel [data-pal]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pal === s.palette)));
     document.querySelectorAll('.dm-panel [data-fs-out]').forEach((o) => { o.textContent = (s.fs || 100) + '%'; });
+    const vol = s.vol == null ? 70 : s.vol, hap = s.hap == null ? 100 : s.hap;
+    document.querySelectorAll('.dm-panel [data-vol-out]').forEach((o) => { o.textContent = vol ? vol + '%' : '음소거'; });
+    document.querySelectorAll('.dm-panel [data-hap-out]').forEach((o) => { o.textContent = (hap < 60 ? '아주 약하게' : hap < 90 ? '약하게' : hap <= 110 ? '보통' : hap < 160 ? '세게' : '아주 세게') + ' ' + hap + '%'; });
   }
 
   const GRIP_DIRS = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];

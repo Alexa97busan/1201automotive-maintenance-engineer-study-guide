@@ -7,11 +7,15 @@
 (function () {
   const root = document.documentElement;
   const theme = () => root.getAttribute('data-theme') || 'dear';
+  const num = (k, d) => { try { const v = (window.THEME ? window.THEME.get() : {})[k]; return typeof v === 'number' ? v : d; } catch (e) { return d; } };
   const opt = (k) => { try { const s = window.THEME ? window.THEME.get() : {}; return s[k] !== false; } catch (e) { return true; } };
   let ac = null;
   function ctx() {
     if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); }
     if (ac.state === 'suspended') ac.resume();
+    if (!ac.__out) { ac.__out = ac.createGain(); ac.__out.connect(ac.destination); }
+    const v = num('vol', 70);
+    ac.__out.gain.value = v <= 0 ? 0 : Math.pow(v / 70, 1.4);   // 70% = 기본 크기
     return ac;
   }
   // 첫 클릭 때 오디오를 깨워 둔다 (브라우저 자동재생 정책)
@@ -26,7 +30,7 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     let node = o;
     if (filter) { const bq = a.createBiquadFilter(); bq.type = filter; bq.frequency.value = q || 1200; node.connect(bq); node = bq; }
-    node.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+    node.connect(g); g.connect(a.__out || a.destination); o.start(t); o.stop(t + dur + 0.05);
   }
   function noise(a, { at = 0, dur = 0.2, vol = 0.12, filter = 'lowpass', f = 800, f2 = null }) {
     const t = a.currentTime + at, n = Math.floor(a.sampleRate * dur);
@@ -35,7 +39,7 @@
     const s = a.createBufferSource(); s.buffer = buf;
     const bq = a.createBiquadFilter(); bq.type = filter; bq.frequency.setValueAtTime(f, t); if (f2) bq.frequency.exponentialRampToValueAtTime(f2, t + dur);
     const g = a.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(bq); bq.connect(g); g.connect(a.destination); s.start(t); s.stop(t + dur);
+    s.connect(bq); bq.connect(g); g.connect(a.__out || a.destination); s.start(t); s.stop(t + dur);
   }
   const N = (m) => 440 * Math.pow(2, (m - 69) / 12);  // MIDI 번호 → Hz
 
@@ -95,7 +99,8 @@
   const FEEL = { dear: [1, 1.2], mac: [.9, .8], win: [1, 1], nature: [.9, 1.3], coast: [.8, 1.5], reel: [1.2, .7], matrix: [.75, .6] };
   function vibPattern(th, ev) {
     const [k, g] = FEEL[th] || [1, 1], b = BASE[ev] || BASE.tap;
-    return b.map((v, i) => (i % 2 ? Math.round(v * g) : Math.min(18, Math.max(3, Math.round(v * k)))));
+    const h = num('hap', 100) / 100, cap = Math.round(18 * Math.max(1, h));      // 설정 '진동 세기'(20~200%)
+    return b.map((v, i) => (i % 2 ? Math.round(v * g) : Math.min(cap, Math.max(2, Math.round(v * k * h)))));
   }
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   function iosTick() {                   // 사용자 터치 핸들러 안에서 동기로 불러야 한다
@@ -128,7 +133,7 @@
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
     const s = a.createBufferSource(), hp = a.createBiquadFilter(), g = a.createGain();
     hp.type = 'highpass'; hp.frequency.value = f; g.gain.value = vol;
-    s.buffer = buf; s.connect(hp); hp.connect(g); g.connect(a.destination); s.start(t);
+    s.buffer = buf; s.connect(hp); hp.connect(g); g.connect(a.__out || a.destination); s.start(t);
   }
   const UI_SOUND = {
     tap: (a, f) => tick(a, { f, vol: 0.10 }),
@@ -164,6 +169,15 @@
     else if (t.type === 'checkbox' || t.type === 'radio' || t.getAttribute('aria-pressed') != null) ui('toggle');
     else ui('tap');
   }, true);
+  // 설정에서 소리 크기·진동 세기를 움직이면 바로 맛보기
+  let lastPrev = 0;
+  document.addEventListener('input', (e) => {
+    const k = e.target.dataset && e.target.dataset.k;
+    if (k !== 'vol' && k !== 'hap') return;
+    const now = performance.now(); if (now - lastPrev < 220) return; lastPrev = now;
+    if (k === 'vol') { const a = opt('sound') && ctx(); if (a) tick(a, { f: TICK_F[theme()] || 3000, vol: 0.16 }); }
+    else buzz('next');
+  });
   // 키보드 ← → 로 문제를 넘길 때도 같은 손맛
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
