@@ -1,0 +1,135 @@
+/* 계산기(#/calc): 공학용 계산기 모양. 기본은 검정 본체·연녹 LCD·초록 DEL/AC, 테마마다 색과 모서리를 조금씩 바꾼다. (js/calc.js) */
+.calc-wrap { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.calc-side { flex: 1; min-width: 220px; }
+.calc-tape { margin: 8px 0 0; padding-left: 20px; max-height: 420px; overflow: auto; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+.calc-tape li { margin: 3px 0; }
+
+.calc-body {
+  --c-body: #1d1e21; --c-body2: #2b2c30; --c-edge: #0c0c0d; --c-brand: #e9e9e9; --c-sub: #b8b8b8;
+  --c-lcd: #d3e3df; --c-lcd2: #b6cbc6; --c-ink: #111; --c-lcdf: #0d0d0f;
+  --c-key: #1b1b1d; --c-key2: #2f3033; --c-kt: #f4f4f4; --c-num: #5b5c60; --c-num2: #6e6f74; --c-nt: #fff;
+  --c-hot: #8cc63f; --c-hot2: #a3d955; --c-ht: #fff;
+  --c-shift: #e5c04a; --c-alpha: #e0559a; --c-round: #9a9a9e;
+  --r-body: 34px; --r-key: 9px; --r-num: 12px; --k-sh: 0 3px 0 #000, 0 4px 6px rgba(0,0,0,.45);
+  --f-key: 'Helvetica Neue', Arial, sans-serif;
+  width: min(100%, 372px); box-sizing: border-box; padding: 22px 20px 26px; border-radius: var(--r-body);
+  background: linear-gradient(180deg, var(--c-body2), var(--c-body) 30%, var(--c-body));
+  border: 3px solid var(--c-edge); box-shadow: inset 0 2px 0 rgba(255,255,255,.08), 0 10px 26px rgba(0,0,0,.35);
+  color: var(--c-kt); font-family: var(--f-key); user-select: none; -webkit-user-select: none;
+}
+.calc-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px; }
+.calc-brand { font: 900 22px/1 var(--f-key); letter-spacing: 1px; color: var(--c-brand); }
+.calc-model { font: 700 13px/1 var(--f-key); color: var(--c-brand); }
+.calc-sub { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 6px 8px; font-size: 10px; color: var(--c-sub); }
+.calc-sub i { font: italic 800 11px/1 var(--f-key); letter-spacing: 1.5px; }
+.calc-lcd-frame { background: var(--c-lcdf); padding: 9px; border-radius: 10px; box-shadow: inset 0 2px 4px rgba(0,0,0,.6); }
+.calc-lcd { background: linear-gradient(180deg, var(--c-lcd), var(--c-lcd2)); color: var(--c-ink); height: 112px; padding: 4px 10px 6px; box-sizing: border-box;
+  border-radius: 3px; display: grid; grid-template-rows: 14px 1fr 38px; font-family: ui-monospace, Menlo, Consolas, monospace; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.lcd-ind { display: flex; gap: 8px; justify-content: flex-end; font-size: 10px; line-height: 14px; }
+.lcd-ind b:empty { display: none; }
+.lcd-expr { font-size: 21px; line-height: 34px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.lcd-expr::-webkit-scrollbar { display: none; }
+.lcd-cur { display: inline-block; width: 2px; height: 22px; vertical-align: -4px; background: currentColor; animation: lcdBlink 1s steps(1) infinite; }
+@keyframes lcdBlink { 50% { opacity: 0; } }
+.lcd-res { text-align: right; font-size: 30px; line-height: 38px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcd-res.err { font-size: 22px; }
+
+.calc-top { display: grid; grid-template-columns: 1fr 112px 1fr; gap: 4px; margin-top: 14px; align-items: center; }
+.calc-tl { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+.calc-fn { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px 7px; margin-top: 4px; }
+.calc-num { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px 9px; margin-top: 12px; }
+.ck-cell { display: flex; flex-direction: column; align-items: stretch; }
+.ck-lab { display: flex; justify-content: space-between; gap: 2px; height: 15px; font-size: 10px; line-height: 15px; white-space: nowrap; overflow: hidden; }
+.ck-s { color: var(--c-shift); font-weight: 600; } .ck-a { color: var(--c-alpha); font-weight: 600; margin-left: auto; }
+.ck { position: relative; height: 30px; padding: 0; border: 0; border-radius: var(--r-key); cursor: pointer; color: var(--c-kt);
+  font: 500 15px/1 var(--f-key); background: linear-gradient(180deg, var(--c-key2), var(--c-key)); box-shadow: var(--k-sh), inset 0 1px 0 rgba(255,255,255,.14);
+  transition: transform .05s, box-shadow .05s; }
+.ck:active { transform: translateY(2px); box-shadow: 0 1px 0 #000, inset 0 1px 0 rgba(255,255,255,.1); }
+.ck span { pointer-events: none; }
+.calc-num .ck { height: 44px; border-radius: var(--r-num); font-size: 25px; background: linear-gradient(180deg, var(--c-num2), var(--c-num)); color: var(--c-nt); }
+.calc-num .ck.hot { background: linear-gradient(180deg, var(--c-hot2), var(--c-hot)); color: var(--c-ht); font-size: 21px; }
+.calc-num .ck-lab { color: var(--c-shift); }
+/* 둥근 SHIFT·ALPHA·MODE·ON: 동심원 결 */
+.rnd-cell .ck-lab { justify-content: center; }
+.ck.rnd { width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; font-size: 0;
+  background: repeating-radial-gradient(circle at 50% 50%, #8d8d91 0 1.5px, #b3b3b7 1.5px 3px), var(--c-round); box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,.5); }
+.ck.rnd.on { outline: 2px solid var(--c-shift); outline-offset: 2px; }
+.ck.rnd.al.on { outline-color: var(--c-alpha); }
+.rnd-cell .ck-lab::before { content: attr(data-t); }
+.calc-tl .rnd-cell:nth-child(1) .ck-lab { color: var(--c-shift); }
+.calc-tl .rnd-cell:nth-child(1) .ck-lab::after, .calc-tl .rnd-cell:nth-child(2) .ck-lab::after { font-weight: 600; }
+/* 둥근 버튼 위 글자: 버튼 글자를 라벨로 끌어올린다 */
+.ck.rnd span { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -2px); font: 600 10px/15px var(--f-key); color: var(--c-sub); white-space: nowrap; }
+.ck.rnd.sh span { color: var(--c-shift); } .ck.rnd.al span { color: var(--c-alpha); }
+.rnd-cell .ck-lab .ck-s { margin-left: 44px; color: var(--c-shift); }
+/* 방향키 */
+.calc-pad { position: relative; width: 108px; height: 92px; margin: 0 auto; border-radius: 50%;
+  background: radial-gradient(circle, #3a3b3f 0 30%, #232427 31% 100%); box-shadow: inset 0 2px 3px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.06); }
+.pd { position: absolute; width: 36px; height: 30px; border: 0; padding: 0; cursor: pointer; font-size: 10px; color: rgba(255,255,255,.55);
+  background: repeating-radial-gradient(circle at 50% 50%, #6e6f73 0 1.5px, #8c8d91 1.5px 3px); box-shadow: 0 2px 0 #000; border-radius: 9px; }
+.pd:active { transform: translateY(1px); box-shadow: none; }
+.pd.u { left: 36px; top: 2px; } .pd.d { left: 36px; bottom: 2px; } .pd.l { left: 2px; top: 31px; } .pd.r { right: 2px; top: 31px; }
+.pd-c { position: absolute; left: 44px; top: 36px; width: 20px; height: 20px; border-radius: 50%; background: #1a1b1d; }
+
+/* ── 테마별 변화 ── */
+html[data-theme="win"] .calc-body { --c-body: #c0c0c0; --c-body2: #c0c0c0; --c-edge: #000; --c-brand: #000080; --c-sub: #000;
+  --c-lcd: #c8d8c0; --c-lcd2: #c8d8c0; --c-lcdf: #808080; --c-key: #c0c0c0; --c-key2: #c0c0c0; --c-kt: #000; --c-num: #dcdcdc; --c-num2: #dcdcdc; --c-nt: #000;
+  --c-hot: #000080; --c-hot2: #000080; --c-ht: #fff; --c-shift: #806000; --c-alpha: #800080; --r-body: 4px; --r-key: 0; --r-num: 0;
+  --k-sh: inset -1px -1px 0 #000, inset 1px 1px 0 #fff, inset -2px -2px 0 #808080, inset 2px 2px 0 #dfdfdf; --f-key: Tahoma, 'MS Sans Serif', sans-serif;
+  border: 2px outset #fff; box-shadow: 2px 2px 0 #000; }
+html[data-theme="win"] .calc-body .ck:active { transform: none; box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #fff, inset 2px 2px 0 #808080; }
+html[data-theme="win"] .calc-lcd-frame { border-radius: 0; border: 2px inset #fff; padding: 4px; } html[data-theme="win"] .calc-lcd { border-radius: 0; }
+html[data-theme="win"] .ck.rnd { border-radius: 0; background: #c0c0c0; box-shadow: var(--k-sh); width: 46px; height: 30px; }
+html[data-theme="win"] .calc-pad { border-radius: 0; background: #808080; box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #fff; }
+html[data-theme="win"] .pd { border-radius: 0; background: #c0c0c0; color: #000; box-shadow: inset -1px -1px 0 #000, inset 1px 1px 0 #fff; }
+
+html[data-theme="mac"] .calc-body { --c-body: #fff; --c-body2: #fff; --c-edge: #000; --c-brand: #000; --c-sub: #000; --c-lcd: #fff; --c-lcd2: #fff; --c-lcdf: #000;
+  --c-key: #fff; --c-key2: #fff; --c-kt: #000; --c-num: #fff; --c-num2: #fff; --c-nt: #000; --c-hot: #000; --c-hot2: #000; --c-ht: #fff;
+  --c-shift: #000; --c-alpha: #000; --r-body: 14px; --r-key: 6px; --r-num: 8px; --k-sh: 0 0 0 2px #000, 2px 2px 0 2px #000; --f-key: Chicago, Geneva, monospace;
+  border-width: 2px; box-shadow: 4px 4px 0 #000; }
+html[data-theme="mac"] .calc-lcd { background: #fff; box-shadow: inset 0 0 0 2px #000; }
+html[data-theme="mac"] .ck.rnd, html[data-theme="mac"] .pd { background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 4px 4px; box-shadow: 0 0 0 2px #000; color: #fff; }
+html[data-theme="mac"] .calc-pad { background: #fff; box-shadow: 0 0 0 2px #000; }
+html[data-theme="mac"] .ck-a { text-decoration: underline; }
+
+html[data-theme="matrix"] .calc-body { --c-body: #020a04; --c-body2: #031208; --c-edge: #00FF41; --c-brand: #2EFF6E; --c-sub: #7dff9b; --c-lcd: #000; --c-lcd2: #001a08; --c-ink: #2EFF6E; --c-lcdf: #00290d;
+  --c-key: #031a0a; --c-key2: #06260f; --c-kt: #9dffb4; --c-num: #052b10; --c-num2: #083a16; --c-nt: #D8FFE0; --c-hot: #00c832; --c-hot2: #00FF41; --c-ht: #001a06;
+  --c-shift: #c4ff4a; --c-alpha: #2effd0; --c-round: #0a3a18; --r-body: 6px; --r-key: 2px; --r-num: 2px; --k-sh: 0 0 0 1px rgba(0,255,65,.45), 0 0 8px rgba(0,255,65,.25);
+  --f-key: 'JetBrains Mono', ui-monospace, monospace; border-width: 1px; box-shadow: 0 0 18px rgba(0,255,65,.3); }
+html[data-theme="matrix"] .calc-lcd { text-shadow: 0 0 6px #00FF41; }
+html[data-theme="matrix"] .ck.rnd, html[data-theme="matrix"] .pd { background: repeating-radial-gradient(circle, #052b10 0 1.5px, #0a4a1c 1.5px 3px); box-shadow: 0 0 0 1px #00FF41; color: #2EFF6E; }
+html[data-theme="matrix"] .calc-pad { background: #010803; box-shadow: 0 0 0 1px rgba(0,255,65,.4); }
+
+html[data-theme="dear"] .calc-body { --c-body: #FFF6E8; --c-body2: #FFFDF7; --c-edge: #26305C; --c-brand: #26305C; --c-sub: #5a6394; --c-lcd: #EAF4FF; --c-lcd2: #D8E8FB; --c-ink: #26305C; --c-lcdf: #26305C;
+  --c-key: #C9D8F2; --c-key2: #DCE6F8; --c-kt: #26305C; --c-num: #fff; --c-num2: #fff; --c-nt: #26305C; --c-hot: #F2A9C0; --c-hot2: #F7C4D4; --c-ht: #26305C;
+  --c-shift: #B5651D; --c-alpha: #C8407A; --c-round: #F2BFCE; --r-body: 40px; --r-key: 14px; --r-num: 16px; --k-sh: 0 3px 0 #26305C; border-width: 3px; }
+html[data-theme="dear"] .ck.rnd, html[data-theme="dear"] .pd { background: repeating-radial-gradient(circle, #F2BFCE 0 1.5px, #F8D6E0 1.5px 3px); box-shadow: 0 3px 0 #26305C; color: #26305C; }
+html[data-theme="dear"] .calc-pad { background: #D8E3F7; box-shadow: inset 0 0 0 2px #26305C; } html[data-theme="dear"] .pd-c { background: #fff; }
+
+html[data-theme="coast"] .calc-body { --c-body: #1d4b70; --c-body2: #2f6f9a; --c-edge: #123049; --c-brand: #f3fbff; --c-sub: #cfe8f5; --c-lcd: #e3f6f8; --c-lcd2: #c4e6ea; --c-ink: #12334d; --c-lcdf: #0f2a40;
+  --c-key: #163b5c; --c-key2: #24557c; --c-kt: #eef8ff; --c-num: #e7d3a8; --c-num2: #f4e6c4; --c-nt: #2a3b4c; --c-hot: #f07a5a; --c-hot2: #ff9a7c; --c-ht: #fff;
+  --c-shift: #ffd98a; --c-alpha: #ffb3c7; --r-body: 38px; --r-num: 22px; --k-sh: 0 3px 0 #0c2236, 0 5px 8px rgba(12,34,54,.4); }
+html[data-theme="coast"] .ck.rnd, html[data-theme="coast"] .pd { background: repeating-radial-gradient(circle, #9fd2e0 0 1.5px, #cdebf2 1.5px 3px); }
+
+html[data-theme="nature"] .calc-body { --c-body: #5b3a22; --c-body2: #7a5134; --c-edge: #2e1c0f; --c-brand: #f5ebd3; --c-sub: #e3d3ae; --c-lcd: #e2ebc9; --c-lcd2: #c9d6a7; --c-ink: #1d2a10; --c-lcdf: #2e1c0f;
+  --c-key: #3e2a1a; --c-key2: #573b25; --c-kt: #f3e9d2; --c-num: #b89c6c; --c-num2: #cdb488; --c-nt: #2b1d10; --c-hot: #5e9b4a; --c-hot2: #7cb45a; --c-ht: #fff;
+  --c-shift: #f0c75e; --c-alpha: #f59ab0; --r-body: 28px; --r-key: 10px 4px; --r-num: 14px 6px; --k-sh: 0 3px 0 #22140a, 0 5px 8px rgba(0,0,0,.4);
+  background: repeating-linear-gradient(92deg, rgba(0,0,0,.06) 0 3px, transparent 3px 9px), linear-gradient(180deg, var(--c-body2), var(--c-body)); }
+html[data-theme="nature"] .ck.rnd, html[data-theme="nature"] .pd { background: repeating-radial-gradient(circle, #8a6a42 0 1.5px, #b08a5a 1.5px 3px); }
+
+html[data-theme="reel"] .calc-body { --c-body: #0d0d0d; --c-body2: #1a1a1a; --c-edge: #FFD400; --c-brand: #FFD400; --c-sub: #fff; --c-lcd: #FFE24A; --c-lcd2: #F5C800; --c-ink: #0a0a0a; --c-lcdf: #000;
+  --c-key: #1b1b1b; --c-key2: #2a2a2a; --c-kt: #FFD400; --c-num: #FFD400; --c-num2: #FFE14d; --c-nt: #000; --c-hot: #C8102E; --c-hot2: #E01A3A; --c-ht: #fff;
+  --c-shift: #FFD400; --c-alpha: #ff4d5e; --r-body: 10px; --r-key: 3px; --r-num: 4px; --k-sh: 0 3px 0 #000, 3px 3px 0 rgba(200,16,46,.55); --f-key: Impact, 'Arial Black', sans-serif; }
+html[data-theme="reel"] .calc-body::after { content: ''; display: block; height: 6px; margin: 14px -20px -26px; background: #FFD400; border-radius: 0 0 8px 8px; }
+html[data-theme="reel"] .ck.rnd, html[data-theme="reel"] .pd { background: repeating-radial-gradient(circle, #2a2a2a 0 1.5px, #FFD400 1.5px 3px); color: #000; }
+
+html[data-theme="noir"] .calc-body { --c-body: #0b0b0c; --c-body2: #18171a; --c-edge: #3a2f1c; --c-brand: #E8D9B0; --c-sub: #b8a77c; --c-lcd: #1a1712; --c-lcd2: #120f0b; --c-ink: #E8D9B0; --c-lcdf: #000;
+  --c-key: #141414; --c-key2: #222124; --c-kt: #E8D9B0; --c-num: #2a2a2c; --c-num2: #363538; --c-nt: #F3E7C6; --c-hot: #8B0F1E; --c-hot2: #A8162A; --c-ht: #fff;
+  --c-shift: #D4B36A; --c-alpha: #d0505f; --r-body: 22px; --k-sh: 0 3px 0 #000, 0 0 0 1px rgba(212,179,106,.25); --f-key: Georgia, 'Times New Roman', serif; }
+html[data-theme="noir"] .ck.rnd, html[data-theme="noir"] .pd { background: repeating-radial-gradient(circle, #6e5a32 0 1.5px, #b8995a 1.5px 3px); }
+
+html[data-theme="veil"] .calc-body { --c-body: #F4F4F2; --c-body2: #FFFFFF; --c-edge: #cfcfcf; --c-brand: #111; --c-sub: #555; --c-lcd: #f0f3f7; --c-lcd2: #e2e7ee; --c-ink: #111; --c-lcdf: #d6d6d6;
+  --c-key: #ffffff; --c-key2: #ffffff; --c-kt: #1a1a1a; --c-num: #ECECEC; --c-num2: #F6F6F6; --c-nt: #111; --c-hot: #1D4ED8; --c-hot2: #3B6BF0; --c-ht: #fff;
+  --c-shift: #1D4ED8; --c-alpha: #6b7280; --c-round: #ddd; --r-body: 30px; --k-sh: 0 2px 0 #bdbdbd, 0 4px 8px rgba(0,0,0,.08); }
+html[data-theme="veil"] .ck.rnd, html[data-theme="veil"] .pd { background: repeating-radial-gradient(circle, #d4d4d4 0 1.5px, #f2f2f2 1.5px 3px); box-shadow: 0 2px 0 #bdbdbd; color: #333; }
+html[data-theme="veil"] .calc-pad { background: #e8e8e8; box-shadow: inset 0 1px 2px rgba(0,0,0,.15); } html[data-theme="veil"] .pd-c { background: #fff; }
