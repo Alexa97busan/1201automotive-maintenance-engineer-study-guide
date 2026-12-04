@@ -327,7 +327,7 @@ def deco(d, n):
                  '16': d.heart(104, 104, 7), '17': d.sparkle(110, 18, 8), '18': d.sparkle(98, 22, 9) + d.heart(14, 108, 5)}
         return spots.get(n, '')
     if T == 'coast':
-        base = d.waves(114, 4, 124) if n not in ('17',) else d.waves(116, 4, 124)
+        base = ''
         spots = {'01': d.starfish(16, 100, 11), '07': d.shell(108, 100, 11), '09': d.bubbles(12, 30), '10': d.starfish(110, 108, 9, -70),
                  '11': d.shell(14, 100, 10), '12': d.bubbles(112, 30), '13': d.starfish(104, 104, 10), '14': d.shell(106, 106, 9),
                  '15': d.starfish(110, 18, 10), '16': d.shell(106, 104, 10), '17': d.starfish(108, 106, 10), '18': d.bubbles(102, 34) + d.shell(16, 104, 9)}
@@ -351,6 +351,46 @@ def deco(d, n):
     return ''
 
 
+def light3d(T):
+    """햇빛(왼쪽 위, LIGHT) 기준 3D 마감. 해안가=모래 알갱이·물빛 일렁임·푸른 그림자, 자연=나뭇결·나뭇잎 사이 햇살·갈색 그림자"""
+    az = math.degrees(math.atan2(LIGHT[1], LIGHT[0])) % 360          # 225 = 왼쪽 위
+    sx, sy = -LIGHT[0] * 9, -LIGHT[1] * 9                             # 그림자는 빛 반대쪽
+    if T == 'coast':
+        shc, sho, sun, spec = '#16475A', .42, '#FFF4D6', '#FFFFFF'
+        tex = ('<feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="3"/>'
+               '<feColorMatrix values="0 0 0 0 .55  0 0 0 0 .45  0 0 0 0 .30  0 0 0 1.6 -.85"/>')             # 모래 알갱이
+        glow = ('<feTurbulence type="turbulence" baseFrequency=".045 .07" numOctaves="2" seed="11"/>'
+                '<feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 .95  0 0 0 -16 2.2"/>')                     # 물빛 일렁임(밝은 실선)
+        glow_op = .22
+    else:
+        shc, sho, sun, spec = '#2A1C0C', .5, '#FFE9B8', '#FFF6D8'
+        tex = ('<feTurbulence type="fractalNoise" baseFrequency=".012 .55" numOctaves="3" seed="5"/>'
+               '<feColorMatrix values="0 0 0 0 .32  0 0 0 0 .20  0 0 0 0 .08  0 0 0 1.9 -.7"/>')               # 나뭇결
+        glow = ('<feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="21"/>'
+                '<feColorMatrix values="0 0 0 0 1  0 0 0 0 .93  0 0 0 0 .72  0 0 0 7 -3.6"/>')                   # 잎 사이 햇살 얼룩
+        glow_op = .26
+    f = f'''<defs>
+<filter id="cast" x="-30%" y="-30%" width="170%" height="170%"><feColorMatrix in="SourceAlpha" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="a"/>
+ <feOffset dx="{sx:.1f}" dy="{sy:.1f}"/><feGaussianBlur stdDeviation="4.2"/><feFlood flood-color="{shc}" flood-opacity="{sho}"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<filter id="ao" x="-20%" y="-20%" width="140%" height="140%"><feOffset in="SourceAlpha" dx="{sx*.2:.1f}" dy="{sy*.25:.1f}"/><feGaussianBlur stdDeviation="1.3" result="o"/><feFlood flood-color="{shc}" flood-opacity=".55"/><feComposite in2="o" operator="in"/></filter>
+<filter id="thick" x="-10%" y="-10%" width="130%" height="130%"><feMorphology in="SourceAlpha" operator="dilate" radius=".6"/><feOffset dx="{sx*.22:.1f}" dy="{sy*.26:.1f}" result="t"/>
+ <feFlood flood-color="{shc}" flood-opacity=".75"/><feComposite in2="t" operator="in"/></filter>
+<filter id="lit" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+ <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="bump"/>
+ <feDiffuseLighting in="bump" surfaceScale="5" diffuseConstant="1.15" lighting-color="{sun}" result="dif"><feDistantLight azimuth="{az:.0f}" elevation="48"/></feDiffuseLighting>
+ <feSpecularLighting in="bump" surfaceScale="5" specularConstant=".75" specularExponent="22" lighting-color="{spec}" result="spc"><feDistantLight azimuth="{az:.0f}" elevation="38"/></feSpecularLighting>
+ <feComposite in="SourceGraphic" in2="dif" operator="arithmetic" k1="1.22" k2="0" k3="0" k4="0" result="lit"/>
+ <feComposite in="spc" in2="SourceAlpha" operator="in" result="spi"/>
+ <feComposite in="lit" in2="spi" operator="arithmetic" k1="0" k2="1" k3=".55" k4="0" result="l2"/>
+ <feComposite in="l2" in2="SourceAlpha" operator="in"/></filter>
+<filter id="tex" x="0" y="0" width="100%" height="100%">{tex}<feComposite in2="SourceAlpha" operator="in"/></filter>
+<filter id="glw" x="0" y="0" width="100%" height="100%">{glow}<feComposite in2="SourceAlpha" operator="in"/></filter>
+</defs>'''
+    return (f + '<use href="#ic" filter="url(#cast)"/><use href="#ic" filter="url(#thick)"/><use href="#ic" filter="url(#ao)" opacity=".6"/>'
+            '<use href="#ic" filter="url(#lit)"/>'
+            f'<use href="#ic" filter="url(#tex)" opacity=".55"/><use href="#ic" filter="url(#glw)" opacity="{glow_op}"/>')
+
+
 def svg_for(T, n):
     P = PAL[T]
     d = D(P, T)
@@ -363,16 +403,9 @@ def svg_for(T, n):
     elif T == 'matrix':  # 검은 판 + 흰 선 + 빛 번짐 + 스캔라인
         lines = ''.join(f'<rect x="0" y="{y}" width="128" height="1.4" fill="#000" opacity=".35"/>' for y in range(0, 128, 4))
         g = f'<rect x="2" y="2" width="124" height="124" fill="#000"/>{over}<g filter="url(#glow)">{body}</g>{lines}<rect x="2" y="2" width="124" height="124" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity=".7"/>'
-    elif T == 'coast':  # 바다유리 받침: 둥근 청록 유리판 + 아래 물결
-        plate = ('<rect x="4" y="4" width="120" height="120" rx="30" fill="#BFE6E3" fill-opacity=".55" stroke="#FFFFFF" stroke-width="3"/>'
-                 '<rect x="10" y="8" width="108" height="30" rx="20" fill="url(#gl)" opacity=".7"/>')
-        clip = '<clipPath id="cp"><rect x="4" y="4" width="120" height="120" rx="30"/></clipPath>'
-        g = f'{clip}{plate}<g clip-path="url(#cp)">{under}</g><g transform="translate(64 62) scale(.84) translate(-64 -64)" filter="url(#sh)">{body}</g>{over}'
-    elif T == 'nature':  # 통나무 단면 받침: 나이테 + 껍질
-        rings = ''.join(f'<circle cx="64" cy="66" r="{r}" fill="none" stroke="#9A7046" stroke-width="1.3" opacity=".45"/>' for r in range(10, 56, 7))
-        plate = (f'<circle cx="64" cy="66" r="60" fill="#6E4A2A" stroke="#3B2A1A" stroke-width="3"/><circle cx="64" cy="66" r="54" fill="#E9C995"/>'
-                 f'<circle cx="64" cy="66" r="54" fill="#E9C995" filter="url(#grain)" opacity=".8"/>{rings}')
-        g = f'{plate}<g transform="translate(64 64) scale(.78) translate(-64 -64)" filter="url(#sh)">{body}</g>{over}'
+    elif T in ('coast', 'nature'):
+        # 받침(테두리 판) 없이 물건 자체를 입체로: 햇빛 음영(확산+반사광) + 재질 질감 + 두께 + 바닥 그림자
+        g = f'<defs><g id="ic"><g transform="translate(62 60) scale(.9) translate(-64 -64)">{body}{over}</g></g></defs>' + light3d(T)
     elif P['shadow']:
         g = f'{under}<g filter="url(#sh)">{body}</g>{over}'
     else:

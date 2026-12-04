@@ -164,8 +164,8 @@
       + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png?v=6" alt="" />`
       + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png?v=5" alt="" />`
       + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=5" alt="" />`
-      + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=5" alt="" />`
-      + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=5" alt="" />`
+      + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=6" alt="" />`
+      + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=6" alt="" />`
       + `<img class="dm-px dm-px-reel" draggable="false" src="assets/desk-icons/reel-${n}.png?v=5" alt="" />`
       + `<img class="dm-px dm-px-noir" draggable="false" src="assets/desk-icons/noir-${n}.svg?v=2" alt="" />`
       + `<img class="dm-px dm-px-veil" draggable="false" src="assets/desk-icons/veil-${n}.svg?v=2" alt="" />`;
@@ -765,11 +765,11 @@
   // 아이콘 카드: [키, 이름, 설명, 미리보기 세트]
   const ICONSETS = [
     ['auto', '테마에 맞춤', '테마마다 알맞은 아이콘', ''],
-    ['coast', '해안가', '바다유리 받침 · 불가사리 · 조개', 'coast'],
+    ['coast', '해안가', '모래 질감 · 물빛 · 햇빛 그림자 3D', 'coast'],
     ['reel', '복수극 필름', '노랑·굵은 검정 · 경고 테이프 · 핏자국', 'reel'],
     ['noir', '신부 누아르', '칠흑 옻칠 · 골드 실선 · 크림슨 인장', 'noir'],
     ['veil', '화이트 베일', '순백 도자기 · 은빛 · 혈흔 한 점', 'veil'],
-    ['nature', '자연', '통나무 단면 · 잎사귀 · 도토리', 'nature'],
+    ['nature', '자연', '나뭇결 · 잎새 햇살 · 햇빛 그림자 3D', 'nature'],
     ['win', '윈도 95', '회색 입체 · VGA 16색 32px', 'win'],
     ['dear', '디어 OS 컬러', '파스텔 스티커 · 반짝이 · 하트', 'dear'],
     ['new', '올드맥 흑백', '1비트 흑백 32px', 'new'],
