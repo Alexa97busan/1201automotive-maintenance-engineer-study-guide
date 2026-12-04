@@ -248,7 +248,7 @@
 
   /* 맥처럼 격자 정렬: 정리하기(가까운 칸으로 맞춤) · 이름순/종류순 정렬(오른쪽 위부터 세로로) · 격자에 맞추기(드롭할 때 칸에 붙음) */
   const GRID_KEY = 'study-desk-grid-v1';
-  const gridOn = () => { try { return localStorage.getItem(GRID_KEY) === '1'; } catch (e) { return false; } };
+  const gridOn = () => { try { return localStorage.getItem(GRID_KEY) !== '0'; } catch (e) { return true; } };
   function gridCells() {
     const cols = Math.max(1, Math.floor((window.innerWidth - PAD * 2 + (CELL_W - ICON_W)) / CELL_W));
     const rows = Math.max(1, Math.floor((window.innerHeight - TASK_H - PAD * 2 + (CELL_H - ICON_H)) / CELL_H));
