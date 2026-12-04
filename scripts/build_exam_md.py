@@ -175,6 +175,12 @@ if __name__ == '__main__':
     qs = parse(open(md, encoding='utf-8').read())
     c = {t: sum(q['type'] == t for q in qs) for t in ('mc', 'ox', 'match', 'short', 'calc')}
     sub = f"과정평가형 외부평가 모의고사 {len(qs)}문항 (객관식 {c['mc']} · O/X {c['ox']} · 선긋기 {c['match']} · 단답 {c['short']} · 계산 {c['calc']})"
+    import os
+    for q in qs:   # 원본 사진에서 잘라 둔 그림(scripts/crop_exam_figs.py)이 있으면 붙이고, 글로 적은 그림 설명 줄은 뺀다
+        f = f'assets/exam/{eid}/q{q["n"]}.jpg'
+        if os.path.exists(f):
+            q['img'] = f + '?v=1'
+            q['q'] = '\n'.join(l for l in q['q'].split('\n') if not re.match(r'^\((회로|그래프|오실로)', l))
     out = {'id': eid, 'title': title, 'subtitle': sub, 'date': date, 'questions': qs}
     json.dump(out, open(f'data/exam_{eid}.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     miss = [q['n'] for q in qs if 'answer' not in q]

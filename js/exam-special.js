@@ -16,7 +16,7 @@
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { draft: {}, history: {} }; } catch (e) { return { draft: {}, history: {} }; } }
   function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
   async function get(id) {
-    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261204a').then((r) => r.json()); }
+    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261204b').then((r) => r.json()); }
     return cache[id];
   }
   const norm = (s) => String(s || '').toLowerCase().replace(/[\s()]/g, '');
