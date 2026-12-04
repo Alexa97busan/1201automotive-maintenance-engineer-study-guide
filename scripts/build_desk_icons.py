@@ -315,8 +315,19 @@ def icon_mechnote(ic, th):
     a = ic.layer('ink', shade=False); a.line([(45, 53), (53, 45)], fill=255, width=2); a.line([(48, 45), (53, 45), (53, 50)], fill=255, width=2)
 
 
+def icon_calc(ic, th):
+    # 계산기: 몸체 + 표시창 + 단추 4x4
+    d = ic.layer('paper'); d.rectangle([14, 4, 50, 58], fill=255)
+    s = ic.layer('ok'); s.rectangle([19, 9, 45, 19], fill=255)
+    k = ic.layer('ink', shade=False)
+    for r in range(4):
+        for c in range(4):
+            x, y = 19 + c * 7, 24 + r * 8
+            k.rectangle([x, y, x + 4, y + 5], fill=255)
+
+
 ICONS = {'01': icon_exam, '07': icon_practice, '11': icon_notes, '10': icon_theory, '12': icon_external,
-         '09': icon_settings, '13': icon_theme, '14': icon_font, '15': icon_folder, '16': icon_memo, '17': icon_subjective, '18': icon_search, '19': icon_mechnote}
+         '09': icon_settings, '13': icon_theme, '14': icon_font, '15': icon_folder, '16': icon_memo, '17': icon_subjective, '18': icon_search, '19': icon_mechnote, '20': icon_calc}
 
 # ---------------- 테마 마무리 ----------------
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]

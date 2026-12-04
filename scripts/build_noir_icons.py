@@ -280,6 +280,16 @@ def build(P):
     b += panel(P, 82, 82, 34, 34, rx=2, inset=3) + f'<path d="M91,107 L107,91 M96,91 L107,91 L107,102" fill="none" stroke="{L}" stroke-width="2.2" stroke-linecap="round"/>'
     b += seal(P, 28, 98, 8)
     I['19'] = b
+
+    # 20 계산기: 옻칠 몸체 + 금속 테 표시창 + 단추, '=' 크림슨
+    b = panel(P, 24, 8, 80, 112)
+    b += f'<rect x="33" y="17" width="62" height="24" fill="{P["paper"][1]}" stroke="{L}" stroke-width="1.2"/>' + text(90, 35, '123', 14, S, SERIF, 400, 0, 'end', True)
+    for r in range(4):
+        for c in range(4):
+            x, y = 33 + c * 16.5, 49 + r * 17
+            fill = 'url(#ac)' if (r, c) == (3, 3) else ('url(#mtR)' if c == 3 else 'url(#pp)')
+            b += f'<rect x="{x}" y="{y}" width="12.5" height="13" rx="1.5" fill="{fill}" stroke="{P["outline"]}" stroke-width=".8"/>'
+    I['20'] = b
     return I
 
 

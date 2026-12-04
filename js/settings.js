@@ -4,7 +4,7 @@
 (function () {
   const KEY = 'study-theme-v1';
   const root = document.documentElement;
-  const DEFAULTS = { theme: 'dear', ver: 2, palette: 'green', crt: true, curve: false, rain: true, decode: true, glitch: true, sound: true, haptic: true, mode: 'desktop', icons: 'auto', fs: 100 };
+  const DEFAULTS = { theme: 'win', ver: 2, palette: 'green', crt: true, curve: false, rain: true, decode: true, glitch: true, sound: true, haptic: true, mode: 'desktop', icons: 'auto', fs: 100 };
   /* 데스크탑 창 안에 띄운 앱(?embed=1)은 설정만 따르고 데스크탑 모드·설정 바는 쓰지 않는다 */
   const EMBED = new URLSearchParams(location.search).has('embed');
   root.classList.toggle('embed', EMBED);
@@ -14,7 +14,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem(KEY)) || {};
       // 기본 테마를 디어 OS 로 바꾼 버전(ver 2): 예전에 저장된 설정은 테마만 디어 OS 로 한 번 바꾸고 나머지는 유지한다
-      if (saved.ver !== 2) { saved.theme = 'dear'; saved.ver = 2; }
+      if (saved.ver !== 2) { saved.theme = 'win'; saved.ver = 2; }
       return Object.assign({}, DEFAULTS, saved, { mode: 'desktop' });
     } catch (e) { return Object.assign({}, DEFAULTS); }
   }
