@@ -1,7 +1,7 @@
 /* 계산기(#/calc): 공학용 계산기 모양. 기본은 검정 본체·연녹 LCD·초록 DEL/AC, 테마마다 색과 모서리를 조금씩 바꾼다. (js/calc.js) */
 .calc-wrap { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
 .calc-side { flex: 1; min-width: 220px; }
-.calc-tape { margin: 8px 0 0; padding-left: 20px; max-height: 420px; overflow: auto; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+.calc-tape { margin: 8px 0 0; padding-left: 30px; max-height: 420px; overflow: auto; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
 .calc-tape li { margin: 3px 0; }
 
 .calc-body {
@@ -34,10 +34,10 @@
 .lcd-res { text-align: right; font-size: 30px; line-height: 38px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lcd-res.err { font-size: 22px; }
 
-.calc-top { display: grid; grid-template-columns: 1fr 112px 1fr; gap: 4px; margin-top: 14px; align-items: center; }
-.calc-tl { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
-.calc-fn { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px 7px; margin-top: 4px; }
-.calc-num { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px 9px; margin-top: 12px; }
+.calc-top { display: grid; grid-template-columns: minmax(0,1fr) 112px minmax(0,1fr); gap: 4px; margin-top: 14px; align-items: center; }
+.calc-tl { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 2px 8px; }
+.calc-fn { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 2px 7px; margin-top: 4px; }
+.calc-num { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px 9px; margin-top: 12px; }
 .ck-cell { display: flex; flex-direction: column; align-items: stretch; }
 .ck-lab { display: flex; justify-content: space-between; gap: 2px; height: 15px; font-size: 10px; line-height: 15px; white-space: nowrap; overflow: hidden; }
 .ck-s { color: var(--c-shift); font-weight: 600; } .ck-a { color: var(--c-alpha); font-weight: 600; margin-left: auto; }
@@ -61,7 +61,7 @@
 /* 둥근 버튼 위 글자: 버튼 글자를 라벨로 끌어올린다 */
 .ck.rnd span { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -2px); font: 600 10px/15px var(--f-key); color: var(--c-sub); white-space: nowrap; }
 .ck.rnd.sh span { color: var(--c-shift); } .ck.rnd.al span { color: var(--c-alpha); }
-.rnd-cell .ck-lab .ck-s { margin-left: 44px; color: var(--c-shift); }
+.rnd-cell .ck-lab b { display: none; }
 /* 방향키 */
 .calc-pad { position: relative; width: 108px; height: 92px; margin: 0 auto; border-radius: 50%;
   background: radial-gradient(circle, #3a3b3f 0 30%, #232427 31% 100%); box-shadow: inset 0 2px 3px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.06); }

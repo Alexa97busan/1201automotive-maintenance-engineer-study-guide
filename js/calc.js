@@ -128,7 +128,7 @@
 
   /* ── 키 ── [id, 글자, SHIFT 글자, ALPHA 글자, 종류] */
   const TOP_L = [['SHIFT', 'SHIFT', '', '', 'rnd sh'], ['ALPHA', 'ALPHA', '', '', 'rnd al']];
-  const TOP_R = [['MODE', 'MODE', 'SETUP', '', 'rnd'], ['ON', 'ON', '', '', 'rnd']];
+  const TOP_R = [['MODE', 'MODE', '', '', 'rnd'], ['ON', 'ON', '', '', 'rnd']];
   const R1L = [['CALC', 'CALC', '', '', 'fn'], ['Abs', 'Abs', '', '', 'fn']];
   const R1R = [['INV', 'x⁻¹', 'x!', '', 'fn'], ['PI', 'π', 'e', '', 'fn']];
   const FNROWS = [
