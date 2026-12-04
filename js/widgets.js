@@ -167,7 +167,7 @@
     + '<div class="wg-e-info"></div><div class="wg-e-order"></div><div class="wg-e-leg"></div><p class="wg-e-note"></p>'
     + '<div class="wg-row wg-e-ctl"><label>RPM <input type="range" class="wg-e-rpm" min="6" max="240" step="6" value="30" aria-label="회전 속도"></label><span class="wg-e-rv">30</span>'
     + '<button type="button" class="wg-btn" data-act="epause" aria-label="멈춤/재생">❚❚</button><button type="button" class="wg-btn" data-act="estep" aria-label="30도 돌리기">▶|</button></div>'
-    + '<div class="wg-row wg-e-ctl"><label>단면 <input type="range" class="wg-e-cut" min="0" max="100" step="1" value="0" aria-label="단면 깊이"></label><span class="wg-e-rv wg-e-cv">0</span></div>');
+    + '<div class="wg-row wg-e-ctl"><label>단면 <input type="range" class="wg-e-cut" min="0" max="100" step="1" value="0" aria-label="단면 깊이"></label><span class="wg-e-rv wg-e-cv">0</span><button type="button" class="wg-btn wg-e-shell" data-act="eshell" aria-pressed="false" title="실린더 블록·크랭크케이스 외피를 반투명으로 보기">외피</button></div>');
   ewg.insertAdjacentHTML('beforeend', '<span class="dm-wg-grip" title="끌어서 크기 조절 · 두 번 눌러 원래 크기" aria-hidden="true"></span>');
   const sizeEng = () => { const z = (st.size || {}).engine; ewg.style.width = z ? z[0] + 'px' : ''; ewg.querySelector('.wg-e-view').style.height = z ? z[1] + 'px' : ''; };
   sizeEng();
@@ -176,7 +176,7 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261204p6', document.baseURI).href).then((m) => {
+    import(new URL('js/engine3d.js?v=20261204p7', document.baseURI).href).then((m) => {
       eng = m.mount(engView, { info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note') });
       if (eng && eng.isPaused()) ewg.querySelector('[data-act="epause"]').textContent = '▶';
     }).catch(() => { engView.insertAdjacentHTML('beforeend', '<p class="wg-e-err">3D 엔진을 불러오지 못했어요</p>'); });
@@ -184,6 +184,7 @@
   ewg.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !eng) return;
     if (b.dataset.eng) { eng.setEngine(b.dataset.eng); ewg.querySelectorAll('.wg-e-tab').forEach((t) => { const on = t === b; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); }
+    else if (b.dataset.act === 'eshell') { const on = eng.setShell(b.getAttribute('aria-pressed') !== 'true'); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }
     else if (b.dataset.act === 'epause') b.textContent = eng.togglePause() ? '▶' : '❚❚';
     else if (b.dataset.act === 'estep') { eng.step(); ewg.querySelector('[data-act="epause"]').textContent = '▶'; }
   });
