@@ -9,9 +9,11 @@ import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 
 export const ENGS = {
   I3: { n: 3, v: 0, inline: true, order: [1, 2, 3] },
+  I4: { n: 4, v: 0, inline: true, order: [1, 3, 4, 2] },
   I5: { n: 5, v: 0, inline: true, order: [1, 2, 4, 5, 3] },
   V2: { n: 2, v: 90, order: [1, 2], fire: [0, 270], gapTxt: '270°/450° (불균등)' },
   V4: { n: 4, v: 90, order: [1, 3, 2, 4] },
+  V4N: { n: 4, v: 13, narrow: true, off: 0.25, tilt: 45, order: [1, 3, 4, 2], info: '란치아 풀비아식 협각 13° · 헤드 1개 · DOHC · 45° 기울임' },
   V6: { n: 6, v: 60, order: [1, 2, 3, 4, 5, 6] },
   V8: { n: 8, v: 90, order: [1, 5, 4, 8, 6, 3, 7, 2] },
 };
@@ -55,7 +57,7 @@ export function mount(view, ui) {
   };
   placeCam();
 
-  let scene, cfg, E, cyls = [], fireLight, envTex, post = null;
+  let cams = [], scene, cfg, E, cyls = [], fireLight, envTex, post = null;
   let theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
 
   function dispose(o) {
@@ -89,18 +91,19 @@ export function mount(view, ui) {
     const sun = new THREE.DirectionalLight(0xffffff, k === 'metal' ? 1.6 : 1.7);
     sun.position.set(4, 9, 6); sun.castShadow = k !== 'wire'; sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(sun);
-    fireLight = new THREE.PointLight(cfg.fire, 0, 3.2); scene.add(fireLight);
+    const root = new THREE.Group(); root.rotation.z = -(E.tilt || 0) * Math.PI / 180; root.position.y = E.tilt ? 0.35 : 0; scene.add(root);
+    fireLight = new THREE.PointLight(cfg.fire, 0, 3.2); root.add(fireLight);
 
     if (k === 'wire') { const g = new THREE.GridHelper(12, 12, 0x00FF41, 0x00FF41); g.material.transparent = true; g.material.opacity = 0.22; g.position.y = -1.35; scene.add(g); }
     else { const f = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: cfg.shadow })); f.rotation.x = -Math.PI / 2; f.position.y = -1.35; f.receiveShadow = true; scene.add(f); }
 
-    const add = (geo, mat, parent = scene, edgeAngle = 30) => {
+    const add = (geo, mat, parent = root, edgeAngle = 30) => {
       const m = new THREE.Mesh(geo, mat); m.castShadow = k !== 'wire'; m.receiveShadow = k !== 'wire';
       m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, edgeAngle), M.line));
       parent.add(m); return m;
     };
 
-    const nb = E.inline ? E.n : E.n / 2, st = E.inline ? 0 : GAP * 0.42, half = (nb - 1) * GAP / 2;
+    const nb = E.inline ? E.n : E.n / 2, st = E.inline ? 0 : GAP * (E.narrow ? 0.5 : 0.42), half = (nb - 1) * GAP / 2;
     const zOf = (side, i) => -half + i * GAP + (side > 0 ? st : 0) - st / 2;
     // 크랭크축 본체·풀리·플라이휠
     const shaftLen = nb * GAP + 1.0;
@@ -117,29 +120,41 @@ export function mount(view, ui) {
     for (const side of (E.inline ? [0] : [-1, 1])) {
       const a = side * E.v / 2 * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0);
       const qa = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
+      const px = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0), e = side * (E.off || 0);   // 협각: 실린더 축을 옆으로 비켜 지그재그로 엇갈리게
       for (let i = 0; i < nb; i++) {
         const num = E.inline ? i + 1 : side < 0 ? 1 + i * 2 : 2 + i * 2, z = zOf(side, i);
-        const at = (s) => ax.clone().multiplyScalar(s).setZ(z);
+        const at = (s) => ax.clone().multiplyScalar(s).addScaledVector(px, e).setZ(z);
         // 실린더(투명 관)·헤드·점화 플러그
-        const ln = add(new THREE.CylinderGeometry(BORE / 2 + 0.05, BORE / 2 + 0.05, L + 0.9, 24, 1, true), M.liner, scene, 40);
+        const ln = add(new THREE.CylinderGeometry(BORE / 2 + 0.05, BORE / 2 + 0.05, L + 0.9, 24, 1, true), M.liner, root, 40);
         ln.position.copy(at(R + L * 0.55 + 0.25)); ln.quaternion.copy(qa); ln.castShadow = false;
-        const hd = add(new THREE.BoxGeometry(BORE + 0.25, 0.32, GAP * 0.92), M.head); hd.position.copy(at(DECK + 0.2)); hd.quaternion.copy(qa);
+        if (!E.narrow) { const hd = add(new THREE.BoxGeometry(BORE + 0.25, 0.32, GAP * 0.92), M.head); hd.position.copy(at(DECK + 0.2)); hd.quaternion.copy(qa); }
         const pl = add(new THREE.CylinderGeometry(0.07, 0.09, 0.42, 8), M.plug); pl.position.copy(at(DECK + 0.48)); pl.quaternion.copy(qa);
         // 피스톤 + 링 3줄
-        const pg = new THREE.Group(); scene.add(pg);
+        const pg = new THREE.Group(); root.add(pg);
         add(new THREE.CylinderGeometry(BORE / 2, BORE / 2, PH, 32), M.piston, pg, 40);
         if (k !== 'wire') for (const yy of [0.18, 0.06, -0.06]) { const rg = new THREE.Mesh(new THREE.TorusGeometry(BORE / 2 + 0.003, 0.018, 6, 32), M.ring); rg.rotation.x = Math.PI / 2; rg.position.y = yy; pg.add(rg); }
         // 연소실(행정 색)
         const gasM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: k === 'wire' ? 0.35 : 0.62, depthWrite: false, blending: k === 'wire' ? THREE.AdditiveBlending : THREE.NormalBlending });
-        const gas = new THREE.Mesh(new THREE.CylinderGeometry(BORE / 2 - 0.01, BORE / 2 - 0.01, 1, 24), gasM); scene.add(gas);
+        const gas = new THREE.Mesh(new THREE.CylinderGeometry(BORE / 2 - 0.01, BORE / 2 - 0.01, 1, 24), gasM); root.add(gas);
         // 커넥팅 로드
         const rod = add(new THREE.BoxGeometry(0.16, 1, 0.1), M.rod);
         // 크랭크 스로: 암 2장 + 핀, 크랭크와 함께 돈다
-        const thr = new THREE.Group(); thr.position.z = z; scene.add(thr);
+        const thr = new THREE.Group(); thr.position.z = z; root.add(thr);
         add(armGeo, M.crank, thr).position.z = -0.13;
         add(armGeo, M.crank, thr).position.z = 0.13;
         const pin = add(new THREE.CylinderGeometry(0.13, 0.13, 0.3, 16), M.crank, thr); pin.rotation.x = Math.PI / 2; pin.position.y = R;
-        cyls.push({ num, a, ax, z, qa, pg, gas, gasM, rod, thr });
+        cyls.push({ num, a, ax, px, e, z, qa, pg, gas, gasM, rod, thr });
+      }
+    }
+    cams = [];
+    if (E.narrow) {   // 두 뱅크를 덮는 헤드 1개 + 캠축 2개(DOHC)
+      const span = 2 * (E.off + (DECK + 0.2) * Math.sin(E.v / 2 * Math.PI / 180)) + BORE + 0.35, len = nb * GAP + GAP * 0.5;
+      const hd = add(new THREE.BoxGeometry(span, 0.36, len), M.head); hd.position.set(0, DECK + 0.22, 0);
+      for (const sx of [-1, 1]) {
+        const cg = new THREE.Group(); cg.position.set(sx * span * 0.26, DECK + 0.56, 0); root.add(cg);
+        const cs = add(new THREE.CylinderGeometry(0.1, 0.1, len, 12), M.crank, cg); cs.rotation.x = Math.PI / 2;
+        for (let j = 0; j < E.n; j++) { const lb = add(new THREE.BoxGeometry(0.34, 0.16, 0.12), M.crank, cg); lb.position.z = -len / 2 + 0.35 + j * (len - 0.7) / (E.n - 1); lb.rotation.z = j * Math.PI / 2; lb.position.x = 0.06; }
+        cams.push(cg);
       }
     }
     // 올드맥: 1비트 망점(4×4 베이어) 후처리
@@ -176,23 +191,25 @@ export function mount(view, ui) {
     for (const c of cyls) {
       const ph = ((theta - fireAt(c.num)) % 720 + 720) % 720, rel = ph * Math.PI / 180, pa = c.a + rel;
       const pinP = new THREE.Vector3(Math.sin(pa) * R, Math.cos(pa) * R, c.z);
-      const d = R * Math.cos(rel) + Math.sqrt(L * L - (R * Math.sin(rel)) ** 2);
-      const pp = c.ax.clone().multiplyScalar(d).setZ(c.z);
-      c.pg.position.copy(c.ax.clone().multiplyScalar(d + PH / 2 - 0.08).setZ(c.z)); c.pg.quaternion.copy(c.qa);
+      const d = R * Math.cos(rel) + Math.sqrt(L * L - (R * Math.sin(rel) - c.e) ** 2);
+      const on = (s) => c.ax.clone().multiplyScalar(s).addScaledVector(c.px, c.e).setZ(c.z);
+      const pp = on(d);
+      c.pg.position.copy(on(d + PH / 2 - 0.08)); c.pg.quaternion.copy(c.qa);
       const dir = pp.clone().sub(pinP);
       c.rod.position.copy(pinP).add(pp).multiplyScalar(0.5); c.rod.scale.y = dir.length(); c.rod.quaternion.setFromUnitVectors(Y, dir.normalize());
       c.thr.rotation.z = -pa;
       const top = d + PH - 0.08, dh = DECK + 0.04 - top;
-      c.gas.position.copy(c.ax.clone().multiplyScalar(top + dh / 2).setZ(c.z)); c.gas.scale.y = Math.max(0.02, dh); c.gas.quaternion.copy(c.qa);
+      c.gas.position.copy(on(top + dh / 2)); c.gas.scale.y = Math.max(0.02, dh); c.gas.quaternion.copy(c.qa);
       const stk = Math.floor(ph / 180);
       c.gasM.color.setHex(cfg.st[stk]);
       if (ph < lastPh) { lastPh = ph; last = c; }
       if (stk === 0 && ph < 50) fireOn = c;
     }
+    cams.forEach((cg) => { cg.rotation.z = 0; cg.children.forEach((m, j) => { if (j) m.rotation.z = (j - 1) * Math.PI / 2 - theta * Math.PI / 360; }); });   // 캠은 크랭크의 절반 속도
     fireLight.intensity = fireOn ? (cfg.kind === 'metal' ? 6 : 3) : 0;
-    if (fireOn) fireLight.position.copy(fireOn.ax.clone().multiplyScalar(DECK - 0.25).setZ(fireOn.z));
+    if (fireOn) fireLight.position.copy(fireOn.ax.clone().multiplyScalar(DECK - 0.25).addScaledVector(fireOn.px, fireOn.e).setZ(fireOn.z));
     if (ui.order) ui.order.innerHTML = '<b>점화순서</b> ' + E.order.map((n) => '<span' + (last && n === last.num ? ' class="on"' : '') + '>' + n + '</span>').join('-');
-    if (ui.info) ui.info.textContent = (E.inline ? '직렬 ' + E.n + '기통' : 'V각 ' + E.v + '°') + ' · 점화간격 ' + (E.gapTxt || Math.round(720 / E.n) + '°') + ' · 크랭크 ' + Math.floor(theta % 720) + '°';
+    if (ui.info) ui.info.textContent = (E.info || (E.inline ? '직렬 ' + E.n + '기통' : 'V각 ' + E.v + '°')) + ' · 점화간격 ' + (E.gapTxt || Math.round(720 / E.n) + '°') + ' · 크랭크 ' + Math.floor(theta % 720) + '°';
   }
 
   function draw() {
