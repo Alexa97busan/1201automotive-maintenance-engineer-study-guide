@@ -33,6 +33,19 @@
         else qs.push(Object.assign(base, { choices: [], subj: q.type, answer: q.answer, accept: q.accept || [] }));
       });
     });
+    // 12월 4일 시험(1~4회)도 넣는다: 책 단원(ch)에 맞춰 들어가고, '12월 4일 시험 전체'로도 골라 풀 수 있다
+    const MOCK = ['1204-1', '1204-2', '1204-3', '1204-4'];
+    const mk = await Promise.all(MOCK.map((id) => fetch('data/exam_' + id + '.json?v=20261204c').then((r) => r.json()).catch(() => null)));
+    mk.forEach((ex, k) => {
+      if (!ex) return;
+      ex.questions.forEach((q) => {
+        if (!['mc', 'ox', 'short', 'calc'].includes(q.type)) return;
+        const base = { id: MOCK[k] + '-q' + String(q.n).padStart(2, '0'), exam_no: ex.title.replace('시험 ', ''), q_no: q.n, chapter_id: String(q.ch || '0'), question: q.q, explanation: q.explanation || '', img: q.img || '', mock: true };
+        if (q.type === 'mc') qs.push(Object.assign(base, { choices: q.choices, answer: q.answer }));
+        else if (q.type === 'ox') qs.push(Object.assign(base, { choices: ['O', 'X'], answer: q.answer === 'O' ? 1 : 2 }));
+        else qs.push(Object.assign(base, { choices: [], subj: q.type, answer: q.answer, accept: q.accept || [] }));
+      });
+    });
     questions = qs;
     hints = hs || {};
     idx.chapters.forEach((c) => { chapterTitles[c.chapter_id] = c.title; });
@@ -361,16 +374,18 @@
 
   /* ---------- 단원·오답 풀이 ---------- */
   const AI_CH = 'ai';
+  const MOCK_CH = 'mock1204';
   // AI 캠퍼스 문제는 책 단원에 맞춰 'ai-<장>' 으로 나눈다. 'ai' 는 AI 캠퍼스 전체.
   const isAiCh = (c) => String(c).indexOf('ai') === 0;
-  const chTitle = (c) => (c === AI_CH ? 'AI 캠퍼스 전체' : isAiCh(c) ? 'AI - ' + (chapterTitles[String(c).slice(3)] || '') : chapterTitles[c] || '');
-  const chLabel = (c) => (c === AI_CH ? 'AI - 전체 (AI 캠퍼스 문제)' : isAiCh(c) ? chTitle(c) : c + '장 ' + (chapterTitles[c] || ''));
+  const chTitle = (c) => (c === MOCK_CH ? '12월 4일 시험 전체' : c === AI_CH ? 'AI 캠퍼스 전체' : isAiCh(c) ? 'AI - ' + (chapterTitles[String(c).slice(3)] || '') : chapterTitles[c] || '');
+  const chLabel = (c) => (c === MOCK_CH ? '12월 4일 시험 전체 (1~4회)' : c === AI_CH ? 'AI - 전체 (AI 캠퍼스 문제)' : isAiCh(c) ? chTitle(c) : c + '장 ' + (chapterTitles[c] || ''));
   const subjNorm = (s) => String(s || '').toLowerCase().replace(/[\s()]/g, '');
   const subjOk = (q, a) => !!a && (q.accept || []).some((g) => g.every((re) => new RegExp(re).test(subjNorm(a))));
   function practiceList() {
     const cbt = ST().cbt;
     return questions.filter((q) => {
       if (practice.chapter === AI_CH) { if (!q.ai) return false; }
+      else if (practice.chapter === MOCK_CH) { if (!q.mock) return false; }
       else if (practice.chapter !== 'all' && String(q.chapter_id) !== practice.chapter) return false;
       if (practice.mode === 'wrong') return !!cbt.wrongIds[q.id];
       if (practice.mode === 'bookmark') return !!cbt.bookmarks[q.id];
@@ -390,7 +405,7 @@
     const cbt = ST().cbt;
     const list = practiceList();
     if (practice.idx >= list.length) practice.idx = 0;
-    const chapterOpts = ['all'].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)), questions.some((q) => q.ai) ? [AI_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)).map((c) => 'ai-' + c).filter((c) => questions.some((q) => q.chapter_id === c))) : []);
+    const chapterOpts = ['all', MOCK_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)), questions.some((q) => q.ai) ? [AI_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)).map((c) => 'ai-' + c).filter((c) => questions.some((q) => q.chapter_id === c))) : []);
     const view = document.getElementById('view');
     const solvedCnt = questions.filter((q) => cbt.attempts[q.id]).length;
     const okCnt = questions.filter((q) => cbt.attempts[q.id] && cbt.attempts[q.id].correct).length;
@@ -403,7 +418,7 @@
         <div class="card">
           <div class="q-head">
             <span class="chip ink">${practice.idx + 1} / ${list.length}</span>
-            <span class="chip">${q.ai ? esc(q.exam_no) + ' · ' + q.q_no + '번' : q.exam_no + '회 ' + q.q_no + '번'}</span>
+            <span class="chip">${q.ai || q.mock ? esc(q.exam_no) + ' · ' + q.q_no + '번' : q.exam_no + '회 ' + q.q_no + '번'}</span>
             <span class="chip">${esc(chTitle(q.chapter_id))}</span>
             ${cbt.wrongIds[q.id] ? '<span class="chip">오답</span>' : ''}
             <span class="q-nav">
@@ -412,7 +427,7 @@
             </span>
           </div>
           <div class="q-stem-row">
-            <div class="q-stem">${esc(q.question)}</div>
+            <div class="q-stem">${esc(q.question)}${q.img ? `<img src="${esc(q.img)}" alt="${q.q_no}번 그림" style="display:block;max-width:100%;background:#fff;margin:10px 0 2px;border:1px solid currentColor" />` : ''}</div>
             <button class="q-star ${cbt.bookmarks[q.id] ? 'on' : ''}" data-bookmark="${esc(q.id)}" aria-pressed="${cbt.bookmarks[q.id] ? 'true' : 'false'}" title="${cbt.bookmarks[q.id] ? '북마크 해제' : '북마크'}">${cbt.bookmarks[q.id] ? '★' : '☆'}</button>
           </div>
           ${q.subj ? `<div class="row" style="gap:8px;margin:6px 0">
@@ -426,7 +441,7 @@
             }
             return `<button class="choice ${cls}" data-pick="${i + 1}" ${answered ? 'disabled' : ''}><span class="no">${i + 1}</span><span class="txt">${esc(c)}</span></button>`;
           }).join('')}
-          ${answered ? `<div class="answer-line">정답: <span class="ans">${q.subj ? esc(q.answer) : q.ai && q.choices.length === 2 && q.choices[0] === 'O' ? q.choices[q.answer - 1] : q.answer}</span> · ${a.correct ? '<span class="verdict v-ok">✓ 맞았습니다</span>' : '<span class="verdict v-no">✗ 틀렸습니다</span>'}</div>
+          ${answered ? `<div class="answer-line">정답: <span class="ans">${q.subj ? esc(q.answer) : (q.ai || q.mock) && q.choices.length === 2 && q.choices[0] === 'O' ? q.choices[q.answer - 1] : q.answer}</span> · ${a.correct ? '<span class="verdict v-ok">✓ 맞았습니다</span>' : '<span class="verdict v-no">✗ 틀렸습니다</span>'}</div>
             <div class="explain"><p>${esc(q.explanation)}</p></div>${hintHtml(q, a.selected)}` : ''}
           <div class="row" style="margin-top:14px">
             ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}" data-theory-win="이론 ${esc(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
