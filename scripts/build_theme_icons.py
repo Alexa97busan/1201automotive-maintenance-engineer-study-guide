@@ -425,4 +425,4 @@ def main(sets):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:] or ['dear', 'coast', 'nature', 'reel', 'win', 'new', 'matrix'])
+    main(sys.argv[1:] or ['dear', 'coast', 'nature', 'reel', 'win', 'new'])  # 매트릭스는 예전 도트(build_desk_icons.py) 유지

@@ -161,7 +161,7 @@
     const n = it.kind === 'folder' ? '15' : it.kind === 'memo' ? '16' : PX[it.key];
     if (!n) return '';
     return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png?v=5" alt="" />`
-      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png?v=5" alt="" />`
+      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png?v=6" alt="" />`
       + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png?v=5" alt="" />`
       + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=5" alt="" />`
       + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=5" alt="" />`
@@ -773,7 +773,7 @@
     ['win', '윈도 95', '회색 입체 · VGA 16색 32px', 'win'],
     ['dear', '디어 OS 컬러', '파스텔 스티커 · 반짝이 · 하트', 'dear'],
     ['new', '올드맥 흑백', '1비트 흑백 32px', 'new'],
-    ['matrix', '매트릭스', '검은 판 · 형광 선 · 글자비', 'matrix']
+    ['matrix', '매트릭스', '검은 바탕 도트', 'matrix']
   ];
   function iconCards() {
     return ICONSETS.map((s) => `<button type="button" class="dm-ic-card" data-icons-pick="${s[0]}" aria-pressed="false">`

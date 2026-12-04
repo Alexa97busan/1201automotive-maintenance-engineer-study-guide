@@ -289,8 +289,22 @@ def icon_subjective(ic, th):
     q.arc([47, 7, 57, 15], 180, 400, fill=255, width=2); q.line([(52, 14), (52, 16)], fill=255, width=2); q.rectangle([51, 18, 53, 19], fill=255)
 
 
+def icon_search(ic, th):
+    # 문제 검색: 문제지 + 돋보기(테·렌즈 속 줄) + 손잡이
+    paper_sheet(ic, 8, 4, 40, 50, 8)
+    ruled(ic, 12, 32, [12, 17, 22, 27, 32, 37], 'line')
+    h = ic.layer('a1')
+    h.line([(44, 44), (58, 58)], fill=255, width=7)
+    r = ic.layer('metal')
+    r.ellipse([20, 20, 50, 50], fill=255)
+    g = ic.layer('glass')
+    g.ellipse([25, 25, 45, 45], fill=255)
+    l = ic.layer('ink', shade=False)
+    l.line([(29, 33), (41, 33)], fill=255); l.line([(29, 37), (38, 37)], fill=255)
+
+
 ICONS = {'01': icon_exam, '07': icon_practice, '11': icon_notes, '10': icon_theory, '12': icon_external,
-         '09': icon_settings, '13': icon_theme, '14': icon_font, '15': icon_folder, '16': icon_memo, '17': icon_subjective}
+         '09': icon_settings, '13': icon_theme, '14': icon_font, '15': icon_folder, '16': icon_memo, '17': icon_subjective, '18': icon_search}
 
 # ---------------- 테마 마무리 ----------------
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
@@ -435,10 +449,12 @@ def finish_reel(img, mask):
     return red
 
 
-def build():
+def build(themes=None, nums=None):
+    # 2026-12-04부터 매트릭스만 이 생성기를 쓴다(사용자: 예전 매트릭스가 더 좋음). 나머지는 build_theme_icons.py
     os.makedirs(OUT, exist_ok=True)
     for n, fn in ICONS.items():
-        for th in ['new', 'dear', 'win', 'nature', 'coast', 'matrix', 'reel']:
+        if nums and n not in nums: continue
+        for th in themes or ['matrix']:
             ic = Icon(); fn(ic, th)
             img, mask = ic.render(PAL[th])
             if th == 'new':
@@ -460,4 +476,6 @@ def build():
 
 
 if __name__ == '__main__':
-    build()
+    import sys
+    a = sys.argv[1:]
+    build([x for x in a if not x.isdigit()] or None, [x for x in a if x.isdigit()] or None)
