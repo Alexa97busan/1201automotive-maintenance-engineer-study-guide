@@ -174,8 +174,11 @@
       if (!p) y += el.offsetHeight + GAP;
     });
   }
+  const barBtn = document.getElementById('dmWidgets');   // 아래 작업표시줄의 켜고 끄기 단추
+  if (barBtn) barBtn.addEventListener('click', () => { st.on = !st.on; save(); apply(); });
   function apply() {
     document.documentElement.classList.toggle('dm-wg-off', !st.on);
+    if (barBtn) { barBtn.setAttribute('aria-pressed', String(st.on)); barBtn.classList.toggle('on', st.on); }
     if (st.on) requestAnimationFrame(place);
   }
   layer.addEventListener('pointerdown', (e) => {

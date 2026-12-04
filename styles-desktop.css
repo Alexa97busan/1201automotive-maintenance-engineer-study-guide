@@ -1346,3 +1346,8 @@ html[data-theme="matrix"] .wg-btn, html[data-theme="matrix"] .wg-ch { background
 html[data-theme="matrix"] .wg-ch:hover:not(:disabled), html[data-theme="matrix"] .wg-btn:hover { background: rgba(0,255,65,.15); }
 html[data-theme="matrix"] .wg-ch.ok { background: #00FF41; color: #000; text-shadow: none; } html[data-theme="matrix"] .wg-ch.no { border-color: #FF3B3B; color: #FF6B6B; }
 html[data-theme="matrix"] .wg-wx-ico, html[data-theme="matrix"] .wg-f-eq, html[data-theme="matrix"] .wg-time { color: var(--matrix-phosphor, #00FF41); }
+/* 작업표시줄 위젯 켜고 끄기 단추 (모양은 테마별 .dm-task-btn 을 그대로 따른다) */
+.dm-wg-btn { display: none; }
+html.mode-desktop .dm-wg-btn { display: inline-flex; align-items: center; flex: none; margin-left: 4px; }
+html.mode-desktop.dm-phone .dm-wg-btn { display: none; }
+@media (max-width: 760px) { html.mode-desktop .dm-wg-btn { display: none; } }
