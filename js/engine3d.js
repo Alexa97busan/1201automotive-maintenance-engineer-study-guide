@@ -8,6 +8,8 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 
 export const ENGS = {
+  I3: { n: 3, v: 0, inline: true, order: [1, 2, 3] },
+  I5: { n: 5, v: 0, inline: true, order: [1, 2, 4, 5, 3] },
   V2: { n: 2, v: 90, order: [1, 2], fire: [0, 270], gapTxt: '270°/450° (불균등)' },
   V4: { n: 4, v: 90, order: [1, 3, 2, 4] },
   V6: { n: 6, v: 60, order: [1, 2, 3, 4, 5, 6] },
@@ -98,7 +100,7 @@ export function mount(view, ui) {
       parent.add(m); return m;
     };
 
-    const nb = E.n / 2, st = GAP * 0.42, half = (nb - 1) * GAP / 2;
+    const nb = E.inline ? E.n : E.n / 2, st = E.inline ? 0 : GAP * 0.42, half = (nb - 1) * GAP / 2;
     const zOf = (side, i) => -half + i * GAP + (side > 0 ? st : 0) - st / 2;
     // 크랭크축 본체·풀리·플라이휠
     const shaftLen = nb * GAP + 1.0;
@@ -112,11 +114,11 @@ export function mount(view, ui) {
     arm.absarc(0, 0, 0.6, Math.PI, Math.PI * 2, false); arm.lineTo(0.24, 0); arm.closePath();
     const armGeo = new THREE.ExtrudeGeometry(arm, { depth: 0.08, bevelEnabled: false, curveSegments: 16 }); armGeo.translate(0, 0, -0.04);
 
-    for (const side of [-1, 1]) {
+    for (const side of (E.inline ? [0] : [-1, 1])) {
       const a = side * E.v / 2 * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0);
       const qa = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
       for (let i = 0; i < nb; i++) {
-        const num = side < 0 ? 1 + i * 2 : 2 + i * 2, z = zOf(side, i);
+        const num = E.inline ? i + 1 : side < 0 ? 1 + i * 2 : 2 + i * 2, z = zOf(side, i);
         const at = (s) => ax.clone().multiplyScalar(s).setZ(z);
         // 실린더(투명 관)·헤드·점화 플러그
         const ln = add(new THREE.CylinderGeometry(BORE / 2 + 0.05, BORE / 2 + 0.05, L + 0.9, 24, 1, true), M.liner, scene, 40);
@@ -150,7 +152,7 @@ export function mount(view, ui) {
         fragmentShader: 'uniform sampler2D t;uniform float px;varying vec2 u;'
           + 'float b(vec2 p){int x=int(mod(p.x,4.)),y=int(mod(p.y,4.));int i=x+y*4;'
           + 'float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);return (m[i]+.5)/16.;}'
-          + 'void main(){vec4 c=texture2D(t,u);float l=dot(c.rgb,vec3(.299,.587,.114));l=mix(1.,l,c.a);'
+          + 'void main(){vec4 c=texture2D(t,u);float l=pow(dot(c.rgb,vec3(.299,.587,.114)),.55);l=mix(1.,l,c.a);'
           + 'float v=l>b(floor(gl_FragCoord.xy/px))?1.:0.;gl_FragColor=vec4(vec3(v),1.);}',
       }));
       post = { rt, q, scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
@@ -190,7 +192,7 @@ export function mount(view, ui) {
     fireLight.intensity = fireOn ? (cfg.kind === 'metal' ? 6 : 3) : 0;
     if (fireOn) fireLight.position.copy(fireOn.ax.clone().multiplyScalar(DECK - 0.25).setZ(fireOn.z));
     if (ui.order) ui.order.innerHTML = '<b>점화순서</b> ' + E.order.map((n) => '<span' + (last && n === last.num ? ' class="on"' : '') + '>' + n + '</span>').join('-');
-    if (ui.info) ui.info.textContent = 'V각 ' + E.v + '° · 점화간격 ' + (E.gapTxt || (720 / E.n) + '°') + ' · 크랭크 ' + Math.floor(theta % 720) + '°';
+    if (ui.info) ui.info.textContent = (E.inline ? '직렬 ' + E.n + '기통' : 'V각 ' + E.v + '°') + ' · 점화간격 ' + (E.gapTxt || Math.round(720 / E.n) + '°') + ' · 크랭크 ' + Math.floor(theta % 720) + '°';
   }
 
   function draw() {
