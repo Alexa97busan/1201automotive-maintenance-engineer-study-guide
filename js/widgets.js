@@ -1,0 +1,223 @@
+/* 데스크탑 모드 위젯: 시계·날씨(부산, Open-Meteo), 공식 한 줄, 한 문제 카드.
+ * 바탕화면 오른쪽에 쌓이고, 머리줄을 끌어 옮길 수 있다(자리 저장). 우클릭 메뉴 "위젯 보이기/숨기기".
+ * 모양은 styles-desktop.css 의 "위젯" 블록이 테마마다 다르게 입힌다. 폰 화면(760px 이하)에서는 숨긴다.
+ */
+(function () {
+  const KEY = 'study-desk-widgets-v1';
+  const W = 268, GAP = 12, M = 16;
+  const desk = document.querySelector('.dm-desk');
+  if (!desk) return;
+
+  const load = () => { try { return Object.assign({ on: true, pos: {} }, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return { on: true, pos: {} }; } };
+  let st = load();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* 저장 불가 */ } };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  const layer = document.createElement('div');
+  layer.className = 'dm-widgets';
+  desk.insertBefore(layer, desk.firstChild);
+
+  function make(id, title, body) {
+    const el = document.createElement('section');
+    el.className = 'dm-wg dm-wg-' + id;
+    el.dataset.wg = id;
+    el.innerHTML = '<header class="dm-wg-h"><span class="dm-wg-t">' + title + '</span><button type="button" class="dm-wg-x" aria-label="위젯 숨기기" title="위젯 숨기기">×</button></header><div class="dm-wg-b">' + body + '</div>';
+    layer.appendChild(el);
+    return el;
+  }
+
+  /* ---------- 1. 시계·날씨 ---------- */
+  const clock = make('clock', '시계 · 날씨', '<div class="wg-time"></div><div class="wg-date"></div>'
+    + '<div class="wg-wx"><span class="wg-wx-ico"></span><span class="wg-wx-t">--°</span><span class="wg-wx-d">날씨 불러오는 중…</span></div>');
+  const WX = { 0: ['맑음', 'sun'], 1: ['대체로 맑음', 'sun'], 2: ['구름 조금', 'part'], 3: ['흐림', 'cloud'], 45: ['안개', 'fog'], 48: ['안개', 'fog'],
+    51: ['이슬비', 'rain'], 53: ['이슬비', 'rain'], 55: ['이슬비', 'rain'], 61: ['비', 'rain'], 63: ['비', 'rain'], 65: ['강한 비', 'rain'],
+    66: ['어는 비', 'rain'], 67: ['어는 비', 'rain'], 71: ['눈', 'snow'], 73: ['눈', 'snow'], 75: ['많은 눈', 'snow'], 77: ['싸락눈', 'snow'],
+    80: ['소나기', 'rain'], 81: ['소나기', 'rain'], 82: ['강한 소나기', 'rain'], 85: ['눈보라', 'snow'], 86: ['눈보라', 'snow'], 95: ['뇌우', 'storm'], 96: ['뇌우', 'storm'], 99: ['뇌우', 'storm'] };
+  const ICO = {
+    sun: '<circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g>',
+    moon: '<path d="M15.5 3a8.5 8.5 0 1 0 5.5 14.5A7 7 0 0 1 15.5 3z" fill="currentColor"/>',
+    cloud: '<path d="M7 19a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5 4.8 4.8 0 0 1 17.5 19z" fill="currentColor"/>',
+    part: '<circle cx="8" cy="8" r="3.6" fill="currentColor" opacity=".75"/><path d="M8.5 20a4 4 0 0 1-.5-8 5.4 5.4 0 0 1 10.4-.8A4.3 4.3 0 0 1 18 20z" fill="currentColor"/>',
+    rain: '<path d="M7 15a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 5.5 4.8 4.8 0 0 1 17.5 15z" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 18l-1 3M12.5 18l-1 3M17 18l-1 3"/></g>',
+    snow: '<path d="M7 15a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 5.5 4.8 4.8 0 0 1 17.5 15z" fill="currentColor"/><g fill="currentColor"><circle cx="8" cy="19" r="1.3"/><circle cx="12.5" cy="21" r="1.3"/><circle cx="17" cy="19" r="1.3"/></g>',
+    storm: '<path d="M7 14a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 4.5 4.8 4.8 0 0 1 17.5 14z" fill="currentColor"/><path d="M13 13l-3 5h3l-2 5 5-7h-3l2-3z" fill="currentColor"/>',
+    fog: '<g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h18M5 12h14M3 16h18M7 20h10"/></g>'
+  };
+  const svg = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICO[k] || ICO.cloud) + '</svg>';
+  function tickClock() {
+    const d = new Date();
+    clock.querySelector('.wg-time').textContent = (d.getHours() < 12 ? '오전 ' : '오후 ') + (d.getHours() % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0');
+    clock.querySelector('.wg-date').textContent = d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
+  }
+  function showWx(w) {
+    const [txt, ico] = WX[w.code] || ['날씨', 'cloud'];
+    clock.querySelector('.wg-wx-ico').innerHTML = svg(!w.day && (ico === 'sun') ? 'moon' : ico);
+    clock.querySelector('.wg-wx-ico').dataset.k = ico;
+    clock.querySelector('.wg-wx-t').textContent = Math.round(w.t) + '°';
+    clock.querySelector('.wg-wx-d').textContent = '부산 · ' + txt + ' · 최고 ' + Math.round(w.hi) + '° / 최저 ' + Math.round(w.lo) + '°';
+  }
+  async function loadWx() {
+    const WK = 'study-desk-wx-v1';
+    try { const c = JSON.parse(localStorage.getItem(WK)); if (c && Date.now() - c.at < 30 * 60 * 1000) { showWx(c.w); return; } } catch (e) { /* 캐시 없음 */ }
+    try {
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=35.1796&longitude=129.0756&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul&forecast_days=1');
+      const j = await r.json();
+      const w = { t: j.current.temperature_2m, code: j.current.weather_code, day: j.current.is_day === 1, hi: j.daily.temperature_2m_max[0], lo: j.daily.temperature_2m_min[0] };
+      localStorage.setItem(WK, JSON.stringify({ at: Date.now(), w }));
+      showWx(w);
+    } catch (e) { clock.querySelector('.wg-wx-d').textContent = '날씨를 불러오지 못했어요'; }
+  }
+
+  /* ---------- 2. 공식 한 줄 ---------- */
+  const FORMULAS = [
+    ['전력', 'P = V × I', '전력(W) = 전압(V) × 전류(A)'],
+    ['옴의 법칙', 'V = I × R', '전압 = 전류 × 저항'],
+    ['직렬 저항', 'R = R₁ + R₂ + …', '직렬은 저항을 그대로 더한다'],
+    ['병렬 저항', '1/R = 1/R₁ + 1/R₂', '병렬 합성저항은 가장 작은 저항보다 작다'],
+    ['압축비', 'ε = (Vc + Vs) / Vc', 'Vc 연소실 체적, Vs 행정 체적'],
+    ['배기량', 'V = π/4 × D² × L × N', 'D 실린더 지름, L 행정, N 실린더 수'],
+    ['제동마력', 'PS = 2πTN / (60 × 75)', 'T 토크(kgf·m), N 회전수(rpm)'],
+    ['축출력', 'kW = T × N / 9549', 'T 토크(N·m), N 회전수(rpm)'],
+    ['피스톤 평균속도', 'Vp = 2LN / 60', 'L 행정(m), N 회전수(rpm) → m/s'],
+    ['체적효율', 'ηv = 실제 흡입량 / 이론 흡입량', '과급하면 100%를 넘을 수 있다'],
+    ['기어비(변속비)', 'i = 피동 잇수 / 구동 잇수', '감속하면 토크가 기어비만큼 커진다'],
+    ['총감속비', 'i = 변속비 × 종감속비', '바퀴 회전수 = 엔진 회전수 / 총감속비'],
+    ['차속', 'V = πDN × 60 / (i × 1000)', 'D 바퀴 지름(m), N 엔진 rpm → km/h'],
+    ['구동력', 'F = T × i × η / r', 'r 바퀴 유효 반지름'],
+    ['구름저항', 'Rr = μr × W', 'μr 구름저항계수, W 차량 중량'],
+    ['공기저항', 'Ra = μa × A × V²', 'A 앞면 투영면적, V 속도'],
+    ['구배저항', 'Rg = W × sinθ', '언덕 경사각 θ'],
+    ['제동거리', 'S = V² / (2μg)', '속도의 제곱에 비례한다'],
+    ['정지거리', '정지거리 = 공주거리 + 제동거리', '공주거리 = 속도 × 반응시간'],
+    ['최소회전반경', 'R = L / sinα + r', 'L 축간거리, α 바깥 바퀴 조향각, r 킹핀 오프셋'],
+    ['파스칼 원리', 'F₂ = F₁ × A₂ / A₁', '면적비만큼 힘이 커진다'],
+    ['축전지 용량', 'Ah = A × h', '20시간율 용량이 기준'],
+    ['축전지 직렬', '전압 합, 용량 같음', '12V 2개 직렬 = 24V'],
+    ['축전지 병렬', '전압 같음, 용량 합', '12V 60Ah 2개 병렬 = 12V 120Ah'],
+    ['발열량', 'H = 0.24 I²Rt (cal)', '줄의 법칙'],
+    ['점화 1차', 'L × di/dt = 자기유도 전압', '1차 전류 차단 순간 고전압 유도'],
+    ['캠각(드웰각)', '드웰 % = 드웰각 / (360/실린더수) × 100', '점화코일 통전 시간 비율'],
+    ['열효율(오토)', 'η = 1 − (1/ε)^(k−1)', '압축비가 클수록 효율이 높다'],
+    ['공연비', '이론 공연비 14.7 : 1', '람다(λ) = 실제 공연비 / 14.7'],
+    ['연료소비율', 'be = 연료량(g/h) / 출력(kW)', '작을수록 연비가 좋다'],
+    ['타이어 호칭', '205/55 R16', '폭 205mm, 편평비 55%, 레이디얼, 림 16인치'],
+    ['토크 환산', '1 kgf·m = 9.8 N·m', '1 PS = 0.7355 kW']
+  ];
+  const fwg = make('formula', '공식 한 줄', '<div class="wg-f-name"></div><div class="wg-f-eq"></div><div class="wg-f-note"></div>'
+    + '<div class="wg-row"><span class="wg-f-n"></span><button type="button" class="wg-btn" data-act="fprev" aria-label="이전 공식">◀</button><button type="button" class="wg-btn" data-act="fnext" aria-label="다음 공식">▶</button></div>');
+  const dayNo = Math.floor((Date.now() + 9 * 3600e3) / 864e5);
+  let fi = dayNo % FORMULAS.length;
+  function showF() {
+    const f = FORMULAS[(fi + FORMULAS.length) % FORMULAS.length];
+    fwg.querySelector('.wg-f-name').textContent = f[0];
+    fwg.querySelector('.wg-f-eq').textContent = f[1];
+    fwg.querySelector('.wg-f-note').textContent = f[2];
+    fwg.querySelector('.wg-f-n').textContent = ((fi % FORMULAS.length + FORMULAS.length) % FORMULAS.length + 1) + ' / ' + FORMULAS.length;
+  }
+
+  /* ---------- 3. 한 문제 카드 (오답·북마크 먼저, 없으면 무작위) ---------- */
+  const qwg = make('quiz', '한 문제 카드', '<div class="wg-q-meta"></div><div class="wg-q-text">문제 불러오는 중…</div><ol class="wg-q-ch"></ol><div class="wg-q-ex" hidden></div>'
+    + '<div class="wg-row"><span class="wg-q-res"></span><button type="button" class="wg-btn" data-act="qnext">다음 문제 ▶</button></div>');
+  let QS = null, cur = null;
+  async function ensureQs() {
+    if (QS) return QS;
+    try { QS = await (await fetch('data/questions.json')).json(); } catch (e) { QS = []; }
+    return QS;
+  }
+  async function nextQ() {
+    const qs = await ensureQs();
+    if (!qs.length) { qwg.querySelector('.wg-q-text').textContent = '문제를 불러오지 못했어요'; return; }
+    let pool = [], src = '무작위';
+    try {
+      const cbt = window.STUDY.load().cbt;
+      const ids = new Set(Object.keys(cbt.wrongIds || {}));
+      pool = qs.filter((q) => ids.has(q.id)); src = '오답';
+      if (!pool.length) { const b = new Set(Object.keys(cbt.bookmarks || {})); pool = qs.filter((q) => b.has(q.id)); src = '북마크'; }
+    } catch (e) { /* 기록 없음 */ }
+    if (!pool.length) { pool = qs; src = '무작위'; }
+    let q = pool[Math.floor(Math.random() * pool.length)];
+    if (cur && pool.length > 1 && q.id === cur.id) q = pool[(pool.indexOf(q) + 1) % pool.length];
+    cur = q;
+    qwg.querySelector('.wg-q-meta').textContent = src + ' · ' + q.exam_no + '회 ' + q.q_no + '번';
+    qwg.querySelector('.wg-q-text').textContent = q.question;
+    qwg.querySelector('.wg-q-ch').innerHTML = q.choices.map((c, i) => '<li><button type="button" class="wg-ch" data-i="' + (i + 1) + '"><b>' + (i + 1) + '</b><span>' + esc(c) + '</span></button></li>').join('');
+    const ex = qwg.querySelector('.wg-q-ex'); ex.hidden = true; ex.textContent = '';
+    qwg.querySelector('.wg-q-res').textContent = '';
+    qwg.classList.remove('done');
+  }
+  function pick(n) {
+    if (!cur || qwg.classList.contains('done')) return;
+    qwg.classList.add('done');
+    const ok = n === cur.answer;
+    qwg.querySelectorAll('.wg-ch').forEach((b) => {
+      const i = Number(b.dataset.i);
+      b.disabled = true;
+      if (i === cur.answer) b.classList.add('ok');
+      else if (i === n) b.classList.add('no');
+    });
+    qwg.querySelector('.wg-q-res').textContent = ok ? '✓ 맞았어요' : '✗ 정답 ' + cur.answer + '번';
+    qwg.querySelector('.wg-q-res').dataset.ok = ok ? '1' : '0';
+    const ex = qwg.querySelector('.wg-q-ex'); ex.textContent = cur.explanation || ''; ex.hidden = !cur.explanation;
+    try { if (window.FEEDBACK && window.FEEDBACK.play) window.FEEDBACK.play(ok ? 'ok' : 'no'); } catch (e) { /* 피드백 없음 */ }
+  }
+
+  /* ---------- 배치·끌기·숨기기 ---------- */
+  const all = [clock, fwg, qwg];
+  function place() {
+    let y = M;
+    all.forEach((el) => {
+      const p = st.pos[el.dataset.wg];
+      const x = p ? p[0] : window.innerWidth - W - M;
+      const yy = p ? p[1] : y;
+      el.style.left = Math.max(0, Math.min(x, window.innerWidth - 80)) + 'px';
+      el.style.top = Math.max(0, Math.min(yy, window.innerHeight - 90)) + 'px';
+      if (!p) y += el.offsetHeight + GAP;
+    });
+  }
+  function apply() {
+    document.documentElement.classList.toggle('dm-wg-off', !st.on);
+    if (st.on) requestAnimationFrame(place);
+  }
+  layer.addEventListener('pointerdown', (e) => {
+    const wg = e.target.closest('.dm-wg');
+    if (!wg) return;
+    e.stopPropagation();
+    if (e.button !== 0 || !e.target.closest('.dm-wg-h') || e.target.closest('button')) return;
+    e.preventDefault();
+    const r = wg.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    wg.classList.add('drag');
+    layer.appendChild(wg);   // 집은 위젯을 맨 위로
+    const mv = (ev) => { wg.style.left = Math.max(0, Math.min(ev.clientX - dx, window.innerWidth - 60)) + 'px'; wg.style.top = Math.max(0, Math.min(ev.clientY - dy, window.innerHeight - 80)) + 'px'; };
+    const up = () => {
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+      wg.classList.remove('drag');
+      st.pos[wg.dataset.wg] = [parseInt(wg.style.left, 10), parseInt(wg.style.top, 10)]; save();
+    };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  });
+  layer.addEventListener('contextmenu', (e) => { if (e.target.closest('.dm-wg')) e.stopPropagation(); });
+  layer.addEventListener('dblclick', (e) => { if (e.target.closest('.dm-wg')) e.stopPropagation(); });
+  layer.addEventListener('click', (e) => {
+    if (!e.target.closest('.dm-wg')) return;
+    e.stopPropagation();
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.classList.contains('dm-wg-x')) { st.on = false; save(); apply(); return; }
+    if (b.dataset.act === 'fnext') { fi++; showF(); }
+    else if (b.dataset.act === 'fprev') { fi--; showF(); }
+    else if (b.dataset.act === 'qnext') nextQ();
+    else if (b.classList.contains('wg-ch')) pick(Number(b.dataset.i));
+  });
+  window.addEventListener('resize', () => { if (st.on) place(); });
+
+  window.DESK_WIDGETS = {
+    isOn: () => st.on,
+    toggle() { st.on = !st.on; save(); apply(); },
+    reset() { st.pos = {}; st.on = true; save(); apply(); }
+  };
+
+  tickClock(); setInterval(tickClock, 15000);
+  showF(); loadWx(); setInterval(loadWx, 30 * 60 * 1000);
+  nextQ().then(() => apply());
+  apply();
+})();

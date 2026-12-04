@@ -1208,3 +1208,140 @@ html[data-theme="ios"].dm-phone .dm-dock .dm-icon { top: 16px; }
 @media (max-width: 760px) {
   html[data-theme="ios"].mode-desktop.dm-phone .dm-win { top: 20px !important; height: calc(100vh - 64px) !important; }
 }
+
+/* ================= 위젯 (js/widgets.js): 시계·날씨, 공식 한 줄, 한 문제 카드 — 테마마다 다른 옷 ================= */
+.dm-widgets { position: absolute; inset: 0 0 44px 0; z-index: 0; pointer-events: none; }
+html.dm-wg-off .dm-widgets, html.dm-phone .dm-widgets { display: none; }
+@media (max-width: 760px) { .dm-widgets { display: none; } }
+.dm-wg { position: absolute; width: 268px; pointer-events: auto; box-sizing: border-box; font-size: 13px; line-height: 1.45; -webkit-user-select: none; user-select: none; }
+.dm-wg.drag { opacity: .92; }
+.dm-wg-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; cursor: grab; font-weight: 700; font-size: 12px; }
+.dm-wg.drag .dm-wg-h { cursor: grabbing; }
+.dm-wg-x { all: unset; cursor: pointer; width: 18px; height: 18px; line-height: 18px; text-align: center; font-size: 15px; opacity: .65; }
+.dm-wg-x:hover { opacity: 1; }
+.dm-wg-b { padding: 10px 12px 12px; }
+.dm-wg .wg-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.dm-wg .wg-row > span { flex: 1; font-size: 12px; opacity: .8; }
+.dm-wg .wg-btn { font: inherit; font-size: 12px; padding: 3px 10px; cursor: pointer; }
+/* 시계·날씨 */
+.dm-wg .wg-time { font-size: 38px; line-height: 1.05; font-weight: 300; letter-spacing: -.5px; }
+.dm-wg .wg-date { font-size: 13px; opacity: .85; margin-top: 2px; }
+.dm-wg .wg-wx { display: grid; grid-template-columns: 40px auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 25%, transparent); }
+.dm-wg .wg-wx-ico { grid-row: span 2; width: 40px; height: 40px; }
+.dm-wg .wg-wx-ico svg { width: 100%; height: 100%; display: block; }
+.dm-wg .wg-wx-t { font-size: 22px; font-weight: 700; line-height: 1; }
+.dm-wg .wg-wx-d { font-size: 11.5px; opacity: .85; }
+/* 공식 */
+.dm-wg .wg-f-name { font-size: 12px; font-weight: 700; opacity: .75; }
+.dm-wg .wg-f-eq { font-size: 20px; font-weight: 700; margin: 4px 0; word-break: keep-all; }
+.dm-wg .wg-f-note { font-size: 12.5px; opacity: .85; word-break: keep-all; }
+/* 한 문제 */
+.dm-wg .wg-q-meta { font-size: 11px; font-weight: 700; opacity: .7; }
+.dm-wg .wg-q-text { font-weight: 700; margin: 4px 0 8px; word-break: keep-all; }
+.dm-wg .wg-q-ch { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.dm-wg .wg-ch { all: unset; box-sizing: border-box; display: flex; gap: 8px; width: 100%; padding: 5px 8px; cursor: pointer; font-size: 12.5px; word-break: keep-all; }
+.dm-wg .wg-ch b { flex: none; }
+.dm-wg .wg-ch:disabled { cursor: default; }
+.dm-wg .wg-q-ex { margin-top: 8px; max-height: 120px; overflow-y: auto; font-size: 12px; line-height: 1.55; opacity: .9; -webkit-user-select: text; user-select: text; }
+.dm-wg .wg-q-res[data-ok="1"] { opacity: 1; font-weight: 700; }
+.dm-wg .wg-q-res[data-ok="0"] { opacity: 1; font-weight: 700; }
+
+/* --- 디어 OS: 크림 카드, 하늘색 머리, 분홍 포인트, 둥근 모서리 --- */
+html[data-theme="dear"] .dm-wg { background: #FFF8EE; color: #26305C; border: 2px solid #26305C; border-radius: 14px; box-shadow: 4px 4px 0 rgba(38,48,92,.85); overflow: hidden; }
+html[data-theme="dear"] .dm-wg-h { background: #9FD3F5; border-bottom: 2px solid #26305C; }
+html[data-theme="dear"] .wg-btn { background: #FFD3E2; color: #26305C; border: 2px solid #26305C; border-radius: 999px; }
+html[data-theme="dear"] .wg-ch { background: #FFFFFF; border: 1.5px solid #26305C; border-radius: 10px; }
+html[data-theme="dear"] .wg-ch:hover:not(:disabled) { background: #FFE6EF; }
+html[data-theme="dear"] .wg-ch.ok { background: #BDEBC8; } html[data-theme="dear"] .wg-ch.no { background: #FFB4C6; }
+html[data-theme="dear"] .wg-wx-ico { color: #F08AAE; } html[data-theme="dear"] .wg-f-eq { color: #D4497A; }
+
+/* --- 해안가: 하늘 비친 반투명 유리, 바다색 글씨 --- */
+html[data-theme="coast"] .dm-wg { background: rgba(248,252,255,.72); color: #1C3550; border: 1px solid rgba(255,255,255,.85); border-radius: 16px; box-shadow: 0 10px 30px rgba(28,53,80,.25); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); overflow: hidden; }
+html[data-theme="coast"] .dm-wg-h { background: linear-gradient(90deg, rgba(45,111,168,.92), rgba(95,168,214,.92)); color: #FFFFFF; }
+html[data-theme="coast"] .wg-btn { background: #2D6FA8; color: #FFFFFF; border: 0; border-radius: 999px; }
+html[data-theme="coast"] .wg-ch { background: rgba(255,255,255,.75); border: 1px solid rgba(45,111,168,.3); border-radius: 10px; }
+html[data-theme="coast"] .wg-ch:hover:not(:disabled) { background: #E3F1FB; }
+html[data-theme="coast"] .wg-ch.ok { background: #CDEFE6; } html[data-theme="coast"] .wg-ch.no { background: #F9D2C3; }
+html[data-theme="coast"] .wg-wx-ico { color: #F4A261; } html[data-theme="coast"] .wg-f-eq { color: #2D6FA8; }
+
+/* --- 아이폰 iOS 6: 알림 센터 다크 리넨 판 + 광택 남색 날씨판, 음각 글씨 --- */
+html[data-theme="ios"] .dm-wg { background: #2F343C repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px), #2F343C; color: #FFFFFF; border: 1px solid #000000; border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 8px 22px rgba(0,0,0,.55); overflow: hidden; text-shadow: 0 -1px 0 rgba(0,0,0,.7); font-family: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", sans-serif; }
+html[data-theme="ios"] .dm-wg-h { background: linear-gradient(180deg, #B0BCCD 0%, #889BB3 50%, #7388A5 51%, #5C7391 100%); border-bottom: 1px solid #2D3B4D; box-shadow: inset 0 1px 0 rgba(255,255,255,.4); justify-content: center; position: relative; }
+html[data-theme="ios"] .dm-wg-x { position: absolute; right: 6px; }
+html[data-theme="ios"] .dm-wg-clock .dm-wg-b { margin: 8px; padding: 10px 12px; border-radius: 8px; background: linear-gradient(180deg, rgba(64,84,116,.95) 0%, rgba(24,42,74,.97) 50%, rgba(16,32,62,.98) 100%); border: 1px solid rgba(255,255,255,.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); position: relative; overflow: hidden; }
+html[data-theme="ios"] .dm-wg-clock .dm-wg-b::before { content: ""; position: absolute; top: -40px; left: -20px; right: -20px; height: 74px; border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,.05)); pointer-events: none; }
+html[data-theme="ios"] .wg-btn { background: linear-gradient(180deg, #8AA0BC 0%, #587192 50%, #486182 51%, #3B5272 100%); color: #FFFFFF; border: 1px solid #1B2738; border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); text-shadow: 0 -1px 0 rgba(0,0,0,.55); }
+html[data-theme="ios"] .wg-ch { background: linear-gradient(180deg, #FFFFFF 0%, #E4E4E4 50%, #D4D4D4 51%, #C6C6C6 100%); color: #000000; border: 1px solid #555; border-radius: 8px; text-shadow: 0 1px 0 rgba(255,255,255,.85); box-shadow: inset 0 1px 0 #FFFFFF; }
+html[data-theme="ios"] .wg-ch.ok { background: linear-gradient(180deg, #C2F37C 0%, #92DF40 50%, #7AD228 51%, #68BE1C 100%); }
+html[data-theme="ios"] .wg-ch.no { background: linear-gradient(180deg, #EC7070 0%, #D83636 50%, #C12020 51%, #A41414 100%); color: #FFFFFF; text-shadow: 0 -1px 0 rgba(0,0,0,.55); }
+html[data-theme="ios"] .wg-wx-ico { color: #FFD84A; } html[data-theme="ios"] .wg-wx { border-top-color: rgba(255,255,255,.25); }
+
+/* --- 복수극 필름(킬빌): 노란 판, 검정 머리줄 + 빨간 선, 굵은 글씨 --- */
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg { background: #F2C200; color: #0A0A0A; border: 3px solid #0A0A0A; box-shadow: 6px 6px 0 #C8102E; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg-h { background: #0A0A0A; color: #F2C200; border-bottom: 3px solid #C8102E; letter-spacing: .08em; text-transform: uppercase; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-btn { background: #0A0A0A; color: #F2C200; border: 0; font-weight: 700; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-ch { background: #FFFFFF; border: 2px solid #0A0A0A; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-ch:hover:not(:disabled) { background: #FFF2B0; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-ch.ok { background: #0A0A0A; color: #F2C200; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-ch.no { background: #C8102E; color: #FFFFFF; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-wx-ico { color: #C8102E; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-time { font-weight: 900; }
+
+/* --- 신부 누아르: 칠흑 판, 샴페인 금 실선, 크림슨 한 점 --- */
+html[data-variant~="noir"]:not([data-variant~="veil"]) .dm-wg { background: #0B0B0D; color: #EDE3CC; border: 1px solid #C9B27C; box-shadow: 0 0 0 4px #0B0B0D, 0 0 0 5px rgba(201,178,124,.45), 0 14px 30px rgba(0,0,0,.6); font-family: Georgia, "Noto Serif KR", "AppleMyungjo", serif; }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .dm-wg-h { color: #C9B27C; border-bottom: 1px solid rgba(201,178,124,.5); letter-spacing: .12em; }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .dm-wg-h::before { content: "◆"; color: #B3122E; font-size: 9px; margin-right: 6px; }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .wg-btn { background: transparent; color: #C9B27C; border: 1px solid #C9B27C; }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .wg-ch { border: 1px solid rgba(201,178,124,.4); color: #EDE3CC; }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .wg-ch:hover:not(:disabled) { border-color: #C9B27C; background: rgba(201,178,124,.08); }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .wg-ch.ok { border-color: #C9B27C; background: rgba(201,178,124,.22); } html[data-variant~="noir"]:not([data-variant~="veil"]) .wg-ch.no { border-color: #B3122E; background: rgba(179,18,46,.35); }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .wg-wx-ico, html[data-variant~="noir"]:not([data-variant~="veil"]) .wg-f-eq { color: #C9B27C; }
+
+/* --- 화이트 베일: 순백 판, 가는 검정 선, 은염 흑백, 혈흔 한 점 --- */
+html[data-variant~="veil"] .dm-wg { background: #FFFFFF; color: #0A0A0A; border: 1px solid #0A0A0A; box-shadow: 0 18px 40px rgba(0,0,0,.12); font-family: Georgia, "Noto Serif KR", "AppleMyungjo", serif; }
+html[data-variant~="veil"] .dm-wg-h { border-bottom: 1px solid #0A0A0A; letter-spacing: .14em; font-weight: 400; }
+html[data-variant~="veil"] .dm-wg-h::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #B3122E; margin-left: auto; margin-right: 6px; }
+html[data-variant~="veil"] .wg-btn { background: #0A0A0A; color: #FFFFFF; border: 0; }
+html[data-variant~="veil"] .wg-ch { border: 1px solid #C9C9C9; }
+html[data-variant~="veil"] .wg-ch:hover:not(:disabled) { border-color: #0A0A0A; }
+html[data-variant~="veil"] .wg-ch.ok { background: #0A0A0A; color: #FFFFFF; } html[data-variant~="veil"] .wg-ch.no { border-color: #B3122E; color: #B3122E; }
+html[data-variant~="veil"] .wg-wx-ico { color: #0A0A0A; }
+
+/* --- 자연: 숲 위의 짙은 초록 유리, 크림 글씨, 나뭇잎 포인트 --- */
+html[data-theme="nature"] .dm-wg { background: rgba(22,44,26,.68); color: #F3EFD9; border: 1px solid rgba(243,239,217,.3); border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); overflow: hidden; }
+html[data-theme="nature"] .dm-wg-h { background: rgba(108,150,60,.55); border-bottom: 1px solid rgba(243,239,217,.25); }
+html[data-theme="nature"] .wg-btn { background: #8DB255; color: #14260F; border: 0; border-radius: 999px; font-weight: 700; }
+html[data-theme="nature"] .wg-ch { background: rgba(243,239,217,.1); border: 1px solid rgba(243,239,217,.28); border-radius: 10px; }
+html[data-theme="nature"] .wg-ch:hover:not(:disabled) { background: rgba(243,239,217,.2); }
+html[data-theme="nature"] .wg-ch.ok { background: rgba(141,178,85,.7); } html[data-theme="nature"] .wg-ch.no { background: rgba(196,90,60,.7); }
+html[data-theme="nature"] .wg-wx-ico { color: #F6D365; } html[data-theme="nature"] .wg-f-eq { color: #CDE59A; }
+
+/* --- 윈도 95: 회색 입체 창, 남색 제목줄, 입체 단추 --- */
+html[data-theme="win"] .dm-wg { background: #C0C0C0; color: #000000; border: 2px solid; border-color: #FFFFFF #000000 #000000 #FFFFFF; box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #DFDFDF; padding: 2px; font-family: var(--font-pixel); }
+html[data-theme="win"] .dm-wg-h { background: linear-gradient(90deg, #000080, #1084D0); color: #FFFFFF; padding: 3px 4px; }
+html[data-theme="win"] .dm-wg-x { background: #C0C0C0; color: #000000; width: 16px; height: 14px; line-height: 13px; font-size: 12px; opacity: 1; box-shadow: inset -1px -1px 0 #000, inset 1px 1px 0 #FFF, inset -2px -2px 0 #808080; }
+html[data-theme="win"] .wg-btn, html[data-theme="win"] .wg-ch { background: #C0C0C0; color: #000000; border: 0; box-shadow: inset -1px -1px 0 #000, inset 1px 1px 0 #FFF, inset -2px -2px 0 #808080, inset 2px 2px 0 #DFDFDF; }
+html[data-theme="win"] .wg-ch:active:not(:disabled), html[data-theme="win"] .wg-btn:active { box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #FFF, inset 2px 2px 0 #808080; }
+html[data-theme="win"] .wg-ch.ok { background: #000080; color: #FFFFFF; } html[data-theme="win"] .wg-ch.no { background: #FF0000; color: #FFFFFF; }
+html[data-theme="win"] .wg-time { font-weight: 700; } html[data-theme="win"] .wg-wx-ico { color: #000080; }
+html[data-theme="win"] .wg-q-ex { background: #FFFFFF; padding: 4px; box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #FFF, inset 2px 2px 0 #000; }
+
+/* --- 올드맥: 흰 판, 검정 2px 선, 가로줄 제목줄, 1비트 --- */
+html[data-theme="mac"] .dm-wg { background: #FFFFFF; color: #000000; border: 2px solid #000000; box-shadow: 3px 3px 0 #000000; font-family: var(--font-pixel); }
+html[data-theme="mac"] .dm-wg-h { background: repeating-linear-gradient(180deg, #000 0 1px, #FFF 1px 3px); border-bottom: 2px solid #000000; justify-content: center; position: relative; padding: 4px 8px; }
+html[data-theme="mac"] .dm-wg-t { background: #FFFFFF; padding: 0 8px; }
+html[data-theme="mac"] .dm-wg-x { position: absolute; left: 8px; background: #FFFFFF; border: 2px solid #000; width: 10px; height: 10px; font-size: 0; opacity: 1; }
+html[data-theme="mac"] .wg-btn { background: #FFFFFF; color: #000; border: 2px solid #000; border-radius: 8px; }
+html[data-theme="mac"] .wg-ch { border: 1px solid #000; }
+html[data-theme="mac"] .wg-ch:hover:not(:disabled), html[data-theme="mac"] .wg-ch.ok { background: #000000; color: #FFFFFF; }
+html[data-theme="mac"] .wg-ch.no { background: repeating-linear-gradient(45deg, #000 0 1px, #FFF 1px 4px); }
+html[data-theme="mac"] .wg-wx { border-top: 1px dotted #000; }
+
+/* --- 매트릭스: 검정 판, 형광 녹색 선·글씨, 빛 번짐 --- */
+html[data-theme="matrix"] .dm-wg { background: rgba(0,0,0,.88); color: var(--matrix-bloom, #B6FFB0); border: 1px solid var(--matrix-phosphor, #00FF41); box-shadow: 0 0 12px rgba(0,255,65,.35), inset 0 0 18px rgba(0,255,65,.08); font-family: var(--font-pixel); text-shadow: 0 0 4px rgba(0,255,65,.6); }
+html[data-theme="matrix"] .dm-wg-h { border-bottom: 1px solid var(--matrix-phosphor, #00FF41); color: var(--matrix-phosphor, #00FF41); }
+html[data-theme="matrix"] .dm-wg-h::before { content: "> "; }
+html[data-theme="matrix"] .wg-btn, html[data-theme="matrix"] .wg-ch { background: transparent; color: inherit; border: 1px solid rgba(0,255,65,.55); }
+html[data-theme="matrix"] .wg-ch:hover:not(:disabled), html[data-theme="matrix"] .wg-btn:hover { background: rgba(0,255,65,.15); }
+html[data-theme="matrix"] .wg-ch.ok { background: #00FF41; color: #000; text-shadow: none; } html[data-theme="matrix"] .wg-ch.no { border-color: #FF3B3B; color: #FF6B6B; }
+html[data-theme="matrix"] .wg-wx-ico, html[data-theme="matrix"] .wg-f-eq, html[data-theme="matrix"] .wg-time { color: var(--matrix-phosphor, #00FF41); }
