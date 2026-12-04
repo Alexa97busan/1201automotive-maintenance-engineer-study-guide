@@ -172,12 +172,16 @@
       // 멀리 벗어난 쪽은 지워 메모리를 아낀다
       const lo = Math.min(...visible, Infinity), hi = Math.max(...visible, -Infinity);
       drawn.forEach((cv, i) => { if (cv && (i < lo - 3 || i > hi + 3)) { drawn.delete(i); slots[i - 1].replaceChildren(); } });
-      if (visible.size) {
-        pdfPage = lo;
-        const inp = document.getElementById('pdf-page');
-        if (inp && document.activeElement !== inp) inp.value = lo;
-      }
     }, { root: box, rootMargin: '200% 0px' });
+    // 지금 보는 쪽 번호: 화면 위쪽 1/3 지점에 걸친 쪽
+    box.addEventListener('scroll', () => {
+      const y = box.scrollTop + box.clientHeight / 3, step = slots[1] ? slots[1].offsetTop - slots[0].offsetTop : 1;
+      const p = Math.min(n, Math.max(1, Math.floor((y - (slots[0].offsetTop - box.offsetTop)) / step) + 1));
+      if (p === pdfPage) return;
+      pdfPage = p;
+      const inp = document.getElementById('pdf-page');
+      if (inp && document.activeElement !== inp) inp.value = p;
+    }, { passive: true });
     slots.forEach((d) => io.observe(d));
     jsGoto = (p) => {
       pdfPage = Math.min(Math.max(1, p), n);
