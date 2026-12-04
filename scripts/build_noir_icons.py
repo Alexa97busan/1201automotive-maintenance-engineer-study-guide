@@ -26,7 +26,7 @@ PALETTES = {
         body=('#FFFFFF', '#F1F1EF', '#D6D6D4'), paper=('#FFFFFF', '#F6F6F4', '#E2E2E0'),
         outline='#0A0A0A', line='#0A0A0A', soft='#6A6A6A', faint='rgba(10,10,10,.30)', text='#0A0A0A',
         metal=('#FFFFFF', '#DCDCDC', '#9A9A9A', '#3A3A3A', '#EDEDED'),
-        acc=('#D8343A', '#9E0B0F', '#4A0507'), dot='rgba(10,10,10,.085)',
+        acc=('#5B8CFF', '#1D4ED8', '#0F2A7A'), dot='rgba(10,10,10,.085)',
         ito='#0A0A0A', itoD='#FFFFFF', shadow=('#000000', .26), glint='#FFFFFF', paperLine='rgba(10,10,10,.22)',
         seal='#FFFFFF'),
 }
@@ -269,6 +269,17 @@ def build(P):
     b += f'<rect x="56" y="63" width="24" height="2" fill="{L}"/><rect x="56" y="71" width="16" height="2" fill="{P["paperLine"]}"/>'
     b += dia(68, 52, 2.8, A[1]) + f'<path d="M55,60 Q57,53 64,51" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>'
     I['18'] = b
+
+    # 19 정비 기출 노트(외부): 옻칠 노트(이중 실선 라벨 'Garage') + 금속 렌치 + 금속 테 바깥 화살표 + 크림슨 인장
+    b = panel(P, 18, 12, 66, 92)
+    b += f'<rect x="18" y="12" width="10" height="92" fill="{P["body"][2]}" stroke="{P["outline"]}" stroke-width="1"/>'
+    b += f'<rect x="36" y="24" width="40" height="20" fill="none" stroke="{L}" stroke-width="1.2"/><rect x="38.5" y="26.5" width="35" height="15" fill="none" stroke="{P["faint"]}" stroke-width=".8"/>'
+    b += text(56, 38, 'Garage', 9, S, SERIF, 400, 0, 'middle', True)
+    b += ('<g transform="rotate(-40 56 74)"><rect x="52" y="60" width="8" height="34" rx="3" fill="url(#mtH)" stroke="' + P['outline'] + '" stroke-width=".8"/>'
+          '<path d="M46,62 a11,11 0 1 1 20,0 l-4,-1 l0,-8 l-8,0 l0,8Z" fill="url(#mtR)" stroke="' + P['outline'] + '" stroke-width=".8" stroke-linejoin="round"/></g>')
+    b += panel(P, 82, 82, 34, 34, rx=2, inset=3) + f'<path d="M91,107 L107,91 M96,91 L107,91 L107,102" fill="none" stroke="{L}" stroke-width="2.2" stroke-linecap="round"/>'
+    b += seal(P, 28, 98, 8)
+    I['19'] = b
     return I
 
 

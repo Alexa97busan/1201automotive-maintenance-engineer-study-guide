@@ -303,8 +303,20 @@ def icon_search(ic, th):
     l.line([(29, 33), (41, 33)], fill=255); l.line([(29, 37), (38, 37)], fill=255)
 
 
+def icon_mechnote(ic, th):
+    # 정비 기출 노트(외부): 노트 + 렌치 + 바깥 화살표
+    d = ic.layer('ok'); d.rectangle([10, 6, 44, 54], fill=255)
+    s = ic.layer('paper'); s.rectangle([20, 12, 40, 22], fill=255)
+    ruled(ic, 22, 38, [15, 19], 'ink')
+    w = ic.layer('metal')
+    w.line([(20, 46), (36, 30)], fill=255, width=5); w.ellipse([32, 22, 44, 34], fill=255)
+    k = ic.layer('ok', shade=False); k.rectangle([37, 22, 41, 27], fill=255)
+    b = ic.layer('paper'); b.rectangle([40, 40, 58, 58], fill=255)
+    a = ic.layer('ink', shade=False); a.line([(45, 53), (53, 45)], fill=255, width=2); a.line([(48, 45), (53, 45), (53, 50)], fill=255, width=2)
+
+
 ICONS = {'01': icon_exam, '07': icon_practice, '11': icon_notes, '10': icon_theory, '12': icon_external,
-         '09': icon_settings, '13': icon_theme, '14': icon_font, '15': icon_folder, '16': icon_memo, '17': icon_subjective, '18': icon_search}
+         '09': icon_settings, '13': icon_theme, '14': icon_font, '15': icon_folder, '16': icon_memo, '17': icon_subjective, '18': icon_search, '19': icon_mechnote}
 
 # ---------------- 테마 마무리 ----------------
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]

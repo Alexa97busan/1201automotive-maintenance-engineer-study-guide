@@ -20,7 +20,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.environ.get('ICON_OUT') or os.path.join(ROOT, 'assets', 'desk-icons')
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 LIGHT = (-0.6, -0.8)  # 왼쪽 위
-NUMS = ['01', '07', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18']
+NUMS = ['01', '07', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19']
 
 # 역할별 색 (모든 세트 공통 이름)
 PAL = {
@@ -315,6 +315,15 @@ def icons(d):
     b += d.line(58, 66, 82, 66, ln, 3) + d.line(58, 75, 76, 75, ln, 3)
     b += d.path('M60,60 Q62,54 68,53', stroke='#FFFFFF' if T != 'new' else '#FFFFFF', w=3)
     I['18'] = b
+
+    # 19 정비 기출 노트(외부 사이트): 초록 표지 노트 + 렌치 + 바깥으로 화살표
+    green = {'win': '#008000', 'new': '#FFFFFF', 'matrix': '#1C1C1C'}.get(T, '#3E9B5F' if T != 'nature' else '#5E8C3A')
+    b = d.rect(18, 12, 70, 92, fill=green) + d.rect(18, 12, 12, 92, fill=P['paper'][1], rx=min(P['rx'], 3))
+    b += d.rect(38, 24, 42, 20, fill='url(#pp)', rx=min(P['rx'], 3), sw=2.4) + d.line(44, 31, 74, 31, ink, 2.2) + d.line(44, 37, 66, 37, ink, 2.2)
+    b += (f'<g transform="rotate(-40 58 74)"><rect x="54" y="60" width="9" height="34" rx="3" fill="url(#mt)" stroke="{ink}" stroke-width="{d.sw*.8}"/>'
+          f'<path d="M48,62 a11,11 0 1 1 20,0 l-4,-1 l0,-8 l-8,0 l0,8Z" fill="url(#mt)" stroke="{ink}" stroke-width="{d.sw*.8}" stroke-linejoin="round"/></g>')
+    b += d.rect(80, 80, 36, 36, fill='url(#pp)', rx=min(P['rx'], 6)) + d.path('M90,106 L106,90 M95,90 L106,90 L106,101', stroke=ink, w=d.sw + .5)
+    I['19'] = b
     return I
 
 
@@ -324,25 +333,25 @@ def deco(d, n):
     if T == 'dear':
         spots = {'01': d.sparkle(108, 20, 9) + d.heart(16, 108, 6), '07': d.sparkle(112, 16, 8), '09': d.heart(112, 20, 7), '10': d.sparkle(20, 16, 9),
                  '11': d.heart(108, 106, 7), '12': d.sparkle(18, 20, 9), '13': d.sparkle(18, 104, 8), '14': d.heart(22, 14, 6), '15': d.sparkle(110, 20, 9),
-                 '16': d.heart(104, 104, 7), '17': d.sparkle(110, 18, 8), '18': d.sparkle(98, 22, 9) + d.heart(14, 108, 5)}
+                 '16': d.heart(104, 104, 7), '17': d.sparkle(110, 18, 8), '18': d.sparkle(98, 22, 9) + d.heart(14, 108, 5), '19': d.sparkle(104, 18, 9) + d.heart(12, 106, 5)}
         return spots.get(n, '')
     if T == 'coast':
         base = ''
         spots = {'01': d.starfish(16, 100, 11), '07': d.shell(108, 100, 11), '09': d.bubbles(12, 30), '10': d.starfish(110, 108, 9, -70),
                  '11': d.shell(14, 100, 10), '12': d.bubbles(112, 30), '13': d.starfish(104, 104, 10), '14': d.shell(106, 106, 9),
-                 '15': d.starfish(110, 18, 10), '16': d.shell(106, 104, 10), '17': d.starfish(108, 106, 10), '18': d.bubbles(102, 34) + d.shell(16, 104, 9)}
+                 '15': d.starfish(110, 18, 10), '16': d.shell(106, 104, 10), '17': d.starfish(108, 106, 10), '18': d.bubbles(102, 34) + d.shell(16, 104, 9), '19': d.starfish(14, 104, 10)}
         return (base, spots.get(n, ''))
     if T == 'nature':
         spots = {'01': d.sprig(18, 112), '07': d.sprig(110, 112, 1, True) + d.ladybug(28, 18), '09': d.acorn(110, 28), '10': d.sprig(64, 116, .9),
                  '11': d.sprig(112, 112, 1, True), '12': d.sprig(16, 112), '13': d.ladybug(104, 108), '14': d.sprig(110, 116, .9, True),
                  '15': d.acorn(110, 20) + d.leaf(20, 24, 16, -150, d.P['a4']), '16': d.sprig(112, 30, .8, True), '17': d.sprig(18, 116, .9) + d.acorn(110, 108),
-                 '18': d.sprig(14, 112, .9) + d.ladybug(100, 20)}
+                 '18': d.sprig(14, 112, .9) + d.ladybug(100, 20), '19': d.sprig(12, 110, .9) + d.acorn(104, 20)}
         return spots.get(n, '')
     if T == 'reel':
         spots = {'01': d.tape(4, 96, 70, -18) + d.splat(108, 18, 7, 1), '07': d.splat(104, 104, 9, 2), '09': d.tape(0, 6, 60, -16),
                  '10': d.splat(18, 110, 7, 3), '11': d.splat(104, 112, 6, 4), '12': d.tape(64, 4, 64, 14), '13': d.splat(100, 18, 8, 5),
                  '14': d.tape(2, 4, 58, -14), '15': d.splat(28, 18, 7, 6), '16': d.tape(60, 106, 66, -10), '17': d.splat(110, 18, 7, 7),
-                 '18': d.splat(108, 22, 7, 8) + d.tape(2, 104, 64, -12)}
+                 '18': d.splat(108, 22, 7, 8) + d.tape(2, 104, 64, -12), '19': d.tape(60, 2, 66, 12) + d.splat(14, 108, 7, 9)}
         return spots.get(n, '')
     if T == 'matrix':
         rnd = random.Random(int(n))
@@ -422,9 +431,11 @@ def render(svg_text, tmp, name):
     sp = os.path.join(tmp, name + '.svg')
     pp = os.path.join(tmp, name + '.png')
     open(sp, 'w').write(svg_text)
-    subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--default-background-color=00000000',
+    for attempt in range(3):   # 크롬이 가끔 강제 종료되면 다시 시도
+        r = subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--default-background-color=00000000',
                     '--window-size=128,128', '--force-device-scale-factor=2', f'--screenshot={pp}', 'file://' + sp],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if r.returncode == 0 and os.path.exists(pp): break
     return Image.open(pp).convert('RGBA')
 
 
