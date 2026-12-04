@@ -1588,7 +1588,9 @@
   };
   const cfg = () => {
     const d = document.documentElement.dataset, set = d.icons && d.icons !== 'auto' ? d.icons : d.theme;
-    return set === 'win' ? FX.win : (FX[d.theme] || FX._);
+    if (set === 'win') return FX.win;
+    const v = (d.variant || '').split(' ').find((x) => FX[x]);   // 신부 누아르·화이트 베일은 reel 변형
+    return FX[v] || FX[d.theme] || FX._;
   };
   let mx = -9999, my = -9999, raf = 0, last = new Set(), t0 = performance.now();
   const clear = (el) => { if (el.style.cssText) el.removeAttribute('style'); };
@@ -1645,5 +1647,5 @@
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
   document.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; kick(); }, { passive: true });
   document.addEventListener('pointerleave', () => { mx = my = -9999; kick(); });
-  new MutationObserver(kick).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-icons'] });
+  new MutationObserver(kick).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-icons', 'data-variant'] });
 })();

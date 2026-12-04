@@ -1039,8 +1039,8 @@ html[data-theme="dear"] .dm-icon .dm-ico-img { --tt: .32s; --te: cubic-bezier(.3
 html[data-theme="coast"] .dm-icon .dm-ico-img { --tt: .45s; --te: cubic-bezier(.25, .8, .3, 1); }  /* 물 위처럼 느긋 */
 html[data-theme="nature"] .dm-icon .dm-ico-img { --tt: .3s; --te: ease-out; transform-origin: 50% 100%; } /* 밑동 기준으로 흔들 */
 html[data-theme="reel"] .dm-icon .dm-ico-img { --tt: .09s; --te: cubic-bezier(.9, 0, .1, 1); }      /* 칼같이 탁 */
-html[data-theme="noir"] .dm-icon .dm-ico-img { --tt: .5s; --te: cubic-bezier(.2, .7, .2, 1); }       /* 천천히 우아하게 */
-html[data-theme="veil"] .dm-icon .dm-ico-img { --tt: .4s; --te: cubic-bezier(.2, .7, .2, 1); }
+html[data-variant~="noir"] .dm-icon .dm-ico-img { --tt: .5s; --te: cubic-bezier(.2, .7, .2, 1); }       /* 천천히 우아하게 */
+html[data-variant~="veil"] .dm-icon .dm-ico-img { --tt: .4s; --te: cubic-bezier(.2, .7, .2, 1); }
 html[data-theme="reel"] .dm-icon:hover .dm-ico-img { transform: translate(var(--wx), var(--wy)) rotate(var(--tilt)) scale(var(--sc)); }
 html[data-variant~="noir"] .dm-icon .dm-ico-img img, html[data-variant~="veil"] .dm-icon .dm-ico-img img { filter: none; }
 @media (prefers-reduced-motion: reduce) { .dm-icon .dm-ico-img { transform: none !important; transition: none; } }
