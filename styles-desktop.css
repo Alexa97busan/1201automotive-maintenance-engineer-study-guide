@@ -1334,7 +1334,7 @@ html[data-theme="mac"] .dm-wg-x { position: absolute; left: 8px; background: #FF
 html[data-theme="mac"] .wg-btn { background: #FFFFFF; color: #000; border: 2px solid #000; border-radius: 8px; }
 html[data-theme="mac"] .wg-ch { border: 1px solid #000; }
 html[data-theme="mac"] .wg-ch:hover:not(:disabled), html[data-theme="mac"] .wg-ch.ok { background: #000000; color: #FFFFFF; }
-html[data-theme="mac"] .wg-ch.no { background: repeating-linear-gradient(45deg, #000 0 1px, #FFF 1px 4px); }
+html[data-theme="mac"] .wg-ch.no { background: #FFFFFF; border: 3px double #000; text-decoration: line-through; }
 html[data-theme="mac"] .wg-wx { border-top: 1px dotted #000; }
 
 /* --- 매트릭스: 검정 판, 형광 녹색 선·글씨, 빛 번짐 --- */
