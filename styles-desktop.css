@@ -1425,3 +1425,4 @@ html.mode-desktop .dm-wg-engine .wg-e-ctl .wg-btn { padding: 3px 0; width: 30px;
 .dm-wg-grip:hover { opacity: 1; }
 html.dm-phone .dm-wg-grip { display: none; }
 html.dm-phone .dm-wg-engine { width: 100% !important; }
+.dm-wg-engine .wg-e-ctl + .wg-e-ctl { margin-top: 4px; }

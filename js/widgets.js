@@ -162,11 +162,12 @@
   }
 
   /* ---------- 4. 엔진 3D (three.js, 처음 보일 때 불러옴) ---------- */
-  const ewg = make('engine', '엔진 3D', '<div class="wg-e-tabs">' + ['I3', 'I4', 'I5', 'I6', 'V2', 'V4', 'V4N', 'VR6', 'V6', 'V8', 'V12', 'B4'].map((n) => { const T = { V4N: ['협각V4', '란치아 풀비아식 협각 V4'], VR6: ['VR6', '폭스바겐식 협각 V6'], B4: ['수평4', '수평대향(박서) 4기통'] }[n] || [n, '']; return '<button type="button" class="wg-btn wg-e-tab' + (n === 'V8' ? ' on' : '') + '" data-eng="' + n + '" aria-pressed="' + (n === 'V8') + '"' + (T[1] ? ' title="' + T[1] + '"' : '') + '>' + T[0] + '</button>'; }).join('') + '</div>'
+  const ewg = make('engine', '엔진 3D', '<div class="wg-e-tabs">' + ['I3', 'I4', 'I5', 'I6', 'V2', 'V4', 'V4T', 'V4N', 'VR6', 'V6', 'V8', 'V12', 'B4'].map((n) => { const T = { V4: ['V4', '포르쉐 919식 90° V4 · DOHC · 터보 · MGU-K'], V4T: ['60°V4', '포드 타우누스식 60° V4 · 밸런스 샤프트'], V4N: ['협각V4', '란치아 풀비아식 협각 V4'], VR6: ['VR6', '폭스바겐식 협각 V6'], B4: ['수평4', '수평대향(박서) 4기통'] }[n] || [n, '']; return '<button type="button" class="wg-btn wg-e-tab' + (n === 'V8' ? ' on' : '') + '" data-eng="' + n + '" aria-pressed="' + (n === 'V8') + '"' + (T[1] ? ' title="' + T[1] + '"' : '') + '>' + T[0] + '</button>'; }).join('') + '</div>'
     + '<div class="wg-e-view"><span class="wg-e-hint">끌어서 돌리기 · 휠로 확대</span></div>'
     + '<div class="wg-e-info"></div><div class="wg-e-order"></div><div class="wg-e-leg"></div><p class="wg-e-note"></p>'
     + '<div class="wg-row wg-e-ctl"><label>RPM <input type="range" class="wg-e-rpm" min="6" max="240" step="6" value="30" aria-label="회전 속도"></label><span class="wg-e-rv">30</span>'
-    + '<button type="button" class="wg-btn" data-act="epause" aria-label="멈춤/재생">❚❚</button><button type="button" class="wg-btn" data-act="estep" aria-label="30도 돌리기">▶|</button></div>');
+    + '<button type="button" class="wg-btn" data-act="epause" aria-label="멈춤/재생">❚❚</button><button type="button" class="wg-btn" data-act="estep" aria-label="30도 돌리기">▶|</button></div>'
+    + '<div class="wg-row wg-e-ctl"><label>단면 <input type="range" class="wg-e-cut" min="0" max="100" step="1" value="0" aria-label="단면 깊이"></label><span class="wg-e-rv wg-e-cv">0</span></div>');
   ewg.insertAdjacentHTML('beforeend', '<span class="dm-wg-grip" title="끌어서 크기 조절 · 두 번 눌러 원래 크기" aria-hidden="true"></span>');
   const sizeEng = () => { const z = (st.size || {}).engine; ewg.style.width = z ? z[0] + 'px' : ''; ewg.querySelector('.wg-e-view').style.height = z ? z[1] + 'px' : ''; };
   sizeEng();
@@ -175,7 +176,7 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261204p5', document.baseURI).href).then((m) => {
+    import(new URL('js/engine3d.js?v=20261204p6', document.baseURI).href).then((m) => {
       eng = m.mount(engView, { info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note') });
       if (eng && eng.isPaused()) ewg.querySelector('[data-act="epause"]').textContent = '▶';
     }).catch(() => { engView.insertAdjacentHTML('beforeend', '<p class="wg-e-err">3D 엔진을 불러오지 못했어요</p>'); });
@@ -186,6 +187,7 @@
     else if (b.dataset.act === 'epause') b.textContent = eng.togglePause() ? '▶' : '❚❚';
     else if (b.dataset.act === 'estep') { eng.step(); ewg.querySelector('[data-act="epause"]').textContent = '▶'; }
   });
+  ewg.querySelector('.wg-e-cut').addEventListener('input', (e) => { ewg.querySelector('.wg-e-cv').textContent = e.target.value; if (eng) eng.setCut(Number(e.target.value)); });
   ewg.querySelector('.wg-e-rpm').addEventListener('input', (e) => { ewg.querySelector('.wg-e-rv').textContent = e.target.value; if (eng) eng.setRpm(Number(e.target.value)); });
 
   /* ---------- 배치·끌기·숨기기 ---------- */

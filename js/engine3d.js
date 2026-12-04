@@ -13,7 +13,8 @@ export const ENGS = {
   I5: { n: 5, v: 0, inline: true, order: [1, 2, 4, 5, 3], note: '점화간격 144° · 직렬6보다 짧음 · 아우디·볼보' },
   I6: { n: 6, v: 0, inline: true, order: [1, 5, 3, 6, 2, 4], note: '1·2차 관성력과 우력이 모두 상쇄되는 가장 부드러운 직렬 · BMW' },
   V2: { n: 2, v: 90, order: [1, 2], fire: [0, 270], gapTxt: '270°/450° (불균등)', note: '90°면 1차 관성력 상쇄 · 주로 오토바이' },
-  V4: { n: 4, v: 90, order: [1, 3, 2, 4], note: '90°면 1차 관성력 상쇄 · 크랭크가 짧고 단단함. 헤드·밸브계·배기가 두 벌이라 비싸서 승용차엔 드묾(사브 소네트·포드 타우누스) · 포르쉐 919 하이브리드는 약 500마력 V4를 차체 구조물로 씀' },
+  V4: { n: 4, v: 90, order: [1, 3, 2, 4], dohc: true, race: true, info: '90° · DOHC 캠 4개', note: '포르쉐 919 하이브리드형: 90°라 1차 관성력이 스스로 상쇄(밸런스 축 불필요) · V자 골짜기에 싱글 터보, 플라이휠 뒤에 MGU-K(운동에너지 회수 모터) · 헤드·밸브계·배기가 두 벌이라 승용차엔 드묾' },
+  V4T: { n: 4, v: 60, order: [1, 3, 2, 4], balance: true, info: '60° · 밸런스 샤프트', note: '포드 타우누스(사브 소네트)형 양산 V4: 60°라 진동이 남아 크랭크와 반대로 도는 밸런스 샤프트 1개가 필요' },
   V4N: { n: 4, v: 13, narrow: true, off: 0.25, tilt: 45, order: [1, 3, 4, 2], info: '협각 13° · 헤드 1개 · DOHC', note: '란치아 풀비아: V각을 좁혀 헤드를 1개로 줄이고, 엔진을 45° 눕혀 실음' },
   VR6: { n: 6, v: 15, narrow: true, off: 0.25, order: [1, 5, 3, 6, 2, 4], info: '협각 15° · 헤드 1개 · DOHC', note: '폭스바겐 VR6: 직렬6보다 짧고 V6보다 좁아 가로배치에 들어감' },
   V6: { n: 6, v: 60, order: [1, 2, 3, 4, 5, 6], note: '60° · 엔진 길이가 짧아 가로배치 앞바퀴굴림 차에 적합 · 1차 우력이 조금 남음' },
@@ -40,7 +41,7 @@ function themeCfg() {
   return base;
 }
 
-// 치수
+// 치수 (λ = R/L ≈ 0.31, 명세서 권장 0.28~0.33)
 const R = 0.55, L = 1.75, BORE = 0.95, PH = 0.6, DECK = R + L + PH / 2 + 0.45, GAP = 1.05;
 
 export function mount(view, ui) {
@@ -61,7 +62,10 @@ export function mount(view, ui) {
   };
   placeCam();
 
-  let cams = [], scene, cfg, E, cyls = [], fireLight, envTex, post = null;
+  let cams = [], scene, cfg, E, cyls = [], fireLight, envTex, post = null, spin = [], zExt = 3, cut = 0;
+  const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 99), CL = [clip], flash = new THREE.Color();
+  renderer.localClippingEnabled = true;
+  const setClip = () => { clip.constant = cut > 0 ? zExt - cut / 100 * zExt * 1.6 : 99; };
   let theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
 
   function dispose(o) {
@@ -76,14 +80,16 @@ export function mount(view, ui) {
       if (k === 'toon') { const g = new THREE.DataTexture(new Uint8Array([90, 170, 255]), 3, 1, THREE.RedFormat); g.needsUpdate = true; return new THREE.MeshToonMaterial({ color: c, gradientMap: g }); }
       return new THREE.MeshBasicMaterial({ color: 0x000000, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });   // wire: 뒤 선을 가리는 검정 몸통
     };
-    return { head: mk(cfg.head), piston: mk(cfg.piston), rod: mk(cfg.rod), crank: mk(cfg.crank), ring: mk(cfg.ring), plug: mk(cfg.plug),
+    const o = { head: mk(cfg.head), piston: mk(cfg.piston), rod: mk(cfg.rod), crank: mk(cfg.crank), ring: mk(cfg.ring), plug: mk(cfg.plug), valve: mk(cfg.plug),
       liner: new THREE.MeshBasicMaterial({ color: cfg.liner, transparent: true, opacity: k === 'wire' ? 0 : cfg.linerOp, side: THREE.DoubleSide, depthWrite: false }),
       line: new THREE.LineBasicMaterial({ color: cfg.edge, transparent: true, opacity: k === 'metal' ? 0.35 : k === 'wire' ? 0.95 : 1 }) };
+    Object.values(o).forEach((m) => { m.clippingPlanes = CL; });   // 단면 슬라이더
+    return o;
   }
 
   function build() {
     if (scene) dispose(scene);
-    cfg = themeCfg(); E = ENGS[engName]; cyls = [];
+    cfg = themeCfg(); E = ENGS[engName]; cyls = []; spin = [];
     scene = new THREE.Scene();
     const k = cfg.kind, M = mats();
     renderer.shadowMap.enabled = k !== 'wire';
@@ -121,6 +127,7 @@ export function mount(view, ui) {
     arm.absarc(0, 0, 0.6, Math.PI, Math.PI * 2, false); arm.lineTo(0.24, 0); arm.closePath();
     const armGeo = new THREE.ExtrudeGeometry(arm, { depth: 0.08, bevelEnabled: false, curveSegments: 16 }); armGeo.translate(0, 0, -0.04);
 
+    zExt = shaftLen / 2 + 0.3; setClip();
     for (const side of (E.inline ? [0] : [-1, 1])) {
       const a = side * E.v / 2 * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0);
       const qa = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
@@ -138,7 +145,7 @@ export function mount(view, ui) {
         add(new THREE.CylinderGeometry(BORE / 2, BORE / 2, PH, 32), M.piston, pg, 40);
         if (k !== 'wire') for (const yy of [0.18, 0.06, -0.06]) { const rg = new THREE.Mesh(new THREE.TorusGeometry(BORE / 2 + 0.003, 0.018, 6, 32), M.ring); rg.rotation.x = Math.PI / 2; rg.position.y = yy; pg.add(rg); }
         // 연소실(행정 색)
-        const gasM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: k === 'wire' ? 0.35 : 0.62, depthWrite: false, blending: k === 'wire' ? THREE.AdditiveBlending : THREE.NormalBlending });
+        const gasM = new THREE.MeshBasicMaterial({ clippingPlanes: CL, color: 0xffffff, transparent: true, opacity: k === 'wire' ? 0.35 : 0.62, depthWrite: false, blending: k === 'wire' ? THREE.AdditiveBlending : THREE.NormalBlending });
         const gas = new THREE.Mesh(new THREE.CylinderGeometry(BORE / 2 - 0.01, BORE / 2 - 0.01, 1, 24), gasM); root.add(gas);
         // 커넥팅 로드
         const rod = add(new THREE.BoxGeometry(0.16, 1, 0.1), M.rod);
@@ -147,7 +154,15 @@ export function mount(view, ui) {
         add(armGeo, M.crank, thr).position.z = -0.13;
         add(armGeo, M.crank, thr).position.z = 0.13;
         const pin = add(new THREE.CylinderGeometry(0.13, 0.13, 0.3, 16), M.crank, thr); pin.rotation.x = Math.PI / 2; pin.position.y = R;
-        cyls.push({ num, a, ax, px, e, z, qa, pg, gas, gasM, rod, thr });
+        // 흡기·배기 밸브: 버섯 모양, 캠(크랭크 절반 속도)에 맞춰 내려간다
+        const vs = [-1, 1].map((sz) => {
+          const vg = new THREE.Group(); vg.quaternion.copy(qa); root.add(vg);
+          add(new THREE.CylinderGeometry(0.15, 0.05, 0.05, 20), M.valve, vg, 40).position.y = 0.025;
+          add(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8), M.valve, vg, 40).position.y = 0.28;
+          vg.userData.base = at(DECK - 0.03).add(new THREE.Vector3(0, 0, sz * 0.21));
+          return vg;
+        });
+        cyls.push({ num, a, ax, px, e, z, qa, pg, gas, gasM, rod, thr, vEx: vs[0], vIn: vs[1] });
       }
     }
     cams = [];
@@ -160,6 +175,34 @@ export function mount(view, ui) {
         for (let j = 0; j < E.n; j++) { const lb = add(new THREE.BoxGeometry(0.34, 0.16, 0.12), M.crank, cg); lb.position.z = -len / 2 + 0.35 + j * (len - 0.7) / (E.n - 1); lb.rotation.z = j * Math.PI / 2; lb.position.x = 0.06; }
         cams.push(cg);
       }
+    }
+    if (E.dohc) {   // 뱅크마다 흡기·배기 캠축 2개 = 모두 4개
+      for (const side of [-1, 1]) {
+        const a = side * E.v / 2 * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0), px = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0);
+        const len = nb * GAP + 0.3, zc = side > 0 ? st / 2 : -st / 2;
+        for (const s2 of [-1, 1]) {
+          const cg = new THREE.Group(); cg.position.copy(ax.clone().multiplyScalar(DECK + 0.48).addScaledVector(px, s2 * 0.26)).setZ(zc); root.add(cg);
+          const cs = add(new THREE.CylinderGeometry(0.08, 0.08, len, 12), M.crank, cg); cs.rotation.x = Math.PI / 2;
+          for (let j = 0; j < nb * 2; j++) { const lb = add(new THREE.BoxGeometry(0.26, 0.13, 0.1), M.crank, cg); lb.position.z = -len / 2 + 0.25 + j * (len - 0.5) / (nb * 2 - 1); lb.rotation.z = j * Math.PI / 2; lb.position.x = 0.05; }
+          cams.push(cg);
+        }
+      }
+    }
+    if (E.balance) {   // 크랭크 아래 밸런스 샤프트(크랭크와 반대로 1:1) + 앞쪽 기어 한 쌍
+      const bg = new THREE.Group(); bg.position.set(0, -0.85, 0); root.add(bg);
+      const bs = add(new THREE.CylinderGeometry(0.08, 0.08, shaftLen - 0.4, 12), M.crank, bg); bs.rotation.x = Math.PI / 2;
+      for (const zz of [-shaftLen / 2 + 0.6, shaftLen / 2 - 0.6]) { const w = add(new THREE.CylinderGeometry(0.34, 0.34, 0.16, 24, 1, false, 0, Math.PI), M.head, bg); w.rotation.x = Math.PI / 2; w.position.z = zz; }
+      const g2 = add(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 20), M.head, bg); g2.rotation.x = Math.PI / 2; g2.position.z = shaftLen / 2 - 0.15;
+      const g1 = add(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 24), M.head); g1.rotation.x = Math.PI / 2; g1.position.z = shaftLen / 2 - 0.15;
+      spin.push([bg, 1]);
+    }
+    if (E.race) {   // 포르쉐 919: V자 골짜기의 싱글 터보 + 플라이휠 뒤 MGU-K
+      const tb = new THREE.Group(); tb.position.set(0, DECK * 0.78, 0); root.add(tb);
+      add(new THREE.TorusGeometry(0.42, 0.2, 12, 32), M.head, tb);
+      const wh = add(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 10), M.crank, tb); wh.rotation.x = Math.PI / 2;
+      const ex = add(new THREE.CylinderGeometry(0.16, 0.16, 1.1, 12), M.head, tb); ex.rotation.x = Math.PI / 2; ex.position.z = -0.6;
+      spin.push([wh, 0, 6]);
+      const mg = add(new THREE.CylinderGeometry(0.75, 0.75, 0.55, 32), M.head); mg.rotation.x = Math.PI / 2; mg.position.z = -shaftLen / 2 - 0.45;
     }
     // 올드맥: 1비트 망점(4×4 베이어) 후처리
     if (post) { post.rt.dispose(); post.q.geometry.dispose(); post.q.material.dispose(); post = null; }
@@ -206,11 +249,16 @@ export function mount(view, ui) {
       const top = d + PH - 0.08, dh = DECK + 0.04 - top;
       c.gas.position.copy(on(top + dh / 2)); c.gas.scale.y = Math.max(0.02, dh); c.gas.quaternion.copy(c.qa);
       const stk = Math.floor(ph / 180);
-      c.gasM.color.setHex(cfg.st[stk]);
+      if (stk === 0 && ph < 30) c.gasM.color.setHex(0xffffff).lerp(flash.setHex(cfg.st[0]), ph / 30);   // 점화 순간 흰 섬광 → 폭발색
+      else c.gasM.color.setHex(cfg.st[stk]);
+      const lift = (cen) => { const dd = ph - cen; return Math.abs(dd) <= 120 ? 0.11 * Math.cos(Math.PI * dd / 240) ** 2 : 0; };   // cos² 캠 양정, 작용각 240°
+      c.vEx.position.copy(c.vEx.userData.base).addScaledVector(c.ax, -lift(270));
+      c.vIn.position.copy(c.vIn.userData.base).addScaledVector(c.ax, -lift(450));
       if (ph < lastPh) { lastPh = ph; last = c; }
       if (stk === 0 && ph < 50) fireOn = c;
     }
-    cams.forEach((cg) => { cg.rotation.z = 0; cg.children.forEach((m, j) => { if (j) m.rotation.z = (j - 1) * Math.PI / 2 - theta * Math.PI / 360; }); });   // 캠은 크랭크의 절반 속도
+    cams.forEach((cg) => { cg.children.forEach((m, j) => { if (j) m.rotation.z = (j - 1) * Math.PI / 2 - theta * Math.PI / 360; }); });   // 캠은 크랭크의 절반 속도
+    spin.forEach(([o, k2, f]) => { o.rotation[k2 ? 'z' : 'y'] = (f || 1) * theta * Math.PI / 180; });
     fireLight.intensity = fireOn ? (cfg.kind === 'metal' ? 6 : 3) : 0;
     if (fireOn) fireLight.position.copy(fireOn.ax.clone().multiplyScalar(DECK - 0.25).addScaledVector(fireOn.px, fireOn.e).setZ(fireOn.z));
     if (ui.order) ui.order.innerHTML = '<b>점화순서</b> ' + E.order.map((n) => '<span' + (last && n === last.num ? ' class="on"' : '') + '>' + n + '</span>').join('-');
@@ -263,6 +311,7 @@ export function mount(view, ui) {
   return {
     setEngine(n) { if (ENGS[n]) { engName = n; const e = ENGS[n], nb = e.inline ? e.n : e.n / 2; orb.dist = 9.5 + nb * 0.75 + (e.v >= 180 ? 1.5 : 0); placeCam(); build(); } },
     setRpm(v) { rpm = v; },
+    setCut(v) { cut = v; setClip(); draw(); },
     togglePause() { paused = !paused; kick(); return paused; },
     isPaused: () => paused,
     step() { paused = true; theta = (Math.floor(theta / 30) * 30 + 30) % 720; pose(); draw(); },
