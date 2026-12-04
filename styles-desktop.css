@@ -1091,8 +1091,8 @@ html[data-icons="ios"] .dm-px:not(.dm-px-ios), html[data-theme="ios"][data-icons
 html[data-icons="ios"] .dm-px.dm-px-ios, html[data-theme="ios"][data-icons="auto"] .dm-px.dm-px-ios { display: block; filter: none; mix-blend-mode: normal; }
 html[data-icons="ios"] .dm-ico-img, html[data-theme="ios"][data-icons="auto"] .dm-ico-img { background: transparent; border: 0; box-shadow: none; }
 .dm-ic-prev img[src*="ios-"] { image-rendering: auto; }
-.dm-ic-prev.set-ios { background: #5d7690 url("assets/ios/wall-desk.jpg") center / cover; }
-.dm-th-prev.p-ios { background: #5d7690 url("assets/ios/wall-desk.jpg") center / cover; }
+.dm-ic-prev.set-ios { background: #3F6FB5 url("assets/ios/wall-blue.jpg") center / cover; }
+.dm-th-prev.p-ios { background: #3F6FB5 url("assets/ios/wall-blue.jpg") center / cover; }
 .dm-th-prev.p-ios b { background: #CBD2D9 repeating-linear-gradient(90deg, #C5CCD4 0 5px, #CBD2D9 5px 7px); border-radius: 6px 6px 2px 2px; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
 .dm-th-prev.p-ios i { background: linear-gradient(#B0BCCD 0%, #8B9DB5 50%, #7F92AC 51%, #6D84A2 100%); border-radius: 6px 6px 0 0; }
 .dm-th-prev.p-ios u { background: linear-gradient(#7BA4E6, #3E74D3 50%, #2A63C4 51%, #2D69CB); border-radius: 4px; }

@@ -313,7 +313,7 @@ html[data-theme="ios"].mode-desktop .dm-clock { color: #EEF6FC; }
 html[data-theme="ios"] .dm-folder-svg { color: #EED9A8; }
 
 /* ---------- 배경: 사용자가 고른 사진(구름이 비친 잔잔한 바다, 12월 2일 img/c91be0f9...jpg) ---------- */
-#live-ios { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: #5d7690 url("assets/ios/wall-desk.jpg") center / cover no-repeat; }
+#live-ios { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: #3F6FB5 url("assets/ios/wall-blue.jpg") center / cover no-repeat; }
 html.embed #live-ios { display: none; }
 
 /* 밝은 하늘·구름 위에서도 아이콘 이름이 읽히도록 반투명 남색 띠 */
@@ -396,8 +396,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(42,99,196,.5
 .toast { background: rgba(0,0,0,.78); color: #FFFFFF; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.4); font-weight: 700; }
 
 /* ---------- 바탕화면 모드 ---------- */
-#live-ios { background-color: #5d7690; }
-@media (max-aspect-ratio: 1/1) { #live-ios { background-image: url("assets/ios/wall-phone.jpg"); } }
+#live-ios { background-color: #3F6FB5; }
 html[data-theme="ios"] .dm-icon { color: #FFFFFF; font-family: var(--font-body); }
 html[data-theme="ios"] .dm-ico-label { background: transparent; color: #FFFFFF; font-weight: 700; text-shadow: 0 1px 1px #000, 0 0 3px rgba(0,0,0,.6); padding: 1px 4px; border-radius: 5px; }
 html[data-theme="ios"] .dm-icon:hover, html[data-theme="ios"] .dm-icon:focus-visible { background: transparent; border-color: transparent; }
