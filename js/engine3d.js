@@ -121,7 +121,7 @@ export function mount(view, ui) {
   function build() {
     if (scene) dispose(scene);
     cfg = themeCfg(); E = ENGS[engName];
-    R = E.stroke ? 0.95 / 81 * E.stroke / 2 : 0.55; L = E.stroke ? R / 0.29 : 1.75; DECK = R + L + PH / 2 + 0.45;   // 실제 보어·스트로크 비율 cyls = []; spin = []; shells = []; fireFromPins(E);
+    R = E.stroke ? 0.95 / 81 * E.stroke / 2 : 0.55; L = E.stroke ? R / 0.29 : 1.75; DECK = R + L + PH / 2 + 0.45; cyls = []; spin = []; shells = []; fireFromPins(E);   // 실제 보어·스트로크 비율
     scene = new THREE.Scene();
     const k = cfg.kind, M = mats();
     renderer.shadowMap.enabled = k !== 'wire';
