@@ -175,17 +175,25 @@
     });
   }
   const barBtn = document.getElementById('dmWidgets');   // 아래 작업표시줄의 켜고 끄기 단추
-  if (barBtn) barBtn.addEventListener('click', () => { st.on = !st.on; save(); apply(); });
+  const isPhone = () => document.documentElement.classList.contains('dm-phone') || window.innerWidth <= 760;
+  // 폰 화면: 위젯은 위에서 내려오는 판(알림 센터처럼)으로 연다. 단추·바깥 빈 곳·×로 닫는다
+  const sheet = (open) => {
+    const r = document.documentElement, v = open === undefined ? !r.classList.contains('dm-wg-sheet') : open;
+    r.classList.toggle('dm-wg-sheet', v);
+    if (barBtn) { barBtn.setAttribute('aria-pressed', String(v)); barBtn.classList.toggle('on', v); }
+    if (v) { layer.scrollTop = 0; if (!cur) nextQ(); }
+  };
+  if (barBtn) barBtn.addEventListener('click', () => { if (isPhone()) { sheet(); return; } st.on = !st.on; save(); apply(); });
   function apply() {
     document.documentElement.classList.toggle('dm-wg-off', !st.on);
-    if (barBtn) { barBtn.setAttribute('aria-pressed', String(st.on)); barBtn.classList.toggle('on', st.on); }
+    if (barBtn && !isPhone()) { barBtn.setAttribute('aria-pressed', String(st.on)); barBtn.classList.toggle('on', st.on); }
     if (st.on) requestAnimationFrame(place);
   }
   layer.addEventListener('pointerdown', (e) => {
     const wg = e.target.closest('.dm-wg');
     if (!wg) return;
     e.stopPropagation();
-    if (e.button !== 0 || !e.target.closest('.dm-wg-h') || e.target.closest('button')) return;
+    if (isPhone() || e.button !== 0 || !e.target.closest('.dm-wg-h') || e.target.closest('button')) return;
     e.preventDefault();
     const r = wg.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
     wg.classList.add('drag');
@@ -205,13 +213,17 @@
     e.stopPropagation();
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.classList.contains('dm-wg-x')) { st.on = false; save(); apply(); return; }
+    if (b.classList.contains('dm-wg-x')) { if (isPhone()) sheet(false); else { st.on = false; save(); apply(); } return; }
     if (b.dataset.act === 'fnext') { fi++; showF(); }
     else if (b.dataset.act === 'fprev') { fi--; showF(); }
     else if (b.dataset.act === 'qnext') nextQ();
     else if (b.classList.contains('wg-ch')) pick(Number(b.dataset.i));
   });
-  window.addEventListener('resize', () => { if (st.on) place(); });
+  window.addEventListener('resize', () => {
+    if (!isPhone()) { document.documentElement.classList.remove('dm-wg-sheet'); if (barBtn) { barBtn.setAttribute('aria-pressed', String(st.on)); barBtn.classList.toggle('on', st.on); } }
+    if (st.on) place();
+  });
+  layer.addEventListener('click', (e) => { if (isPhone() && e.target === layer) sheet(false); });   // 판 바깥 빈 곳을 누르면 닫힘
 
   window.DESK_WIDGETS = {
     isOn: () => st.on,

@@ -1211,8 +1211,15 @@ html[data-theme="ios"].dm-phone .dm-dock .dm-icon { top: 16px; }
 
 /* ================= 위젯 (js/widgets.js): 시계·날씨, 공식 한 줄, 한 문제 카드 — 테마마다 다른 옷 ================= */
 .dm-widgets { position: absolute; inset: 0 0 44px 0; z-index: 0; pointer-events: none; }
-html.dm-wg-off .dm-widgets, html.dm-phone .dm-widgets { display: none; }
-@media (max-width: 760px) { .dm-widgets { display: none; } }
+html.dm-wg-off:not(.dm-phone) .dm-widgets { display: none; }
+/* 폰 화면: 작업표시줄 "위젯" 단추로 위에서 내려오는 판. 위젯은 한 줄로 쌓이고 판 안에서 위아래로 스크롤 */
+html.dm-phone .dm-widgets { position: fixed; inset: 0 0 44px 0; z-index: 99999; display: block; pointer-events: none; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 28px 12px 24px; box-sizing: border-box; background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  transform: translateY(-104%); opacity: 0; transition: transform .32s cubic-bezier(.2,.8,.25,1), opacity .25s ease; }
+html.dm-phone.dm-wg-sheet .dm-widgets { transform: none; opacity: 1; pointer-events: auto; }
+html.dm-phone .dm-widgets .dm-wg { position: relative; left: auto !important; top: auto !important; width: 100%; max-width: 440px; margin: 0 auto 12px; }
+html.dm-phone .dm-widgets .dm-wg-h { cursor: default; }
+html[data-theme="ios"].dm-phone .dm-widgets { background: #2F343C repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px); background-color: rgba(47,52,60,.96); }
 .dm-wg { position: absolute; width: 268px; pointer-events: auto; box-sizing: border-box; font-size: 13px; line-height: 1.45; -webkit-user-select: none; user-select: none; }
 .dm-wg.drag { opacity: .92; }
 .dm-wg-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; cursor: grab; font-weight: 700; font-size: 12px; }
@@ -1349,5 +1356,4 @@ html[data-theme="matrix"] .wg-wx-ico, html[data-theme="matrix"] .wg-f-eq, html[d
 /* 작업표시줄 위젯 켜고 끄기 단추 (모양은 테마별 .dm-task-btn 을 그대로 따른다) */
 .dm-wg-btn { display: none; }
 html.mode-desktop .dm-wg-btn { display: inline-flex; align-items: center; flex: none; margin-left: 4px; }
-html.mode-desktop.dm-phone .dm-wg-btn { display: none; }
-@media (max-width: 760px) { html.mode-desktop .dm-wg-btn { display: none; } }
+
