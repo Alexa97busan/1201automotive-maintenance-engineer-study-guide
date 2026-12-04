@@ -170,3 +170,10 @@ html[data-variant~="noir"] .dm-grip-e, html[data-variant~="noir"] .dm-grip-w { c
 html[data-variant~="noir"] .dm-grip-nw, html[data-variant~="noir"] .dm-grip-se { cursor: nwse-resize !important; }
 html[data-variant~="noir"] .dm-grip-ne, html[data-variant~="noir"] .dm-grip-sw { cursor: nesw-resize !important; }
 html[data-variant~="noir"] .dm-win-bar:active, html[data-variant~="noir"] .dm-icon.dragging, html[data-variant~="noir"] .dm-icon.dragging * { cursor: grabbing !important; }
+
+/* ---------- 2026-12-04 스크롤바: 노란 띠 대신 칠흑 바탕 + 샴페인 골드 (화이트 베일은 styles-veil.css가 덮음) ---------- */
+html[data-variant~="noir"] { scrollbar-color: #9C8743 #0B0B0B; }
+html[data-variant~="noir"] ::-webkit-scrollbar-track { background: #0B0B0B; border-left: 1px solid rgba(232,202,72,.14); }
+html[data-variant~="noir"] ::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #6E5F2C, #B9A04A 50%, #6E5F2C); border: 3px solid #0B0B0B; border-radius: 0; }
+html[data-variant~="noir"] ::-webkit-scrollbar-thumb:hover { background: #E8CA48; }
+html[data-variant~="noir"] ::-webkit-scrollbar-corner { background: #0B0B0B; }
