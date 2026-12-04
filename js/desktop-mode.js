@@ -1474,8 +1474,8 @@
     const root = document.documentElement, now = new Date();
     const el = document.createElement('div');
     el.id = 'ios-lock';
-    el.innerHTML = '<div class="il-top"><b class="il-time"></b><span class="il-date"></span></div>'
-      + '<div class="il-bot"><div class="il-track"><span class="il-text">밀어서 잠금해제</span><i class="il-knob" role="button" aria-label="밀어서 잠금해제"></i></div></div>';
+    el.innerHTML = '<div class="dm-ios-status il-status">' + iosStatusHTML(now) + '</div><div class="il-top"><b class="il-time"></b><span class="il-date"></span></div>'
+      + '<div class="il-bot"><div class="il-track"><span class="il-text">밀어서 잠금해제</span><i class="il-knob" role="button" aria-label="밀어서 잠금해제"></i></div><i class="il-cam" aria-hidden="true"></i></div>';
     el.querySelector('.il-time').textContent = (now.getHours() % 12 || 12) + ':' + String(now.getMinutes()).padStart(2, '0');
     el.querySelector('.il-date').textContent = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
     document.body.appendChild(el);
@@ -1963,6 +1963,30 @@
 
   function tick() {
     clockEl.textContent = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    iosChrome();
+  }
+  /* iOS 6 상태 막대(통신사·시각·배터리)와 빨간 알림 배지(단원·오답 = 남은 오답 수). 보이는 건 styles-desktop.css 가 아이폰 테마일 때만 */
+  let iosBar = null, iosBatt = null, iosN = 0;
+  if (navigator.getBattery) navigator.getBattery().then((b) => { iosBatt = b; }).catch(() => {});
+  function iosStatusHTML(now) {
+    const t = (now.getHours() < 12 ? '오전 ' : '오후 ') + (now.getHours() % 12 || 12) + ':' + String(now.getMinutes()).padStart(2, '0');
+    const pct = iosBatt ? Math.round(iosBatt.level * 100) : 100;
+    return '<span class="is-l"><i class="is-sig"><b></b><b></b><b></b><b></b><b></b></i>CBT 3G</span><span class="is-t">' + t + '</span>'
+      + '<span class="is-r">' + pct + '%<i class="is-bat"><b style="width:' + pct + '%"></b></i></span>';
+  }
+  function iosChrome() {
+    const now = new Date();
+    if (!iosBar) { iosBar = document.createElement('div'); iosBar.className = 'dm-ios-status'; iosBar.setAttribute('aria-hidden', 'true'); document.body.appendChild(iosBar); }
+    iosBar.innerHTML = iosStatusHTML(now);
+    if (iosN++ % 5) return;
+    let n = 0;
+    try { n = Object.keys(window.STUDY.load().cbt.wrongIds || {}).length; } catch (e) { /* 기록 없음 */ }
+    document.querySelectorAll('.dm-icon[data-key="practice"] .dm-ico-img').forEach((img) => {
+      let b = img.querySelector('.dm-badge');
+      if (!n) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('i'); b.className = 'dm-badge'; img.appendChild(b); }
+      b.textContent = n > 99 ? '99+' : String(n);
+    });
   }
 
   /* ---------- 초기화 ---------- */

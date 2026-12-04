@@ -1162,3 +1162,45 @@ html[data-theme="reel"]:not([data-variant~="veil"]).dm-phone .dm-dock .dm-ico-la
 html.ios-unlocking .dm-icon { animation: ilZoom .6s cubic-bezier(.2,.85,.3,1) both; }
 html.ios-unlocking .dm-icon:nth-child(3n) { animation-delay: .04s; } html.ios-unlocking .dm-icon:nth-child(3n+1) { animation-delay: .08s; }
 @keyframes ilZoom { from { opacity: 0; transform: scale(1.7); } to { opacity: 1; transform: none; } }
+
+/* ---------- iOS 6 예시(DESIGN.md·index.html)와 똑같이: 상태 막대·알림 배지·검색 점·독 이름 숨김·잠금 화면 카메라 ---------- */
+.dm-ios-status { display: none; }
+html[data-theme="ios"].mode-desktop.dm-phone .dm-ios-status, #ios-lock .dm-ios-status { display: flex; position: fixed; top: 0; left: 0; right: 0; height: 20px; z-index: 30; padding: 0 6px;
+  align-items: center; justify-content: space-between; background: rgba(0,0,0,.72); color: #FFFFFF; font: 700 11px/1 "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", sans-serif; text-shadow: 0 -1px 0 rgba(0,0,0,.7); pointer-events: none; }
+#ios-lock .dm-ios-status { position: absolute; z-index: 2; }
+.dm-ios-status .is-l, .dm-ios-status .is-r { flex: 1; display: flex; align-items: center; gap: 4px; }
+.dm-ios-status .is-r { justify-content: flex-end; }
+.dm-ios-status .is-sig { display: inline-flex; align-items: flex-end; gap: 1px; height: 9px; }
+.dm-ios-status .is-sig b { width: 2px; background: #FFFFFF; }
+.dm-ios-status .is-sig b:nth-child(1) { height: 3px; } .dm-ios-status .is-sig b:nth-child(2) { height: 4.5px; } .dm-ios-status .is-sig b:nth-child(3) { height: 6px; }
+.dm-ios-status .is-sig b:nth-child(4) { height: 7.5px; } .dm-ios-status .is-sig b:nth-child(5) { height: 9px; }
+.dm-ios-status .is-bat { position: relative; width: 20px; height: 9px; border: 1px solid #FFFFFF; border-radius: 2px; padding: 1px; box-sizing: border-box; display: inline-block; }
+.dm-ios-status .is-bat::after { content: ""; position: absolute; right: -3px; top: 2px; width: 2px; height: 3px; background: #FFFFFF; border-radius: 0 1px 1px 0; }
+.dm-ios-status .is-bat b { display: block; height: 100%; background: #FFFFFF; }
+/* 상태 막대만큼 아이콘을 내린다 */
+html[data-theme="ios"].mode-desktop.dm-phone .dm-icons { top: 20px; }
+/* 빨간 알림 배지: 2px 흰 테두리 + 광택 + 그림자 (DESIGN.md --ios6-badge-red) */
+.dm-badge { display: none; }
+html[data-theme="ios"] .dm-badge { display: block; position: absolute; top: -7px; right: -7px; z-index: 3; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 11px;
+  background: linear-gradient(180deg, #F36262 0%, #D71818 50%, #B80D0D 100%); border: 2px solid #FFFFFF; box-shadow: 0 2px 3px rgba(0,0,0,.55);
+  color: #FFFFFF; font: 700 12px/18px "Helvetica Neue", Helvetica, sans-serif; text-align: center; font-style: normal; text-shadow: 0 -1px 0 rgba(0,0,0,.4); overflow: hidden; }
+html[data-theme="ios"] .dm-badge::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 50%; border-radius: 9px 9px 50% 50%; background: rgba(255,255,255,.3); }
+html[data-theme="ios"] .dm-icon .dm-ico-img { position: relative; overflow: visible; }
+/* 쪽 점 앞 검색 돋보기 (Spotlight) */
+html[data-theme="ios"].dm-phone .dm-dots { align-items: center; }
+html[data-theme="ios"].dm-phone .dm-dots::before { content: ""; width: 9px; height: 9px; opacity: .55; background: #FFFFFF;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='4' cy='4' r='2.8' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M6 6l3.2 3.2' stroke='%23000' stroke-width='1.7'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='4' cy='4' r='2.8' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M6 6l3.2 3.2' stroke='%23000' stroke-width='1.7'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* 독 아이콘은 이름 없이 선반 위에 선다 */
+html[data-theme="ios"].dm-phone .dm-dock .dm-ico-label { visibility: hidden; }
+html[data-theme="ios"].dm-phone .dm-dock .dm-icon { top: 16px; }
+/* 잠금 화면: 상태 막대 아래로 시계 막대, 트랙 옆 카메라 그랩버 */
+#ios-lock .il-top { top: 20px; }
+#ios-lock .il-bot { gap: 10px; padding: 0 14px; box-sizing: border-box; }
+#ios-lock .il-track { width: min(500px, calc(100vw - 100px)); }
+#ios-lock .il-cam { flex: none; width: 54px; height: 56px; border-radius: 10px; position: relative;
+  background: linear-gradient(180deg, #4A5059 0%, #2A2E35 50%, #1C1F24 51%, #23272D 100%); border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 4px rgba(0,0,0,.6); }
+#ios-lock .il-cam::after { content: ""; position: absolute; inset: 0; background: #E6E9ED;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M8 5l1.5-2h5L16 5h4a2 2 0 012 2v11a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zm4 3.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zm0 2a2.5 2.5 0 110 5 2.5 2.5 0 010-5z'/%3E%3C/svg%3E") center / 24px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M8 5l1.5-2h5L16 5h4a2 2 0 012 2v11a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zm4 3.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zm0 2a2.5 2.5 0 110 5 2.5 2.5 0 010-5z'/%3E%3C/svg%3E") center / 24px no-repeat; }
+#ios-lock.open .dm-ios-status { opacity: 1; }
