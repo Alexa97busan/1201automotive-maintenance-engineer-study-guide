@@ -1073,3 +1073,12 @@ html.dm-phone .dm-dots i.on { opacity: 1; }
 html[data-theme="win"].dm-phone .dm-dots i, html[data-theme="mac"].dm-phone .dm-dots i, html[data-theme="matrix"].dm-phone .dm-dots i { border-radius: 0; }
 html[data-theme="matrix"].dm-phone .dm-dots i { background: var(--matrix-phosphor); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { html.dm-phone.dm-jiggling .dm-icon { animation: none; } }
+
+/* 킬빌 테마(기본·누아르·베일) 모바일: 바탕을 한 가지 색으로 단순하게 해서 아이콘과 이름이 잘 보이게 */
+@media (max-width: 760px) {
+  html[data-theme="reel"] #live-reel > * { display: none !important; }
+  html[data-theme="reel"] #live-reel { background: #FFD400 !important; }
+  html[data-theme="reel"][data-variant~="noir"] #live-reel { background: #0B0B0B !important; }
+  html[data-theme="reel"][data-variant~="veil"] #live-reel { background: #F4F4F2 !important; }
+  html[data-theme="reel"]:not(.embed) body::after { display: none; }
+}
