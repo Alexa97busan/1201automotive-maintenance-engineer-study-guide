@@ -1560,8 +1560,8 @@
   });
 })();
 
-/* 윈95 아이콘: 마우스가 가까이 오면 들썩이며 마우스 쪽으로 기울고, 마우스를 빛으로 삼아 픽셀 그림자가 반대쪽으로 길어진다.
-   (멀리 있을 때는 왼쪽 위 기본 빛 → 오른쪽 아래 짧은 그림자). 2px 단위로 끊어 움직여 픽셀 느낌을 살린다. */
+/* 윈95 아이콘: 마우스가 가까이 오면 들썩이며 마우스 쪽으로 기운다. 해는 바로 위(90°)에 있다고 보고,
+   그림자는 아이콘이 떠도 원래 자리 바닥에 남아 더 넓고 옅게 번진다(그라데이션). 아이콘은 2px 단위로 끊어 움직인다. */
 (function () {
   const R = 170;                                   // 반응 거리(px)
   const snap = (v) => Math.round(v / 2) * 2;
@@ -1583,11 +1583,11 @@
       // 마우스 쪽으로 살짝 끌려오고 위로 뜬다
       el.style.setProperty('--wx', snap(ux * k * 6) + 'px');
       el.style.setProperty('--wy', (snap(uy * k * 6) - lift) + 'px');
-      // 빛(마우스) 반대쪽으로 그림자: 뜰수록 길고 옅어진다
-      const len = 4 + lift + k * 6;
-      el.style.setProperty('--sx', snap(-ux * len * .9 + 4 * (1 - k)) + 'px');
-      el.style.setProperty('--sy', snap(-uy * len * .9 + 4 * (1 - k)) + 'px');
-      el.style.setProperty('--so', (0.5 - k * 0.18).toFixed(2));
+      // 해가 바로 위: 그림자는 바닥(원래 자리)에 남고, 높이 뜰수록 넓고 옅게 번진다
+      el.style.setProperty('--sx', (-snap(ux * k * 6)) + 'px');
+      el.style.setProperty('--sy', (lift - snap(uy * k * 6)) + 'px');
+      el.style.setProperty('--sb', (3 + lift * .9).toFixed(1) + 'px');
+      el.style.setProperty('--so', (0.22 - k * 0.08).toFixed(2));
       el.style.setProperty('--tilt', (ux * k * 6).toFixed(1) + 'deg');
       last.push(el);
     });
