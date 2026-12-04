@@ -215,7 +215,7 @@ html[data-icons="coast"] .dm-px-coast, html[data-theme="coast"][data-icons="auto
 html[data-icons="coast"] .dm-ico-img, html[data-theme="coast"][data-icons="auto"] .dm-ico-img { background: transparent; border: 0; box-shadow: none; }
 
 /* 배경(자연=라이브, 해안가=사진; 각 테마 CSS 에서 켬)과 자연 테마 재생/멈춤 버튼 */
-#live-bg, #live-coast { display: none; }
+#live-bg, #live-coast, #live-ios { display: none; }
 .dm-live-btn { display: none; }
 html[data-theme="nature"].mode-desktop .dm-live-btn { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; border-radius: 999px; background: rgba(255,255,255,.12); color: #EAF5DC; border: 1px solid rgba(190,230,150,.45); }
 html[data-theme="nature"].mode-desktop .dm-live-btn:hover { background: rgba(255,255,255,.22); }
@@ -1083,3 +1083,27 @@ html[data-theme="matrix"].dm-phone .dm-dots i { background: var(--matrix-phospho
   html[data-theme="reel"]:not(.embed) body::after { display: none; }
 }
 html[data-variant~="veil"].dm-phone .dm-dots i { background: #0A0A0A; box-shadow: none; }
+
+
+/* ================= 아이폰 iOS 6 테마 (styles-ios.css, 아이콘 scripts/blender_ios_icons.py, 바탕 scripts/build_ios_wall.py) ================= */
+.dm-px.dm-px-ios { display: none; image-rendering: auto; }
+html[data-icons="ios"] .dm-px:not(.dm-px-ios), html[data-theme="ios"][data-icons="auto"] .dm-px:not(.dm-px-ios) { display: none !important; }
+html[data-icons="ios"] .dm-px.dm-px-ios, html[data-theme="ios"][data-icons="auto"] .dm-px.dm-px-ios { display: block; filter: none; mix-blend-mode: normal; }
+html[data-icons="ios"] .dm-ico-img, html[data-theme="ios"][data-icons="auto"] .dm-ico-img { background: transparent; border: 0; box-shadow: none; }
+.dm-ic-prev img[src*="ios-"] { image-rendering: auto; }
+.dm-ic-prev.set-ios { background: #5d7690 url("assets/ios/wall-desk.jpg") center / cover; }
+.dm-th-prev.p-ios { background: #5d7690 url("assets/ios/wall-desk.jpg") center / cover; }
+.dm-th-prev.p-ios b { background: #CBD2D9 repeating-linear-gradient(90deg, #C5CCD4 0 5px, #CBD2D9 5px 7px); border-radius: 6px 6px 2px 2px; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+.dm-th-prev.p-ios i { background: linear-gradient(#B0BCCD 0%, #8B9DB5 50%, #7F92AC 51%, #6D84A2 100%); border-radius: 6px 6px 0 0; }
+.dm-th-prev.p-ios u { background: linear-gradient(#7BA4E6, #3E74D3 50%, #2A63C4 51%, #2D69CB); border-radius: 4px; }
+html[data-theme="ios"] { --ok-bg: linear-gradient(#7FD67A, #3BAA35 50%, #2E9A2A 51%, #34A22F); --ok-fg: #FFFFFF; --ok-bd: #1E6B1B; --ok-sh: inset 0 1px 0 rgba(255,255,255,.45); --no-bg: linear-gradient(#F29A93, #D93A2F 50%, #C9261C 51%, #CC2B21); --no-fg: #FFFFFF; --no-bd: #7E1610; --no-sh: inset 0 1px 0 rgba(255,255,255,.4); --ok-pix: #DDEBFB,#9CC1F7,#2A63C4,#1F3F78,#5D8FE0; --no-pix: #FFD0C2,#F29A93,#D93A2F,#7E1610,#E0473C; }
+html[data-theme="ios"] .dm-icon .dm-ico-img { --tt: .3s; --te: cubic-bezier(.2, .9, .3, 1.25); }   /* 아이폰처럼 살짝 튀어 오름 */
+html[data-theme="ios"] .count-opt { background: linear-gradient(#FDFDFD, #E2E2E2); color: #4C566C; border: 1px solid #A3A3A3; border-radius: 8px; opacity: 1; }
+html[data-theme="ios"] .count-opt.on { background: linear-gradient(#7BA4E6, #3E74D3 50%, #2A63C4 51%, #2D69CB); color: #FFFFFF; border-color: #1F3F78; }
+/* 테마 전환: 기본 위→아래 쓸기 + 둥근 아래 가장자리, 이름표는 HUD */
+html.theme-sweeping[data-theme="ios"] { --ts-anim: tsDown 1100ms cubic-bezier(.3,0,.15,1) both, tsDrift 1100ms linear both; --ts-fx: 1600ms; }
+html[data-theme="ios"] #theme-fx .ts-name { background: rgba(0,0,0,.75); color: #FFFFFF; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); }
+html[data-theme="ios"] #theme-fx .ts-band { background: linear-gradient(#B0BCCD 0%, #8B9DB5 50%, #7F92AC 51%, #6D84A2 100%); height: 6px; }
+/* 폰 홈 화면: 아래 작업표시줄을 유리 선반 독처럼 */
+html[data-theme="ios"].dm-phone.mode-desktop .dm-taskbar { background: linear-gradient(rgba(220,226,234,.55), rgba(120,132,150,.55) 60%, rgba(40,46,56,.85)); border-top: 1.5px solid rgba(255,255,255,.85); }
+html[data-theme="ios"].dm-phone .dm-ico-label { font-size: 12px; }

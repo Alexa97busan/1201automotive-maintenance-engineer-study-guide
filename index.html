@@ -8,23 +8,24 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Oswald:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Serif+KR:wght@500;700&family=Space+Mono:wght@400;700&family=Bebas+Neue&family=Hahmlet:wght@500;600;700;800&family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link id="css-matrix" rel="stylesheet" href="styles-matrix.css?v=20261204m5" />
-  <link id="css-mac" rel="stylesheet" href="styles-mac.css?v=20261204m5" />
-  <link rel="stylesheet" href="styles-desktop.css?v=20261204m5" />
-  <link rel="stylesheet" href="styles-calc.css?v=20261204m5" />
-  <link id="css-dear" rel="stylesheet" href="styles-dear.css?v=20261204m5" />
-  <link id="css-win" rel="stylesheet" href="styles-win.css?v=20261204m5" />
-  <link id="css-nature" rel="stylesheet" href="styles-nature.css?v=20261204m5" />
-  <link id="css-coast" rel="stylesheet" href="styles-coast.css?v=20261204m5" />
-  <link id="css-reel" rel="stylesheet" href="styles-reel.css?v=20261204m5" />
-  <link id="css-noir" rel="stylesheet" href="styles-noir.css?v=20261204m5" />
-  <link id="css-veil" rel="stylesheet" href="styles-veil.css?v=20261204m5" />
+  <link id="css-matrix" rel="stylesheet" href="styles-matrix.css?v=20261204n1" />
+  <link id="css-mac" rel="stylesheet" href="styles-mac.css?v=20261204n1" />
+  <link rel="stylesheet" href="styles-desktop.css?v=20261204n1" />
+  <link rel="stylesheet" href="styles-calc.css?v=20261204n1" />
+  <link id="css-dear" rel="stylesheet" href="styles-dear.css?v=20261204n1" />
+  <link id="css-win" rel="stylesheet" href="styles-win.css?v=20261204n1" />
+  <link id="css-nature" rel="stylesheet" href="styles-nature.css?v=20261204n1" />
+  <link id="css-coast" rel="stylesheet" href="styles-coast.css?v=20261204n1" />
+  <link id="css-reel" rel="stylesheet" href="styles-reel.css?v=20261204n1" />
+  <link id="css-noir" rel="stylesheet" href="styles-noir.css?v=20261204n1" />
+  <link id="css-veil" rel="stylesheet" href="styles-veil.css?v=20261204n1" />
+  <link id="css-ios" rel="stylesheet" href="styles-ios.css?v=20261204n1" />
   <script>
     /* 첫 화면이 깜빡이지 않도록 저장된 테마를 그리기 전에 적용 */
     (function () {
       var s = {};
       try { s = JSON.parse(localStorage.getItem('study-theme-v1')) || {}; } catch (e) {}
-      var theme = s.ver !== 2 || !s.theme ? 'win' : (s.theme === 'mac' || s.theme === 'matrix' || s.theme === 'win' || s.theme === 'nature' || s.theme === 'coast' || s.theme === 'reel' || s.theme === 'noir' || s.theme === 'veil' ? s.theme : 'dear');
+      var theme = s.ver !== 2 || !s.theme ? 'win' : (s.theme === 'mac' || s.theme === 'matrix' || s.theme === 'win' || s.theme === 'nature' || s.theme === 'coast' || s.theme === 'ios' || s.theme === 'reel' || s.theme === 'noir' || s.theme === 'veil' ? s.theme : 'dear');
       /* 신부 누아르(noir)는 복수극 필름(reel)의 소리·연출을 물려받고 겉모습만 바꾼다 */
       var picked = theme; var variant = theme === 'noir' ? 'noir' : theme === 'veil' ? 'noir veil' : ''; if (variant) theme = 'reel';
       var root = document.documentElement;
@@ -40,6 +41,7 @@
       document.getElementById('css-win').disabled = theme !== 'win';
       document.getElementById('css-nature').disabled = theme !== 'nature';
       document.getElementById('css-coast').disabled = theme !== 'coast';
+      document.getElementById('css-ios').disabled = theme !== 'ios';
       document.getElementById('css-reel').disabled = theme !== 'reel';
       document.getElementById('css-noir').disabled = !variant;
       document.getElementById('css-veil').disabled = picked !== 'veil';
@@ -51,6 +53,7 @@
   <canvas id="rain" aria-hidden="true"></canvas>
   <div id="live-bg" aria-hidden="true"><i class="lb-sun"></i><i class="lb-l2"></i><i class="lb-l1"></i></div>
   <div id="live-coast" aria-hidden="true"></div>
+  <div id="live-ios" aria-hidden="true"></div>
   <div id="live-reel" aria-hidden="true"><div class="lr-noir"><i class="ln-wall"></i><i class="ln-dots"></i><i class="ln-lace"></i><div class="ln-credit">AN AUTOMOTIVE ENGINEER FILM</div><div class="ln-lock"><div class="ln-line"><span class="ln-sw">K</span><span class="ln-sf">ILL</span></div><div class="ln-line"><span class="ln-sw">E</span><span class="ln-sf">XAM</span></div><p class="ln-lead">칠흑 같은 문제지 위에서, 한 문제씩 베어 넘긴다.</p><div class="ln-divider"><i></i><b>◆</b><i></i></div><div class="ln-credits"><span>CHAPTER ONE</span><span>511 QUESTIONS</span></div></div><div class="ln-insets"><figure><figcaption>THE GUARD · TSUBA</figcaption><div class="ln-frame f1"><span>1PX HAIRLINE // #B80F14</span></div></figure><figure><figcaption class="r">THE BLADE AND THE EXAM</figcaption><div class="ln-frame f2"><span>CRIMSON MEMORY</span></div></figure></div></div><i class="lr-field"></i><i class="lr-wall"></i><i class="lr-halftone"></i><i class="lr-halftone h2"></i><i class="lr-paper"></i><i class="lr-splat s3"></i><i class="lr-katana"></i><div class="lr-type"><span>합</span><span>격</span><small>CHAPTER ONE · THE EXAM</small></div><i class="lr-cut"></i><i class="lr-splat s1"></i><i class="lr-splat s2"></i><i class="lr-splat s4"></i><i class="lr-splat s5"></i><i class="lr-splat s6"></i><i class="lr-panel"></i><div class="lr-vert"><span>第一章</span><i></i><span>復讐</span><i></i><span>合格</span></div><i class="lr-scratch"></i><i class="lr-scratch s2"></i><i class="lr-grain"></i><i class="lr-flicker"></i><p class="lr-epigraph"><b>AN OLD MECHANIC'S PROVERB</b>합격은 차갑게, 그리고 정확하게 해치우는 것이다.<i>— 자동차정비산업기사 필기, 제1장</i></p></div>
   <div class="crt" aria-hidden="true"></div>
 
@@ -94,6 +97,7 @@
         <option value="win">윈도 95 클래식</option>
         <option value="nature">자연 (숲 라이브 배경)</option>
         <option value="coast">해안가 (바다 사진 배경)</option>
+        <option value="ios">아이폰 iOS 6 (광택 3D)</option>
         <option value="reel">복수극 필름 (그라인드하우스)</option>
         <option value="noir">신부 누아르 (골드·크림슨)</option>
         <option value="veil">화이트 베일 (순백 스튜디오)</option>
@@ -136,22 +140,22 @@
     <button type="button" class="dm-live-btn" id="dmLive" aria-pressed="false">❚❚ 배경</button>
   </div>
 
-  <script src="js/settings.js?v=20261204m5"></script>
-  <script src="js/rain.js?v=20261204m5"></script>
-  <script src="js/live-bg.js?v=20261204m5"></script>
-  <script src="js/state.js?v=20261204m5"></script>
-  <script src="js/notes.js?v=20261204m5"></script>
-  <script src="js/feedback.js?v=20261204m5"></script>
-  <script src="js/theme-fx.js?v=20261204m5"></script>
-  <script src="js/pixel-ok.js?v=20261204m5"></script>
-  <script src="js/exam-special.js?v=20261204m5"></script>
-  <script src="js/exam.js?v=20261204m5"></script>
-  <script src="js/search.js?v=20261204m5"></script>
-  <script src="js/calc.js?v=20261204m5"></script>
-  <script src="js/theory.js?v=20261204m5"></script>
-  <script src="js/summary.js?v=20261204m5"></script>
-  <script src="js/desk.js?v=20261204m5"></script>
-  <script src="js/desktop-mode.js?v=20261204m5"></script>
-  <script src="js/app.js?v=20261204m5"></script>
+  <script src="js/settings.js?v=20261204n1"></script>
+  <script src="js/rain.js?v=20261204n1"></script>
+  <script src="js/live-bg.js?v=20261204n1"></script>
+  <script src="js/state.js?v=20261204n1"></script>
+  <script src="js/notes.js?v=20261204n1"></script>
+  <script src="js/feedback.js?v=20261204n1"></script>
+  <script src="js/theme-fx.js?v=20261204n1"></script>
+  <script src="js/pixel-ok.js?v=20261204n1"></script>
+  <script src="js/exam-special.js?v=20261204n1"></script>
+  <script src="js/exam.js?v=20261204n1"></script>
+  <script src="js/search.js?v=20261204n1"></script>
+  <script src="js/calc.js?v=20261204n1"></script>
+  <script src="js/theory.js?v=20261204n1"></script>
+  <script src="js/summary.js?v=20261204n1"></script>
+  <script src="js/desk.js?v=20261204n1"></script>
+  <script src="js/desktop-mode.js?v=20261204n1"></script>
+  <script src="js/app.js?v=20261204n1"></script>
 </body>
 </html>

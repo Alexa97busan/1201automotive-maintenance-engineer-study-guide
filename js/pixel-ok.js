@@ -545,6 +545,7 @@
     win: { ok: ['winProgress', 'winCards', 'winPipes', 'winWipe'], no: ['winTrail', 'winError', 'winHourglass', 'winBSOD'] },
     nature: { ok: ['leafGrow', 'flowerBloom', 'grassGrow', 'sunRays'], no: ['leafFall', 'rainDrops', 'mudSplat', 'thornVines'] },
     coast: { ok: ['waveRise', 'bubblesUp', 'sandRipple', 'tideIn'], no: ['tideCrash', 'stormRain', 'foamBurst', 'whirlpool'] },
+    ios: { ok: ['bubblesUp', 'waveRise', 'tideIn', 'sandRipple'], no: ['stormRain', 'tideCrash', 'foamBurst', 'whirlpool'] },
     reel: { ok: ['reelSlash', 'reelStripe', 'reelIris', 'reelCard'], no: ['reelSplatter', 'reelBurn', 'reelScratch', 'reelSplit'] },
   };
   const THEMED = new Set(Object.values(THEME_FX).flatMap((x) => x.ok.concat(x.no)));

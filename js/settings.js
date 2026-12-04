@@ -58,7 +58,7 @@
   }
 
   function apply(s) {
-    const picked = ['mac', 'dear', 'win', 'nature', 'coast', 'reel', 'noir', 'veil'].includes(s.theme) ? s.theme : 'matrix';
+    const picked = ['mac', 'dear', 'win', 'nature', 'coast', 'ios', 'reel', 'noir', 'veil'].includes(s.theme) ? s.theme : 'matrix';
     // 신부 누아르(noir)는 복수극 필름(reel)의 소리·연출을 물려받고 겉모습(styles-noir.css)만 바꾼다
     const variant = picked === 'noir' ? 'noir' : picked === 'veil' ? 'noir veil' : '';  // 화이트 베일은 누아르 위에 한 겹 더
     const theme = variant ? 'reel' : picked;
@@ -72,6 +72,7 @@
     document.getElementById('css-win').disabled = theme !== 'win';
     document.getElementById('css-nature').disabled = theme !== 'nature';
     document.getElementById('css-coast').disabled = theme !== 'coast';
+    document.getElementById('css-ios').disabled = theme !== 'ios';
     document.getElementById('css-reel').disabled = theme !== 'reel';
     document.getElementById('css-noir').disabled = !variant;
     document.getElementById('css-veil').disabled = picked !== 'veil';
@@ -79,7 +80,7 @@
     root.classList.toggle('fx-curve', !isMac && s.curve);
     const desk = !EMBED && s.mode === 'desktop';
     root.classList.toggle('mode-desktop', desk);
-    root.setAttribute('data-icons', ['new', 'matrix', 'dear', 'win', 'nature', 'coast', 'reel', 'noir', 'veil'].includes(s.icons) ? s.icons : 'auto');
+    root.setAttribute('data-icons', ['new', 'matrix', 'dear', 'win', 'nature', 'coast', 'ios', 'reel', 'noir', 'veil'].includes(s.icons) ? s.icons : 'auto');
     root.style.setProperty('--ui-scale', String(Math.min(130, Math.max(80, Number(s.fs) || 100)) / 100));
     root.classList.toggle('no-rain', EMBED || isMac || !s.rain);
     if (!isMac && s.curve) ensureCurveMap();

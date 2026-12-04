@@ -133,3 +133,8 @@ html[data-theme="veil"] .calc-body { --c-body: #F4F4F2; --c-body2: #FFFFFF; --c-
   --c-shift: #1D4ED8; --c-alpha: #6b7280; --c-round: #ddd; --r-body: 30px; --k-sh: 0 2px 0 #bdbdbd, 0 4px 8px rgba(0,0,0,.08); }
 html[data-theme="veil"] .ck.rnd, html[data-theme="veil"] .pd { background: repeating-radial-gradient(circle, #d4d4d4 0 1.5px, #f2f2f2 1.5px 3px); box-shadow: 0 2px 0 #bdbdbd; color: #333; }
 html[data-theme="veil"] .calc-pad { background: #e8e8e8; box-shadow: inset 0 1px 2px rgba(0,0,0,.15); } html[data-theme="veil"] .pd-c { background: #fff; }
+
+/* 아이폰 iOS 6: 진회색 몸체, 회색 광택 키, 주황 = */
+html[data-theme="ios"] .calc-body { --c-body: #3a3e44; --c-body2: #55595f; --c-edge: #15171a; --c-brand: #ffffff; --c-sub: #cfd5dd; --c-lcd: #dfe6d6; --c-lcd2: #c6cfbb; --c-ink: #1c1c1e; --c-lcdf: #1c1c1e;
+  --c-key: #5d6168; --c-key2: #7a7e85; --c-kt: #ffffff; --c-num: #d9d9d9; --c-num2: #f4f4f4; --c-nt: #2a2a2a; --c-hot: #e56b00; --c-hot2: #ffb04a; --c-ht: #fff;
+  --c-shift: #ffd36a; --c-alpha: #9cc1f7; --r-body: 30px; --r-num: 12px; --k-sh: 0 2px 0 #15171a, 0 4px 6px rgba(0,0,0,.4); }

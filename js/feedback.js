@@ -96,7 +96,7 @@
     win:    [6, 35, 8, 35, 11, 35, 16],  // 점점 세게 축하
   };
   // 테마마다 손맛을 조금씩: 배수(길이)와 간격 배수. 어떤 경우도 한 번에 18ms 를 넘지 않는다.
-  const FEEL = { dear: [1, 1.2], mac: [.9, .8], win: [1, 1], nature: [.9, 1.3], coast: [.8, 1.5], reel: [1.2, .7], matrix: [.75, .6] };
+  const FEEL = { dear: [1, 1.2], mac: [.9, .8], win: [1, 1], nature: [.9, 1.3], coast: [.8, 1.5], ios: [.9, 1.1], reel: [1.2, .7], matrix: [.75, .6] };
   function vibPattern(th, ev) {
     const [k, g] = FEEL[th] || [1, 1], b = BASE[ev] || BASE.tap;
     const h = num('hap', 100) / 100, cap = Math.round(18 * Math.max(1, h));      // 설정 '진동 세기'(20~200%)
@@ -131,7 +131,7 @@
   }
 
   /* ---------- 조작 소리: 아이폰 키보드처럼 작고 짧은 '틱' ---------- */
-  const TICK_F = { dear: 2600, mac: 3400, win: 2200, nature: 1900, coast: 2400, reel: 3000, matrix: 4200 };
+  const TICK_F = { dear: 2600, mac: 3400, win: 2200, nature: 1900, coast: 2400, ios: 3200, reel: 3000, matrix: 4200 };
   function tick(a, { at = 0, f = 3000, dur = 0.006, vol = 0.14 } = {}) {
     const t = a.currentTime + at, n = Math.max(1, Math.floor(a.sampleRate * dur));
     const buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);

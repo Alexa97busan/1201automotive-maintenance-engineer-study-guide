@@ -16,6 +16,7 @@
     win: { type: true, ms: 9 },
     nature: { glyphs: '·˚✿❀☘❦⁂', ms: 6 },
     coast: { glyphs: '~≈∽°·○◌', ms: 6 },
+    ios: { glyphs: '•◦·○●', ms: 5 },
     reel: { glyphs: '█▓▒░╱╲✕◆', ms: 5 },
   };
   const seen = new Map();

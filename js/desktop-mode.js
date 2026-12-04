@@ -166,6 +166,7 @@
       + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=7" alt="" />`
       + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=6" alt="" />`
       + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=6" alt="" />`
+      + `<img class="dm-px dm-px-ios" draggable="false" src="assets/desk-icons/ios-${n}.png?v=1" alt="" />`
       + `<img class="dm-px dm-px-reel" draggable="false" src="assets/desk-icons/reel-${n}.png?v=5" alt="" />`
       + `<img class="dm-px dm-px-noir" draggable="false" src="assets/desk-icons/noir-${n}.svg?v=3" alt="" />`
       + `<img class="dm-px dm-px-veil" draggable="false" src="assets/desk-icons/veil-${n}.svg?v=3" alt="" />`;
@@ -1037,6 +1038,7 @@
   const THEMES = [
     ['dear', '디어 OS', '하늘색 · 크림 창 · 분홍 포인트'],
     ['coast', '해안가', '구름 비친 잔잔한 바다'],
+    ['ios', '아이폰 iOS 6', '잔잔한 물결 · 광택 파란 바 · 3D 아이콘'],
     ['reel', '복수극 필름', '노랑·검정·핏빛 · 그라인드하우스 영화'],
     ['noir', '신부 누아르', '칠흑 망점 · 샴페인 골드 · 크림슨'],
     ['veil', '화이트 베일', '순백 스튜디오 · 은염 흑백 · 혈흔 한 점'],
@@ -1055,6 +1057,7 @@
   const ICONSETS = [
     ['auto', '테마에 맞춤', '테마마다 알맞은 아이콘', ''],
     ['coast', '해안가', '모래 질감 · 물빛 · 햇빛 그림자 3D', 'coast'],
+    ['ios', '아이폰 iOS 6', '블렌더 3D · 둥근 광택 판', 'ios'],
     ['reel', '복수극 필름', '노랑·굵은 검정 · 경고 테이프 · 핏자국', 'reel'],
     ['noir', '신부 누아르', '칠흑 옻칠 · 골드 실선 · 크림슨 인장', 'noir'],
     ['veil', '화이트 베일', '순백 도자기 · 은빛 · 혈흔 한 점', 'veil'],
@@ -1893,6 +1896,7 @@
     matrix: { lift: 6, pull: 5, tilt: 0, sc: .04, snap: 1, far: .9, blur: .9, col: '0,255,65', a: .85, glitch: true },
     dear:   { lift: 11, pull: 6, tilt: 8, sc: .08, snap: 0, far: .7, blur: 0, col: '38,48,92', a: .35 },
     coast:  { lift: 9, pull: 4, tilt: 3, sc: .04, snap: 0, far: .8, blur: .9, col: '18,52,84', a: .38, bob: true },
+    ios:    { lift: 7, pull: 3, tilt: 0, sc: .08, snap: 0, far: .7, blur: 1.1, col: '0,0,0', a: .55 },
     nature: { lift: 7, pull: 4, tilt: 4, sc: .03, snap: 0, far: .9, blur: .6, col: '22,40,12', a: .42, sway: true },
     reel:   { lift: 8, pull: 7, tilt: -7, sc: .1, snap: 0, far: 1.1, blur: 0, col: '200,16,46', a: .9 },
     noir:   { lift: 9, pull: 3, tilt: 2, sc: .05, snap: 0, far: 1.2, blur: 1.4, col: '0,0,0', a: .8 },
