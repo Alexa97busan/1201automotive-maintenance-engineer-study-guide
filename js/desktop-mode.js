@@ -644,6 +644,47 @@
     setTimeout(() => desk.classList.remove('dm-arranging'), 450);
   }
   iconsEl.addEventListener('scroll', () => { if (phGeo && isPhone()) phDotsOn(); }, { passive: true });
+  // 컴퓨터에서 폰 화면일 때 마우스로도 쪽 넘기기: 휠(위아래·좌우) 한 번 = 한 쪽, 빈 곳을 끌면 손가락처럼 밀린다
+  function phGoPage(p) {
+    if (!phGeo) return;
+    const n = Math.max(1, phMarks.length), q = clamp(p, 0, n - 1);
+    iconsEl.style.scrollSnapType = 'none';
+    iconsEl.scrollTo({ left: q * phGeo.W, behavior: 'smooth' });
+    clearTimeout(phGoPage.t); phGoPage.t = setTimeout(() => { iconsEl.style.scrollSnapType = ''; phDotsOn(); }, 450);
+  }
+  let phWheelAcc = 0, phWheelLock = 0;
+  iconsEl.addEventListener('wheel', (e) => {
+    if (!phGeo || !isPhone() || phLifted) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (now < phWheelLock) return;
+    phWheelAcc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (Math.abs(phWheelAcc) < 40) return;
+    phGoPage(phCur() + (phWheelAcc > 0 ? 1 : -1));
+    phWheelAcc = 0; phWheelLock = now + 420;
+  }, { passive: false });
+  function phMouseSwipe(e) {
+    if (!phGeo) return;
+    const x0 = e.clientX, left0 = iconsEl.scrollLeft, p0 = phCur(), t0 = performance.now();
+    let moved = false;
+    iconsEl.style.scrollSnapType = 'none';
+    const mv = (ev) => {
+      const dx = ev.clientX - x0;
+      if (!moved && Math.abs(dx) < 4) return;
+      moved = true; iconsEl.style.cursor = 'grabbing';
+      iconsEl.scrollLeft = left0 - dx;
+    };
+    const up = (ev) => {
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      iconsEl.style.cursor = '';
+      if (!moved) { iconsEl.style.scrollSnapType = ''; return; }
+      justDragged = true;
+      const dx = ev.clientX - x0, fast = Math.abs(dx) / Math.max(1, performance.now() - t0) > 0.4;
+      const step = (Math.abs(dx) > phGeo.W * 0.18 || (fast && Math.abs(dx) > 20)) ? (dx < 0 ? 1 : -1) : 0;
+      phGoPage(p0 + step);
+    };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
   iconsEl.addEventListener('touchmove', (e) => { if (phLifted) e.preventDefault(); }, { passive: false });   // 집은 동안은 화면이 넘어가지 않게
 
   // 처음 열 때 한 번: 옆 쪽을 살짝 보여 주고 돌아온다
@@ -1813,6 +1854,7 @@
     if (isPhone() && !e.target.closest('.dm-win')) {
       phPeekAbort = true;
       if (icon) phoneIconDown(icon, e);
+      else if (e.pointerType === 'mouse' && e.target.closest('.dm-icons')) phMouseSwipe(e);
       return;
     }
     if (icon) {
