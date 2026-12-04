@@ -618,8 +618,11 @@
     document.documentElement.classList.add('dm-phone');
     iconsEl.style.bottom = (TASK_H + DOCK_H) + 'px';
     phGeo = phGeom();
+    const firstDock = localStorage.getItem(DOCK_KEY) === null;
     phDock = dkNormalize(dkLoad()); dkSave();
-    phPages = phNormalize(phLoad());
+    let raw = phLoad();
+    if (firstDock) raw = raw.map((pg) => (Array.isArray(pg) ? pg.filter((k) => !phDock.includes(k)) : pg));   // 처음 독이 생길 때: 독으로 간 아이콘 자리를 앞으로 당겨 채운다
+    phPages = phNormalize(raw);
     phSave();
     phLayout(phPages);
     iconsEl.scrollLeft = Math.min(page, phPages.length - 1) * phGeo.W;
