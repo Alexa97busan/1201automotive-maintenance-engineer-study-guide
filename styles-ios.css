@@ -427,3 +427,7 @@ html[data-theme="ios"] .dm-ctx-item, html[data-theme="ios"].mode-desktop .dm-men
 html[data-theme="ios"] .dm-ctx-item:hover, html[data-theme="ios"].mode-desktop .dm-menu-item:hover { background: var(--i-sel); color: #FFFFFF; }
 html[data-theme="ios"] .dm-folder-svg { color: #D9DEE6; }
 html[data-theme="ios"].mode-desktop .dm-taskbar :is(.dm-rain-btn, .dm-quick button) { color: #FFFFFF; }
+/* 카드 안 소제목(몇 문제 풀까요? 등)은 막대 대신 iOS 묶음 머리글 글씨 */
+.count-pick-head h3 { background: none; color: #4C566C; text-shadow: 0 1px 0 #FFFFFF; border: 0; padding: 0; }
+/* 창 제목은 아이폰 내비게이션 바처럼 가운데 */
+html[data-theme="ios"] .dm-win-title { flex: 1; text-align: center; }
