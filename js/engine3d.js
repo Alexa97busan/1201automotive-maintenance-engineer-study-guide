@@ -13,7 +13,7 @@ export const ENGS = {
   I5: { n: 5, v: 0, inline: true, order: [1, 2, 4, 5, 3] },
   V2: { n: 2, v: 90, order: [1, 2], fire: [0, 270], gapTxt: '270°/450° (불균등)' },
   V4: { n: 4, v: 90, order: [1, 3, 2, 4] },
-  V4N: { n: 4, v: 13, narrow: true, off: 0.25, tilt: 45, order: [1, 3, 4, 2], info: '란치아 풀비아식 협각 13° · 헤드 1개 · DOHC · 45° 기울임' },
+  V4N: { n: 4, v: 13, narrow: true, off: 0.25, tilt: 45, order: [1, 3, 4, 2], info: '협각 13° · 헤드 1개 · DOHC' },
   V6: { n: 6, v: 60, order: [1, 2, 3, 4, 5, 6] },
   V8: { n: 8, v: 90, order: [1, 5, 4, 8, 6, 3, 7, 2] },
 };
