@@ -35,7 +35,7 @@
     });
     // 12월 4일 시험(1~4회)도 넣는다: 책 단원(ch)에 맞춰 들어가고, '12월 4일 시험 전체'로도 골라 풀 수 있다
     const MOCK = ['1204-1', '1204-2', '1204-3', '1204-4', 'ext1'];  // ext1 = 과정평가형 외부평가 모의고사
-    const mk = await Promise.all(MOCK.map((id) => fetch('data/exam_' + id + '.json?v=20261204d').then((r) => r.json()).catch(() => null)));
+    const mk = await Promise.all(MOCK.map((id) => fetch('data/exam_' + id + '.json?v=20261204e').then((r) => r.json()).catch(() => null)));
     mk.forEach((ex, k) => {
       if (!ex) return;
       ex.questions.forEach((q) => {
