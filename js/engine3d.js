@@ -229,7 +229,7 @@ export function mount(view, ui) {
     // 외피(실린더 블록·크랭크케이스): 가장자리만 빛나는 반투명 Fresnel 셰이더
     const fres = new THREE.ShaderMaterial({
       uniforms: { c: { value: new THREE.Color(k === 'wire' ? 0x00FF41 : cfg.edge === 0x000000 ? 0x3355AA : cfg.edge) } },
-      vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec3 n;varying vec3 v;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;\n#include <clipping_planes_vertex>\n}',
+      vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec3 n;varying vec3 v;void main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-mvPosition.xyz);gl_Position=projectionMatrix*mvPosition;\n#include <clipping_planes_vertex>\n}',
       fragmentShader: '#include <clipping_planes_pars_fragment>\nuniform vec3 c;varying vec3 n;varying vec3 v;void main(){\n#include <clipping_planes_fragment>\nfloat f=pow(1.-abs(dot(normalize(n),normalize(v))),2.2);gl_FragColor=vec4(c,.06+.75*f);}',
       transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: true, clippingPlanes: CL });
     const shell = (geo, pos, q) => { const m = new THREE.Mesh(geo, fres); m.position.copy(pos); if (q) m.quaternion.copy(q); m.visible = showShell; m.renderOrder = 5; root.add(m); shells.push(m); };
