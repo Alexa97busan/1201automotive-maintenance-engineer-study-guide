@@ -27,8 +27,8 @@ export const ENGS = {
   W12: { n: 12, w: { vee: 72, vr: 15 }, order: [1, 12, 5, 8, 3, 10, 6, 7, 2, 11, 4, 9], info: 'W12 · 72° × VR 15°', note: '폭스바겐 W12: 15° VR6 두 개를 72°로 붙인 실린더 4줄 · 60° 등간격(72°−60°=12° 핀 비킴) · 벤틀리·폭스바겐 페이톤·아우디 A8' },
   W16: { n: 16, w: { vee: 90, vr: 15 }, order: [1, 14, 9, 4, 7, 12, 15, 6, 13, 8, 3, 16, 11, 2, 5, 10], info: 'W16 · 90° × VR 15°', note: '부가티 베이론·시롱 W16: VR8 두 개를 90°로 붙임 · 8.0L 쿼드 터보 · 45° 등간격' },
   R2: { n: 2, rotary: true, order: [1, 2], info: '2로터 · 로터 1/3 속도', gapTxt: '180° (편심축)', note: '마쓰다 13B 로터리(방켈): 삼각 로터가 누에고치 모양 하우징 안을 돌며 세 면이 차례로 흡입·압축·폭발·배기 · 편심축 1회전에 로터마다 1번 폭발 · RX-7·RX-8' },
-  DV4: { n: 4, v: 90, order: [1, 2, 3, 4], pins: [0, 70], stroke: 53.5, desmo: true, pitch: 1.0, info: '1,103cc · 81×53.5mm · 트윈 펄스', note: '두카티 파니갈레 V4/V4S 데스모세디치 스트라달레: 보어 81 × 스트로크 53.5mm, 약 14,500~15,000rpm · 크랭크핀을 70° 비켜 두 실린더씩 붙어 터지는 트윈 펄스(0·90·290·380°) · 데스모드로믹 밸브(스프링 없이 캠이 닫음) · 습식 슬리퍼 클러치 · 중저회전 토크가 두터운 공도형' },
-  DV4R: { n: 4, v: 90, order: [1, 2, 3, 4], pins: [0, 70], stroke: 48.4, desmo: true, rings: 2, dry: true, pitch: 1.15, info: '998cc · 81×48.4mm · 16,500rpm', note: '파니갈레 V4R 데스모세디치 스트라달레 R: WSBK 1,000cc 규정용 숏 스트로크(48.4mm)로 16,000rpm(6단 16,500) · 티타늄(Pankl) 커넥팅 로드·티타늄 흡기 밸브, 링 2개 경량 피스톤, 하이 리프트 캠 · 타원형 대구경 스로틀 · 건식 슬리퍼 클러치(STM EVO-SBK) · 12,000rpm 위에서 뻗는 레이스 성향, 오버홀 주기 짧음' },
+  DV4: { n: 4, v: 90, order: [1, 2, 3, 4], pins: [0, 70], stroke: 53.5, desmo: true, pitch: 1.0, info: '1,103cc · 81×53.5', note: '두카티 파니갈레 V4/V4S 데스모세디치 스트라달레: 보어 81 × 스트로크 53.5mm, 약 14,500~15,000rpm · 크랭크핀을 70° 비켜 두 실린더씩 붙어 터지는 트윈 펄스(0·90·290·380°) · 데스모드로믹 밸브(스프링 없이 캠이 닫음) · 습식 슬리퍼 클러치 · 중저회전 토크가 두터운 공도형' },
+  DV4R: { n: 4, v: 90, order: [1, 2, 3, 4], pins: [0, 70], stroke: 48.4, desmo: true, rings: 2, dry: true, pitch: 1.15, info: '998cc · 81×48.4', note: '파니갈레 V4R 데스모세디치 스트라달레 R: WSBK 1,000cc 규정용 숏 스트로크(48.4mm)로 16,000rpm(6단 16,500) · 티타늄(Pankl) 커넥팅 로드·티타늄 흡기 밸브, 링 2개 경량 피스톤, 하이 리프트 캠 · 타원형 대구경 스로틀 · 건식 슬리퍼 클러치(STM EVO-SBK) · 12,000rpm 위에서 뻗는 레이스 성향, 오버홀 주기 짧음' },
   B4: { n: 4, v: 180, order: [1, 3, 2, 4], info: '수평대향 180°', note: '박서: 마주 보는 피스톤이 서로 관성력을 상쇄 · 무게중심이 낮음 · 스바루·포르쉐' },
 };
 const STROKES = ['폭발', '배기', '흡입', '압축'];
@@ -545,7 +545,7 @@ export function mount(view, ui) {
 
   build();
   return {
-    setEngine(n) { if (ENGS[n]) { engName = n; const e = ENGS[n], nb = e.rotary ? 3 : e.inline ? e.n : e.w ? e.n / 4 : e.n / 2; orb.dist = 9.5 + nb * 0.75 + (e.v >= 180 ? 1.5 : 0) + (e.w ? 1.5 : 0); placeCam(); build(); } },
+    setEngine(n) { if (ENGS[n]) { engName = n; const e = ENGS[n], nb = e.rotary ? 3 : e.inline ? e.n : e.w ? e.n / 4 : e.n / 2; orb.dist = 9.5 + nb * 0.75 + (e.v >= 180 ? 1.5 : 0) + (e.w ? 1.5 : 0) - (e.stroke ? 2.2 : 0); placeCam(); build(); } },
     setRpm(v) { rpm = v; },
     setCut(v) { cut = v; setClip(); draw(); },
     setShell(v) { showShell = v; shells.forEach((m) => { m.visible = v; }); draw(); return v; },
