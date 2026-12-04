@@ -1025,3 +1025,22 @@ html[data-icons="win"] .dm-sh-win, html[data-theme="win"][data-icons="auto"] .dm
   display: block; position: absolute; left: calc(50% - 40px); top: -2px; width: 80px; height: 80px; pointer-events: none;
   image-rendering: pixelated; --ss: 1; --so: 0; --shx: 0px; --shy: 0px; transform: translate(var(--shx), var(--shy)) scale(var(--ss)); opacity: var(--so); transition: transform .12s steps(3), opacity .12s steps(3);
 }
+
+/* 2026-12-04 모든 테마 아이콘: 평소엔 그림자 없음 → 마우스가 다가오면 떠오르며 마우스 반대쪽 바닥에 테마별 그림자 (js/desktop-mode.js 끝 THEME_FX) */
+.dm-icon .dm-ico-img {
+  --wx: 0px; --wy: 0px; --tilt: 0deg; --sc: 1; --dsx: 0px; --dsy: 0px; --dsb: 0px; --dsc: transparent; --tt: .18s; --te: ease-out;
+  transform: translate(var(--wx), var(--wy)) rotate(var(--tilt)) scale(var(--sc));
+  filter: drop-shadow(var(--dsx) var(--dsy) var(--dsb) var(--dsc));
+  transition: transform var(--tt) var(--te), filter var(--tt) var(--te);
+}
+html[data-theme="mac"] .dm-icon .dm-ico-img { --tt: .1s; --te: steps(2); }
+html[data-theme="matrix"] .dm-icon .dm-ico-img { --tt: .08s; --te: steps(2); }
+html[data-theme="dear"] .dm-icon .dm-ico-img { --tt: .32s; --te: cubic-bezier(.3, 1.7, .5, 1); }   /* 통통 튀듯 */
+html[data-theme="coast"] .dm-icon .dm-ico-img { --tt: .45s; --te: cubic-bezier(.25, .8, .3, 1); }  /* 물 위처럼 느긋 */
+html[data-theme="nature"] .dm-icon .dm-ico-img { --tt: .3s; --te: ease-out; transform-origin: 50% 100%; } /* 밑동 기준으로 흔들 */
+html[data-theme="reel"] .dm-icon .dm-ico-img { --tt: .09s; --te: cubic-bezier(.9, 0, .1, 1); }      /* 칼같이 탁 */
+html[data-theme="noir"] .dm-icon .dm-ico-img { --tt: .5s; --te: cubic-bezier(.2, .7, .2, 1); }       /* 천천히 우아하게 */
+html[data-theme="veil"] .dm-icon .dm-ico-img { --tt: .4s; --te: cubic-bezier(.2, .7, .2, 1); }
+html[data-theme="reel"] .dm-icon:hover .dm-ico-img { transform: translate(var(--wx), var(--wy)) rotate(var(--tilt)) scale(var(--sc)); }
+html[data-variant~="noir"] .dm-icon .dm-ico-img img, html[data-variant~="veil"] .dm-icon .dm-ico-img img { filter: none; }
+@media (prefers-reduced-motion: reduce) { .dm-icon .dm-ico-img { transform: none !important; transition: none; } }

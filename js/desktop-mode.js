@@ -1567,44 +1567,83 @@
   });
 })();
 
-/* 윈95 아이콘: 평소엔 바탕화면에 붙어 있어 그림자가 없다. 마우스가 가까이 오면 들썩이며 마우스 쪽으로 기울고,
-   마우스를 빛으로 삼아 픽셀 그림자(win-sh-NN.png)가 반대쪽에 생긴다. 2px 단위로 끊어 움직인다. */
+/* 바탕화면 아이콘: 평소엔 바닥에 붙어 있어 그림자가 없다. 마우스가 가까이 오면 떠오르며 마우스 쪽으로 기울고,
+   마우스를 빛으로 삼아 그림자가 반대쪽 바닥에 생긴다. 움직임·그림자는 테마마다 다르다(THEME_FX).
+   윈95는 픽셀 그림자 이미지(win-sh-NN.png), 나머지는 CSS drop-shadow를 바닥 자리에 남도록 오프셋을 되돌려 준다. */
 (function () {
   const R = 170;                                   // 반응 거리(px)
-  const snap = (v) => Math.round(v / 2) * 2;
-  const isWin = () => { const d = document.documentElement.dataset; return d.icons === 'win' || (d.theme === 'win' && (d.icons || 'auto') === 'auto'); };
-  let mx = -9999, my = -9999, raf = 0, last = [];
+  // lift: 뜨는 높이, pull: 마우스 쪽 끌림, tilt: 기울기(도), sc: 커짐, snap: 픽셀 단위(0=부드럽게), far: 그림자 거리 배수,
+  // blur: 그림자 번짐(높이에 비례), col: 그림자 색(r,g,b), a: 최대 진하기, sway: 흔들림(자연), bob: 둥실(해안가)
+  const FX = {
+    win:    { pixel: true },
+    mac:    { lift: 6, pull: 4, tilt: 0, sc: 0, snap: 2, far: 1.0, blur: 0, col: '0,0,0', a: 1 },
+    matrix: { lift: 6, pull: 5, tilt: 0, sc: .04, snap: 1, far: .9, blur: .9, col: '0,255,65', a: .85, glitch: true },
+    dear:   { lift: 11, pull: 6, tilt: 8, sc: .08, snap: 0, far: .7, blur: 0, col: '38,48,92', a: .35 },
+    coast:  { lift: 9, pull: 4, tilt: 3, sc: .04, snap: 0, far: .8, blur: .9, col: '18,52,84', a: .38, bob: true },
+    nature: { lift: 7, pull: 4, tilt: 4, sc: .03, snap: 0, far: .9, blur: .6, col: '22,40,12', a: .42, sway: true },
+    reel:   { lift: 8, pull: 7, tilt: -7, sc: .1, snap: 0, far: 1.1, blur: 0, col: '200,16,46', a: .9 },
+    noir:   { lift: 9, pull: 3, tilt: 2, sc: .05, snap: 0, far: 1.2, blur: 1.4, col: '0,0,0', a: .8 },
+    veil:   { lift: 7, pull: 3, tilt: 2, sc: .04, snap: 0, far: 1.0, blur: 1.2, col: '29,78,216', a: .26 },
+    _:      { lift: 8, pull: 4, tilt: 4, sc: .05, snap: 0, far: .9, blur: .8, col: '0,0,0', a: .3 }
+  };
+  const cfg = () => {
+    const d = document.documentElement.dataset, set = d.icons && d.icons !== 'auto' ? d.icons : d.theme;
+    return set === 'win' ? FX.win : (FX[d.theme] || FX._);
+  };
+  let mx = -9999, my = -9999, raf = 0, last = new Set(), t0 = performance.now();
+  const clear = (el) => { if (el.style.cssText) el.removeAttribute('style'); };
   function frame() {
     raf = 0;
-    if (!isWin()) { last.forEach((el) => el.removeAttribute('style')); last = []; return; }
-    const els = document.querySelectorAll('.dm-icon .dm-ico-img');
-    last = [];
-    els.forEach((el) => {
+    const c = cfg(), now = (performance.now() - t0) / 1000;
+    const sn = (v) => (c.snap ? Math.round(v / c.snap) * c.snap : Math.round(v * 10) / 10);
+    const cur = new Set();
+    let anim = false;
+    document.querySelectorAll('.dm-icon .dm-ico-img').forEach((el, idx) => {
       const r = el.getBoundingClientRect();
       if (!r.width) return;
       const dx = mx - (r.left + r.width / 2), dy = my - (r.top + r.height / 2), d = Math.hypot(dx, dy);
       const k = Math.max(0, 1 - d / R);
-      if (k <= 0) { if (el.style.cssText) el.removeAttribute('style'); const s0 = el.parentElement && el.parentElement.querySelector('.dm-sh-win'); if (s0 && s0.style.cssText) s0.removeAttribute('style'); return; }
-      const ux = d ? dx / d : 0, uy = d ? dy / d : 0;
-      const lift = snap(k * 8);
-      // 마우스 쪽으로 살짝 끌려오고 위로 뜬다
-      el.style.setProperty('--wx', snap(ux * k * 6) + 'px');
-      el.style.setProperty('--wy', (snap(uy * k * 6) - lift) + 'px');
-      // 평소엔 바닥에 붙어 그림자 없음 → 마우스가 다가오면 떠오르며 픽셀 그림자가 생긴다.
-      // 마우스를 빛으로 보고 그림자는 마우스 반대쪽으로, 높이 뜰수록 멀리·넓게·진하게.
       const sh = el.parentElement && el.parentElement.querySelector('.dm-sh-win');
-      if (sh) {
-        const far = 2 + lift * 1.1;
-        sh.style.setProperty('--shx', Math.round(-ux * far + snap(ux * k * 6)) + 'px');
-        sh.style.setProperty('--shy', Math.round(-uy * far + snap(uy * k * 6)) + 'px');
-        sh.style.setProperty('--ss', (1 + lift * .02).toFixed(3));
-        sh.style.setProperty('--so', Math.min(1, k * 1.6).toFixed(2));
-        last.push(sh);
+      if (k <= 0) { clear(el); if (sh) clear(sh); return; }
+      const ux = d ? dx / d : 0, uy = d ? dy / d : 0;
+      if (c.pixel) {                                 // 윈95: 2px 끊김 + 픽셀 그림자 이미지
+        const s2 = (v) => Math.round(v / 2) * 2, lift = s2(k * 8);
+        el.style.setProperty('--wx', s2(ux * k * 6) + 'px');
+        el.style.setProperty('--wy', (s2(uy * k * 6) - lift) + 'px');
+        el.style.setProperty('--tilt', (ux * k * 6).toFixed(1) + 'deg');
+        if (sh) {
+          const far = 2 + lift * 1.1;
+          sh.style.setProperty('--shx', Math.round(-ux * far + s2(ux * k * 6)) + 'px');
+          sh.style.setProperty('--shy', Math.round(-uy * far + s2(uy * k * 6)) + 'px');
+          sh.style.setProperty('--ss', (1 + lift * .02).toFixed(3));
+          sh.style.setProperty('--so', Math.min(1, k * 1.6).toFixed(2));
+          cur.add(sh);
+        }
+        cur.add(el); return;
       }
-      el.style.setProperty('--tilt', (ux * k * 6).toFixed(1) + 'deg');
-      last.push(el);
+      let lift = k * c.lift, tilt = ux * k * c.tilt;
+      if (c.bob) { lift += Math.sin(now * 3 + idx) * 2 * k; anim = true; }          // 물 위에 뜬 듯 둥실
+      if (c.sway) { tilt += Math.sin(now * 4 + idx * 1.7) * 3 * k; anim = true; }   // 바람에 흔들리듯
+      let tx = sn(ux * k * c.pull), ty = sn(uy * k * c.pull - lift);
+      if (c.glitch && Math.random() < .12 * k) { tx += (Math.random() < .5 ? -2 : 2); anim = true; }
+      el.style.setProperty('--wx', tx + 'px');
+      el.style.setProperty('--wy', ty + 'px');
+      el.style.setProperty('--tilt', tilt.toFixed(1) + 'deg');
+      el.style.setProperty('--sc', (1 + k * c.sc).toFixed(3));
+      // 그림자: 아이콘이 움직인 만큼 되돌려 바닥에 두고, 마우스 반대쪽으로 높이만큼 민다
+      const far = (2 + lift) * c.far;
+      el.style.setProperty('--dsx', sn(-tx - ux * far) + 'px');
+      el.style.setProperty('--dsy', sn(-ty - uy * far) + 'px');
+      el.style.setProperty('--dsb', (c.blur * (1 + lift)).toFixed(1) + 'px');
+      el.style.setProperty('--dsc', `rgba(${c.col},${Math.min(c.a, k * 1.6 * c.a).toFixed(2)})`);
+      cur.add(el);
     });
+    last.forEach((el) => { if (!cur.has(el)) clear(el); });
+    last = cur;
+    if (anim && mx > -9999) raf = requestAnimationFrame(frame);
   }
-  document.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
-  document.addEventListener('pointerleave', () => { mx = my = -9999; if (!raf) raf = requestAnimationFrame(frame); });
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  document.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; kick(); }, { passive: true });
+  document.addEventListener('pointerleave', () => { mx = my = -9999; kick(); });
+  new MutationObserver(kick).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-icons'] });
 })();
