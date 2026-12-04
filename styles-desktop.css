@@ -911,6 +911,11 @@ html[data-theme="reel"] :is(.dm-px-new, .dm-px-matrix) { mix-blend-mode: multipl
 .dm-th-prev.p-noir b { background: #111111; border: 1px solid rgba(243,241,236,.72); box-shadow: none; }
 .dm-th-prev.p-noir i { background: #050505; border-bottom: 1px solid #E8CA48; }
 .dm-th-prev.p-noir u { background: #B80F14; }
+/* 화이트 베일: 순백 + 은염 회색 + 혈흔 한 점 */
+.dm-th-prev.p-veil { background: radial-gradient(circle at 72% 45%, rgba(10,10,10,.28) 0 5%, rgba(10,10,10,.06) 20%, transparent 38%), #FFFFFF; }
+.dm-th-prev.p-veil b { background: #FFFFFF; border: 1px solid rgba(10,10,10,.72); box-shadow: none; }
+.dm-th-prev.p-veil i { background: #FFFFFF; border-bottom: 1px solid #0A0A0A; }
+.dm-th-prev.p-veil u { background: #9E0B0F; }
 .dm-th-prev.p-reel u { background: #F4C20D; transform: skewX(-12deg); }
 /* 정답·오답 색: 정답 = 노랑(명중), 오답 = 핏빛 */
 html[data-theme="reel"] { --ok-bg: #F4C20D; --ok-fg: #0E0B08; --ok-bd: #0E0B08; --ok-sh: 3px 3px 0 #0E0B08; --no-bg: #C1121F; --no-fg: #FFF6DC; --no-bd: #0E0B08; --no-sh: 3px 3px 0 #0E0B08;

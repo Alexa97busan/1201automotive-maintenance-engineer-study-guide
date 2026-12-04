@@ -1,0 +1,90 @@
+/* ===== 화이트 베일 (White Veil Studio) — 신부 누아르(styles-noir.css) 위에 얹는 순백 모드 =====
+ * 근거: DESIGN_BRIDE_NOIR.md 2.2 / 1-3 — 순백 스튜디오 보이드, 은염 흑백(#0A0A0A~#D9D9D9), 레이스, 색 장식·그림자 배제, 혈흔색(#9E0B0F) 단 하나.
+ * data-variant="noir veil" 일 때만 켜진다. 누아르 규칙은 변수로 따라오고, 하드코딩된 어두운 면만 여기서 덮는다.
+ * 규칙: 흰 면 위에는 어두운 글자만 (가독성). */
+html[data-variant~="veil"] {
+  --n-void: #FFFFFF; --n-char: #F5F5F3; --n-surface: #FFFFFF; --n-ink: #0A0A0A; --n-muted: #5E5E5E;
+  --n-gold: #0A0A0A; --n-gold-rich: #3A3A3A; --n-ochre: #7A7A7A; --n-crimson: #9E0B0F; --n-crimson-deep: #5A0608;
+  --n-hair: rgba(10,10,10,.72); --n-hair-soft: rgba(10,10,10,.14); --n-dot: rgba(10,10,10,.045);
+  --v-tint: rgba(10,10,10,.05); --v-glass: rgba(255,255,255,.86);
+  --d-paper: #FFFFFF; --d-ink: #0A0A0A; --paper: #FFFFFF; --ink: #0A0A0A;
+  --r-soft: 0 1px 2px rgba(0,0,0,.06), 0 14px 32px -18px rgba(0,0,0,.18); --r-soft-sm: 0 1px 2px rgba(0,0,0,.08);
+  --r-soft-lg: 0 30px 60px -28px rgba(0,0,0,.28), 0 0 0 1px var(--n-hair-soft);
+  --ok-bg: #0A0A0A; --ok-fg: #FFFFFF; --ok-bd: #0A0A0A; --ok-sh: 0 8px 20px -10px rgba(0,0,0,.4);
+  --no-bg: #9E0B0F; --no-fg: #FFFFFF; --no-bd: #9E0B0F; --no-sh: 0 8px 20px -10px rgba(158,11,15,.5);
+  --ok-pix: #FFFFFF,#D9D9D9,#7A7A7A,#3A3A3A,#0A0A0A; --no-pix: #FF8A8C,#9E0B0F,#5A0608,#2A0203,#FFFFFF;
+}
+html[data-variant~="veil"] ::selection { background: #0A0A0A; color: #FFFFFF; }
+
+/* ---------- 바탕: 순백 스튜디오 + 은염 3D 칼 + 레이스 띠 + 먹색 록업 ---------- */
+html[data-variant~="veil"] #live-reel .ln-wall { background-image: url("assets/reel/wall-veil.svg?v=1"); }
+html[data-variant~="veil"] #live-reel .ln-lace { display: block; position: absolute; left: 0; right: 0; top: 0; height: 34px; opacity: .55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='34' viewBox='0 0 48 34'%3E%3Cg fill='none' stroke='%230A0A0A' stroke-width='.7'%3E%3Cpath d='M0 20 Q12 34 24 20 Q36 34 48 20'/%3E%3Cpath d='M0 14 Q12 28 24 14 Q36 28 48 14' stroke-opacity='.5'/%3E%3Ccircle cx='24' cy='8' r='3.2'/%3E%3Ccircle cx='24' cy='8' r='1.2'/%3E%3Ccircle cx='0' cy='8' r='3.2'/%3E%3Ccircle cx='48' cy='8' r='3.2'/%3E%3Ccircle cx='12' cy='26' r='1'/%3E%3Ccircle cx='36' cy='26' r='1'/%3E%3C/g%3E%3Cpath d='M0 0H48' stroke='%230A0A0A' stroke-width='1'/%3E%3C/svg%3E") 0 0 / 48px 34px repeat-x; }
+#live-reel .ln-lace { display: none; }
+html[data-variant~="veil"] #live-reel .ln-credit { color: #0A0A0A; top: 5vh; }
+html[data-variant~="veil"] #live-reel .ln-sw { background: linear-gradient(135deg, #0A0A0A 25%, #7A7A7A 50%, #0A0A0A 75%); -webkit-background-clip: text; background-clip: text; filter: none; }
+html[data-variant~="veil"] #live-reel .ln-sf { color: #0A0A0A; }
+html[data-variant~="veil"] #live-reel .ln-lead { color: #3A3A3A; }
+html[data-variant~="veil"] #live-reel .ln-divider { color: #9E0B0F; }
+html[data-variant~="veil"] #live-reel .ln-credits, html[data-variant~="veil"] #live-reel .ln-insets figcaption { color: #0A0A0A; }
+html[data-variant~="veil"] #live-reel .ln-insets { top: 11vh; }
+/* 은염 액자: 크림슨 베일 없이 흑백만. 마우스를 올리면 대비가 살아난다 */
+html[data-variant~="veil"] #live-reel .ln-frame { background-color: #FFFFFF; border-color: rgba(10,10,10,.78); }
+html[data-variant~="veil"] #live-reel .ln-frame.f1 { background-image: url("assets/reel/veil-inset-1.webp?v=1"); }
+html[data-variant~="veil"] #live-reel .ln-frame.f2 { background-image: url("assets/reel/veil-inset-2.webp?v=1"); }
+html[data-variant~="veil"] #live-reel .ln-frame::before { filter: grayscale(1) contrast(1.05); transition: filter .5s var(--n-ease); }
+html[data-variant~="veil"] #live-reel .ln-frame:hover::before { filter: grayscale(1) contrast(1.35); }
+html[data-variant~="veil"] #live-reel .ln-frame::after { display: none; }
+html[data-variant~="veil"] #live-reel .ln-frame span { background: rgba(255,255,255,.88); color: #0A0A0A; border-color: rgba(10,10,10,.2); }
+/* 은염 입자: 흰 바탕엔 어두운 입자를 곱한다 (.09) */
+html[data-theme="reel"][data-variant~="veil"]:not(.embed) body::after { opacity: .09; mix-blend-mode: multiply; filter: none; }
+
+/* ---------- 바탕화면 아이콘·메뉴·창·작업줄 ---------- */
+html[data-variant~="veil"] .dm-ico-label { background: var(--v-glass); color: #0A0A0A; }
+html[data-variant~="veil"] .dm-icon:hover .dm-ico-label { border-color: #0A0A0A; color: #0A0A0A; }
+html[data-variant~="veil"] .dm-icon.sel .dm-ico-label { background: #0A0A0A; color: #FFFFFF; border-color: #0A0A0A; box-shadow: none; }
+html[data-variant~="veil"] .dm-icon .dm-ico-img img { filter: drop-shadow(0 4px 6px rgba(0,0,0,.18)); }
+html[data-variant~="veil"] .dm-marquee { background: var(--v-tint); }
+html[data-variant~="veil"] .dm-ctx, html[data-variant~="veil"].mode-desktop .dm-menu { background: rgba(255,255,255,.97); }
+html[data-variant~="veil"] .dm-ctx-item:hover, html[data-variant~="veil"].mode-desktop .dm-menu-item:hover { background: #0A0A0A; color: #FFFFFF; }
+html[data-variant~="veil"] .dm-win { background: #FFFFFF; }
+html[data-variant~="veil"] .dm-win-bar { background: var(--v-glass); color: #0A0A0A; }
+html[data-variant~="veil"] .dm-win-btn:hover { background: var(--v-tint); }
+html[data-variant~="veil"] .dm-win-btn[data-act="close"]:hover { color: #FFFFFF; }
+html[data-variant~="veil"].mode-desktop .dm-taskbar { background: var(--v-glass); }
+html[data-variant~="veil"].mode-desktop .dm-taskbar::before { background: linear-gradient(90deg, transparent, #0A0A0A 20%, #9E0B0F 50%, #0A0A0A 80%, transparent); opacity: .5; }
+html[data-variant~="veil"].mode-desktop .dm-start:hover { color: #9E0B0F; }
+html[data-variant~="veil"].mode-desktop .dm-task-btn.on { background: var(--v-tint); }
+html[data-theme="reel"][data-variant~="veil"].mode-desktop .dm-live-btn[aria-pressed="true"], html[data-variant~="veil"].mode-desktop .dm-taskbar .dm-live-btn[aria-pressed="true"] { background: var(--v-tint); color: #0A0A0A; border-color: #0A0A0A; }
+
+/* ---------- 문제 창(embed)과 사이트 화면 ---------- */
+html[data-variant~="veil"] body, html[data-variant~="veil"].embed body { background-color: #FFFFFF; background-image: radial-gradient(var(--n-dot) 1.15px, transparent 1.15px); background-size: 5px 5px; color: #0A0A0A; }
+html[data-variant~="veil"] .hdr { background: var(--v-glass); }
+html[data-variant~="veil"] .page-title::after { filter: grayscale(1) contrast(1.1) drop-shadow(0 4px 8px rgba(0,0,0,.15)); }
+html[data-variant~="veil"] .page-title::first-letter { color: #9E0B0F; }
+html[data-variant~="veil"] .card, html[data-variant~="veil"].embed .card, html[data-variant~="veil"] .block, html[data-variant~="veil"] table {
+  background: #FFFFFF none; border-color: rgba(10,10,10,.16); color: #0A0A0A; box-shadow: var(--r-soft); }
+html[data-variant~="veil"] .stat-num, html[data-variant~="veil"] .card .stat-num { color: #0A0A0A; text-shadow: none; }
+html[data-variant~="veil"] .btn:hover:not(:disabled) { background: var(--v-tint); color: #0A0A0A; border-color: #0A0A0A; }
+html[data-variant~="veil"] .btn.primary:hover:not(:disabled), html[data-variant~="veil"] .btn.gold:hover:not(:disabled) { background: #9E0B0F; border-color: #9E0B0F; color: #FFFFFF; }
+html[data-variant~="veil"] .btn.on { background: var(--v-tint); }
+html[data-variant~="veil"] .btn:disabled { color: #8A8A8A; border-color: rgba(10,10,10,.1); }
+html[data-variant~="veil"] .choice:not(.ok):not(.no-ok) { background: #FFFFFF; }
+html[data-variant~="veil"] .choice:not(.ok):not(.no-ok):hover:not(:disabled) { background: #F5F5F3; border-color: #0A0A0A; }
+html[data-variant~="veil"] .choice.sel:not(.ok):not(.no-ok) { background: #F0F0EE; border-color: #0A0A0A; }
+html[data-variant~="veil"] .explain, html[data-variant~="veil"] .explain p, html[data-variant~="veil"] .hint-box p, html[data-variant~="veil"] .hint-list li { color: #1E1E1E; }
+html[data-variant~="veil"] .explain strong, html[data-variant~="veil"] .hint-title { color: #9E0B0F; }
+html[data-variant~="veil"] .hint-box { background: #F5F5F3; }
+html[data-variant~="veil"] .toast, html[data-variant~="veil"] .fb-toast { background: #FFFFFF; color: #0A0A0A; border-color: #0A0A0A; box-shadow: 0 18px 40px -16px rgba(0,0,0,.3); }
+html[data-variant~="veil"] .count-opt:hover { background: var(--v-tint); color: #0A0A0A; border-color: #0A0A0A; }
+html[data-variant~="veil"] .count-opt.on { box-shadow: 0 10px 22px -12px rgba(0,0,0,.4); }
+html[data-variant~="veil"] .bar { background: #EDEDEB; }
+html[data-variant~="veil"] .bar > span { background: linear-gradient(90deg, #3A3A3A, #0A0A0A); }
+
+/* ---------- 커서·전환 ---------- */
+html[data-variant~="veil"] .n-cursor i { border-color: #0A0A0A; }
+html[data-variant~="veil"] .n-cursor.hov i { border-color: #9E0B0F; }
+html[data-variant~="veil"] .n-cursor b { background: #9E0B0F; }
+html[data-variant~="veil"] #theme-fx .ts-slash { background: linear-gradient(90deg, transparent, #FFFFFF 12%, #D9D9D9 60%, transparent); box-shadow: 0 0 10px #FFFFFF, 0 0 30px #7A7A7A, 0 0 60px #9E0B0F; }
+html[data-variant~="veil"] #theme-fx .ts-lip { background: linear-gradient(90deg, transparent, #FFFFFF 10%, #7A7A7A 50%, #FFFFFF 90%, transparent); box-shadow: 0 0 10px #D9D9D9, 0 0 22px #9E0B0F; }
+html[data-variant~="veil"] #theme-fx .ts-drop { background: #9E0B0F; box-shadow: 0 0 0 1px #5A0608; }

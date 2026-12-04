@@ -3,7 +3,7 @@
   const root = document.documentElement;
   if (root.classList.contains('embed') || !window.matchMedia('(pointer: fine)').matches) return;
   let el = null, x = -100, y = -100, cx = -100, cy = -100, raf = 0;
-  const on = () => root.getAttribute('data-variant') === 'noir' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const on = () => /\bnoir\b/.test(root.getAttribute('data-variant') || '') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function tick() { cx += (x - cx) * 0.22; cy += (y - cy) * 0.22; el.style.transform = 'translate(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px)'; raf = requestAnimationFrame(tick); }
   function sync() {
     const want = on();

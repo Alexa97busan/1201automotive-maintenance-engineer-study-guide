@@ -288,7 +288,24 @@ def wall_noir():
     open(os.path.join(OUT, 'wall-noir.svg'), 'w').write(svg)
 
 
+def wall_veil():
+    """화이트 베일 바탕: 순백 스튜디오(가장자리만 아주 옅은 은회색) + 은염 흑백 3D 일본도(scripts/blender_veil_katana.py). 구도는 wall_katana와 같다."""
+    import base64
+    W, H = 1600, 1000
+    k3d = base64.b64encode(open(os.path.join(OUT, 'veil-katana-3d.webp'), 'rb').read()).decode()
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMaxYMid slice">
+<defs><radialGradient id="sw" cx="68%" cy="45%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#FAFAF9"/><stop offset="1" stop-color="#E6E6E4"/></radialGradient></defs>
+<rect width="{W}" height="{H}" fill="url(#sw)"/>
+<g transform="translate(1185 500) rotate(-4)">
+  <image x="-200" y="-720" width="460" height="1890" preserveAspectRatio="none" href="data:image/webp;base64,{k3d}"/>
+</g>
+</svg>'''
+    open(os.path.join(OUT, 'wall-veil.svg'), 'w').write(svg)
+
+
 paper_sheet()
 wall_katana()
 if os.path.exists(os.path.join(OUT, 'noir-katana-3d.webp')):
     wall_noir()
+if os.path.exists(os.path.join(OUT, 'veil-katana-3d.webp')):
+    wall_veil()
