@@ -5,7 +5,7 @@
    기록 키: study-exam-special-v1 = { draft: {id: answers}, history: {id: {answers, marks, ts}} } */
 (function () {
   const KEY = 'study-exam-special-v1';
-  const LIST = [{ id: '1203', file: 'data/exam_1203.json' }, { id: 'ai1', file: 'data/exam_ai1.json' }, { id: 'ai2', file: 'data/exam_ai2.json' }, { id: 'ai3', file: 'data/exam_ai3.json' }, { id: 'ai4', file: 'data/exam_ai4.json' }, { id: 'ai5', file: 'data/exam_ai5.json' }, { id: 'ai6', file: 'data/exam_ai6.json' }];
+  const LIST = [1, 2, 3, 4].map((n) => ({ id: '1204-' + n, file: 'data/exam_1204-' + n + '.json' })).concat([{ id: '1203', file: 'data/exam_1203.json' }, { id: 'ai1', file: 'data/exam_ai1.json' }, { id: 'ai2', file: 'data/exam_ai2.json' }, { id: 'ai3', file: 'data/exam_ai3.json' }, { id: 'ai4', file: 'data/exam_ai4.json' }, { id: 'ai5', file: 'data/exam_ai5.json' }, { id: 'ai6', file: 'data/exam_ai6.json' }]);
   const cache = {};
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const NUM = ['①', '②', '③', '④', '⑤'];
@@ -16,7 +16,7 @@
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { draft: {}, history: {} }; } catch (e) { return { draft: {}, history: {} }; } }
   function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
   async function get(id) {
-    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261203za').then((r) => r.json()); }
+    if (!cache[id]) { const m = LIST.find((x) => x.id === String(id)); cache[id] = await fetch(m.file + '?v=20261204a').then((r) => r.json()); }
     return cache[id];
   }
   const norm = (s) => String(s || '').toLowerCase().replace(/[\s()]/g, '');
