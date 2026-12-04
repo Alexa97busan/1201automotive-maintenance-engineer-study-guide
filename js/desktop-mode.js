@@ -166,7 +166,7 @@
       + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=7" alt="" />`
       + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=6" alt="" />`
       + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=6" alt="" />`
-      + `<img class="dm-px dm-px-ios" draggable="false" src="assets/desk-icons/ios-${n}.png?v=2" alt="" />`
+      + `<img class="dm-px dm-px-ios" draggable="false" src="assets/desk-icons/ios-${n}.png?v=3" alt="" />`
       + `<img class="dm-px dm-px-reel" draggable="false" src="assets/desk-icons/reel-${n}.png?v=5" alt="" />`
       + `<img class="dm-px dm-px-noir" draggable="false" src="assets/desk-icons/noir-${n}.svg?v=3" alt="" />`
       + `<img class="dm-px dm-px-veil" draggable="false" src="assets/desk-icons/veil-${n}.svg?v=3" alt="" />`;
