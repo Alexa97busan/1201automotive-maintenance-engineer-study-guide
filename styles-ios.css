@@ -319,114 +319,161 @@ html.embed #live-ios { display: none; }
 /* 밝은 하늘·구름 위에서도 아이콘 이름이 읽히도록 반투명 남색 띠 */
 html[data-theme="ios"] .dm-ico-label { background: rgba(18, 42, 70, 0.5); border-radius: 6px; padding: 1px 6px; text-shadow: none; }
 
-/* ================= iOS 6 덧입히기 ================= */
+/* ================= iOS 6 덧입히기 — ~/Pictures/design.md/apple ios6/DESIGN.md 규칙 그대로 =================
+ * 1) 50/51 이분할 광택  2) 레터프레스 글씨(어두운 바탕 음각 0 -1px / 밝은 바탕 양각 0 1px)  3) 재질(핀스트라이프·다크 리넨)
+ * 4) 3겹 입체(바깥 1px 진한 선 + 위 1px 흰 림 + 그림자)  5) 위에서 내리비치는 단일 광원
+ */
 :root {
-  --i-blue: #2A63C4; --i-sel: linear-gradient(#058CF5, #015FE6); --i-ink: #1C1C1E; --i-sub: #4C566C; --i-cell: #FFFFFF; --i-line: #ABABAB;
-  /* 내비게이션 바: 위쪽 반이 밝고 가운데에서 꺾이는 광택 */
-  --i-bar: linear-gradient(#B0BCCD 0%, #8B9DB5 50%, #7F92AC 51%, #6D84A2 100%);
-  --i-btn: linear-gradient(#FDFDFD 0%, #EFEFEF 50%, #E2E2E2 51%, #D9D9D9 100%);
-  --i-btn-blue: linear-gradient(#7BA4E6 0%, #3E74D3 50%, #2A63C4 51%, #2D69CB 100%);
-  --i-btn-dark: linear-gradient(#8A9BB3 0%, #61789A 50%, #4F6789 51%, #4C6487 100%);
-  --i-stripe: repeating-linear-gradient(90deg, #C5CCD4 0 5px, #CBD2D9 5px 7px);
-  --d-paper: #FFFFFF; --d-ink: #1C1C1E; --d-navy: #4C6487; --d-sky: #6D84A2; --d-pink: #2A63C4; --d-mint: #DDEBFB;
-  --c-title: var(--i-bar);
-  --font-pixel: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  --font-body: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  /* 2.1 시스템 크롬 */
+  --ios6-navbar-bg: linear-gradient(180deg, #B0BCCD 0%, #889BB3 50%, #7388A5 51%, #5C7391 100%);
+  --ios6-navbar-border: #2D3B4D;
+  --ios6-btn-blue: linear-gradient(180deg, #6BA5F2 0%, #377FE0 50%, #246BC9 51%, #1B59B0 100%);
+  --ios6-btn-blue-hi: linear-gradient(180deg, #7DB2F5 0%, #458BE6 50%, #2E77D3 51%, #2263BC 100%);
+  --ios6-btn-slate: linear-gradient(180deg, #8AA0BC 0%, #587192 50%, #486182 51%, #3B5272 100%);
+  --ios6-btn-slate-hi: linear-gradient(180deg, #9AAEC8 0%, #66809F 50%, #546E90 51%, #465F80 100%);
+  --ios6-btn-red: linear-gradient(180deg, #EC7070 0%, #D83636 50%, #C12020 51%, #A41414 100%);
+  --ios6-btn-red-hi: linear-gradient(180deg, #F08282 0%, #E04444 50%, #CB2C2C 51%, #B01C1C 100%);
+  --ios6-btn-grey: linear-gradient(180deg, #FFFFFF 0%, #E4E4E4 50%, #D4D4D4 51%, #C6C6C6 100%);
+  --ios6-btn-grey-hi: linear-gradient(180deg, #FFFFFF 0%, #EEEEEE 50%, #E0E0E0 51%, #D3D3D3 100%);
+  --ios6-btn-green: linear-gradient(180deg, #C2F37C 0%, #92DF40 50%, #7AD228 51%, #68BE1C 100%);
+  --ios6-pinstripe-base: #CBD2D8;
+  --ios6-pinstripes: repeating-linear-gradient(90deg, rgba(255,255,255,.14) 0 1px, transparent 1px 6px);
+  --ios6-linen-dark: #2F343C;
+  --ios6-linen: repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px);
+  --ios6-alert-glass: linear-gradient(180deg, rgba(64,84,116,.94) 0%, rgba(24,42,74,.96) 50%, rgba(16,32,62,.98) 100%);
+  --ios6-badge-red: linear-gradient(180deg, #F36262 0%, #D71818 50%, #B80D0D 100%);
+  --ios6-switch-on: linear-gradient(180deg, #0066CC 0%, #1D86E8 60%, #48A7FF 100%);
+  --ios6-select: linear-gradient(180deg, #058CF5 0%, #015FE6 100%);
+  --ios6-press-dark: 0 -1px 0 rgba(0,0,0,.55);   /* 음각 */
+  --ios6-press-light: 0 1px 0 rgba(255,255,255,.85); /* 양각 */
+  --ios6-rim: inset 0 1px 0 rgba(255,255,255,.4);
+  /* 예전 이름(다른 파일이 쓰는 것)도 같은 값으로 */
+  --i-blue: #1B59B0; --i-sel: var(--ios6-select); --i-ink: #000000; --i-sub: #4C566C; --i-cell: #FFFFFF; --i-line: #ABACAD;
+  --i-bar: var(--ios6-navbar-bg); --i-btn: var(--ios6-btn-grey); --i-btn-blue: var(--ios6-btn-blue); --i-btn-dark: var(--ios6-btn-slate);
+  --i-stripe: var(--ios6-pinstripes);
+  --d-paper: #FFFFFF; --d-ink: #000000; --d-navy: #486182; --d-sky: #5C7391; --d-pink: #246BC9; --d-mint: #DDEBFB;
+  --c-title: var(--ios6-navbar-bg);
+  --font-pixel: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif;
+  --font-body: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif;
 }
-body { background: #CBD2D9 var(--i-stripe); color: var(--i-ink); }
-html.embed body { background: #CBD2D9 var(--i-stripe); }
-.label, .page-title .label { text-transform: none; color: var(--i-sub); text-shadow: 0 1px 0 rgba(255,255,255,.8); font-weight: 700; }
-.page-title { text-transform: none; font-weight: 700; color: #4C566C; text-shadow: 0 1px 0 #FFFFFF; }
-a { color: var(--i-blue); }
+/* 4.1 묶음 표 핀스트라이프 바탕 */
+body, html.embed body { background: var(--ios6-pinstripe-base) var(--ios6-pinstripes); color: #000000; font-family: var(--font-body); }
+.label, .page-title .label { text-transform: none; color: var(--i-sub); text-shadow: var(--ios6-press-light); font-weight: 700; }
+.page-title { text-transform: none; font-weight: 700; color: #4C566C; text-shadow: var(--ios6-press-light); }
+a { color: #1B59B0; }
 a:hover { background: transparent; color: #0A4FB3; }
 
-/* 머리 막대 = 내비게이션 바 */
-.hdr { background: var(--i-bar); border-bottom: 1px solid #2D3642; box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
-.brand, .brand:hover { color: #FFFFFF; text-shadow: 0 -1px 0 rgba(0,0,0,.45); }
-.brand-mark { background: var(--i-btn-blue); color: #FFFFFF; border: 1px solid #1F3F78; border-radius: 6px; }
-.nav a { color: #FFFFFF; text-shadow: 0 -1px 0 rgba(0,0,0,.45); text-transform: none; border-radius: 5px; font-weight: 700; }
-.nav a:hover { background: rgba(255,255,255,.18); color: #FFFFFF; }
-.nav a.active { background: var(--i-btn-dark); color: #FFFFFF; border: 1px solid #2D3E58; box-shadow: inset 0 1px 2px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.3); }
+/* 5.1 머리 막대 = UINavigationBar (스틸 블루, 아래 1px #2D3B4D, 제목 음각) */
+.hdr { background: var(--ios6-navbar-bg); border-bottom: 1px solid var(--ios6-navbar-border); box-shadow: var(--ios6-rim), 0 1px 3px rgba(0,0,0,.35); }
+.brand, .brand:hover { color: #FFFFFF; text-shadow: var(--ios6-press-dark); font-weight: 700; }
+.brand-mark { background: var(--ios6-btn-blue); color: #FFFFFF; border: 1px solid #1B3E73; border-radius: 6px; box-shadow: var(--ios6-rim), 0 1px 0 rgba(255,255,255,.25); text-shadow: var(--ios6-press-dark); }
+.nav a { color: #FFFFFF; text-shadow: var(--ios6-press-dark); text-transform: none; border-radius: 5px; font-weight: 700; border: 1px solid transparent; }
+.nav a:hover { background: rgba(255,255,255,.16); color: #FFFFFF; }
+.nav a.active { background: var(--ios6-btn-slate); color: #FFFFFF; border-color: #2D3B4D; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 1px 0 rgba(255,255,255,.3); }
 .settings { background: transparent; border-bottom: 0; box-shadow: none; }
 
-/* 카드 = 묶음 표(그룹 셀): 흰 바탕, 회색 선, 둥근 10px, 아래 흰 선 */
-.card, .block, .recall, table { background: var(--i-cell); border: 1px solid var(--i-line); border-radius: 10px; box-shadow: 0 1px 0 rgba(255,255,255,.9); }
-.card h3, .card-title-row { background: var(--i-bar); color: #FFFFFF; text-shadow: 0 -1px 0 rgba(0,0,0,.45); text-transform: none; font-weight: 700; border-bottom: 1px solid #2D3642; }
+/* 5.2 카드 = UITableView 묶음 셀: 흰 바탕, #ABACAD 테두리, 10px, 아래 흰 선 */
+.card, .block, .recall, table { background: #FFFFFF; border: 1px solid #ABACAD; border-radius: 10px; box-shadow: 0 1px 0 rgba(255,255,255,.7); }
+/* 묶음 머리글: 막대가 아니라 핀스트라이프 위 양각 글씨(14px #4C566C) */
+.card h3, .card-title-row, .count-pick-head h3 { background: none; color: #4C566C; text-shadow: var(--ios6-press-light); text-transform: none; font-weight: 700; border: 0; border-bottom: 1px solid #E0E0E0; }
 .card-title-row h3 { background: transparent; border: 0; }
-.block-head, th { background: var(--i-bar); color: #FFFFFF; text-shadow: 0 -1px 0 rgba(0,0,0,.4); text-transform: none; border-radius: 5px; }
-th { border-radius: 0; }
-.block.exam .block-head { background: var(--i-btn-blue); color: #FFFFFF; border: 1px solid #1F3F78; }
-.stat-num { color: #385487; text-shadow: 0 1px 0 #FFFFFF; font-weight: 700; }
+.count-pick-head h3 { border: 0; padding: 0; }
+.block-head { background: var(--ios6-navbar-bg); color: #FFFFFF; text-shadow: var(--ios6-press-dark); text-transform: none; border: 1px solid var(--ios6-navbar-border); border-radius: 6px; box-shadow: var(--ios6-rim); }
+th { background: var(--ios6-navbar-bg); color: #FFFFFF; text-shadow: var(--ios6-press-dark); text-transform: none; border-radius: 0; }
+td { border-color: #E0E0E0; }
+.block.exam .block-head { background: var(--ios6-btn-blue); color: #FFFFFF; border: 1px solid #1B3E73; }
+.stat-num { color: #385487; text-shadow: var(--ios6-press-light); font-weight: 700; }
 
-/* 버튼 = 둥근 광택 버튼 (밝은 회색 / 파랑) */
-.btn { background: var(--i-btn); color: #4C566C; border: 1px solid #A3A3A3; border-radius: 8px; box-shadow: 0 1px 0 rgba(255,255,255,.8), inset 0 1px 0 #FFFFFF; text-transform: none; font-weight: 700; text-shadow: 0 1px 0 #FFFFFF; }
-.btn:hover:not(:disabled) { background: linear-gradient(#FFFFFF, #F4F4F4 50%, #E9E9E9 51%, #E2E2E2); color: #385487; }
-.btn:active:not(:disabled) { transform: none; background: linear-gradient(#D5D5D5, #E8E8E8); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); }
-.btn.primary, .btn.gold, .btn.on { background: var(--i-btn-blue); color: #FFFFFF; border-color: #1F3F78; text-shadow: 0 -1px 0 rgba(0,0,0,.35); box-shadow: 0 1px 0 rgba(255,255,255,.6), inset 0 1px 0 rgba(255,255,255,.35); }
-.btn.primary:hover:not(:disabled), .btn.gold:hover:not(:disabled) { background: linear-gradient(#8CB2EE, #4A80DD 50%, #3570D2 51%, #3A76D8); color: #FFFFFF; }
-.btn.danger { background: linear-gradient(#F29A93, #D93A2F 50%, #C9261C 51%, #CC2B21); color: #FFFFFF; border: 1px solid #7E1610; border-style: solid; text-shadow: 0 -1px 0 rgba(0,0,0,.35); }
-.btn.danger:hover:not(:disabled) { background: linear-gradient(#F5A9A3, #E0473C 50%, #D0332A 51%, #D4382E); color: #FFFFFF; }
-.btn.sm { box-shadow: inset 0 1px 0 #FFFFFF; }
-.chip { background: linear-gradient(#F4F4F4, #DADADA); color: #4C566C; border: 1px solid #A3A3A3; border-radius: 999px; text-transform: none; font-weight: 700; }
-.chip.ink, .chip.gold { background: var(--i-btn-blue); color: #FFFFFF; border-color: #1F3F78; }
+/* 버튼 = 50/51 광택 + 3겹 입체 */
+.btn { background: var(--ios6-btn-grey); color: #4C566C; border: 1px solid #8E8E8E; border-radius: 8px; box-shadow: inset 0 1px 0 #FFFFFF, 0 1px 1px rgba(0,0,0,.25); text-transform: none; font-weight: 700; text-shadow: var(--ios6-press-light); }
+.btn:hover:not(:disabled) { background: var(--ios6-btn-grey-hi); color: #385487; }
+.btn:active:not(:disabled) { transform: none; background: linear-gradient(180deg, #C6C6C6, #DDDDDD); box-shadow: inset 0 1px 3px rgba(0,0,0,.4); }
+.btn.primary, .btn.gold, .btn.on { background: var(--ios6-btn-blue); color: #FFFFFF; border-color: #1B3E73; text-shadow: var(--ios6-press-dark); box-shadow: var(--ios6-rim), 0 1px 1px rgba(0,0,0,.3); }
+.btn.primary:hover:not(:disabled), .btn.gold:hover:not(:disabled), .btn.on:hover:not(:disabled) { background: var(--ios6-btn-blue-hi); color: #FFFFFF; }
+.btn.primary:active:not(:disabled), .btn.gold:active:not(:disabled) { background: linear-gradient(180deg, #1B59B0, #246BC9); box-shadow: inset 0 1px 3px rgba(0,0,0,.45); }
+.btn.danger { background: var(--ios6-btn-red); color: #FFFFFF; border: 1px solid #6E0D0D; border-style: solid; text-shadow: var(--ios6-press-dark); box-shadow: var(--ios6-rim), 0 1px 1px rgba(0,0,0,.3); }
+.btn.danger:hover:not(:disabled) { background: var(--ios6-btn-red-hi); color: #FFFFFF; }
+.btn.sm { box-shadow: inset 0 1px 0 #FFFFFF, 0 1px 1px rgba(0,0,0,.2); }
+.btn.primary.sm, .btn.on.sm { box-shadow: var(--ios6-rim); }
+/* 칩 = 세그먼트 조각 */
+.chip { background: var(--ios6-btn-grey); color: #4C566C; border: 1px solid #8E8E8E; border-radius: 999px; text-transform: none; font-weight: 700; text-shadow: var(--ios6-press-light); box-shadow: inset 0 1px 0 #FFFFFF; }
+.chip.ink, .chip.gold { background: var(--ios6-btn-slate); color: #FFFFFF; border-color: #2D3B4D; text-shadow: var(--ios6-press-dark); box-shadow: var(--ios6-rim); }
 
-/* 보기 = 표 셀. 고르면 iOS 파란 선택 띠 */
-.choice { background: #FFFFFF; border: 1px solid var(--i-line); border-radius: 10px; color: var(--i-ink); box-shadow: 0 1px 0 rgba(255,255,255,.8); }
-.choice:hover:not(:disabled) { background: #F2F6FC; color: var(--i-ink); }
-.choice:hover:not(:disabled) .no { color: var(--i-blue); }
-.choice .no { color: var(--i-blue); font-weight: 700; }
-.choice.sel, .choice.sel:hover:not(:disabled) { background: var(--i-sel); color: #FFFFFF; border-color: #0350B8; text-shadow: 0 -1px 0 rgba(0,0,0,.25); }
+/* 보기 = 표 셀. 누르면 iOS 파란 선택 띠 */
+.choice { background: #FFFFFF; border: 1px solid #ABACAD; border-radius: 10px; color: #000000; box-shadow: 0 1px 0 rgba(255,255,255,.7); }
+.choice:hover:not(:disabled) { background: #F3F6FA; color: #000000; }
+.choice:hover:not(:disabled) .no { color: #1B59B0; }
+.choice .no { color: #385487; font-weight: 700; }
+.choice.sel, .choice.sel:hover:not(:disabled) { background: var(--ios6-select); color: #FFFFFF; border-color: #0350B8; text-shadow: var(--ios6-press-dark); }
 .choice.sel .no, .choice.sel:hover:not(:disabled) .no { color: #FFFFFF; }
-.answer-line .ans { background: var(--i-btn-blue); color: #FFFFFF; border-radius: 5px; }
-.explain { border-top: 1px solid #C8C7CC; }
+.answer-line .ans { background: var(--ios6-btn-blue); color: #FFFFFF; border-radius: 5px; text-shadow: var(--ios6-press-dark); }
+.explain { border-top: 1px solid #E0E0E0; }
 
-/* 진도 막대 = UIProgressView */
-.bar { height: 11px; border: 1px solid #8A95A3; border-radius: 6px; background: linear-gradient(#B9C1CB, #E8ECF0); box-shadow: inset 0 1px 2px rgba(0,0,0,.3); }
+/* UIProgressView: 오목한 회색 홈 + 광택 파란 채움 */
+.bar { height: 11px; border: 1px solid #6E7883; border-radius: 6px; background: linear-gradient(180deg, #989898, #D8D8D8); box-shadow: inset 0 1px 2px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.7); }
 .bar.thin { height: 9px; }
-.bar > span { border-radius: 6px; background: linear-gradient(#9CC1F7, #3B7CE0 50%, #2A6AD4 51%, #3C7DE0); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+.bar > span { border-radius: 6px; background: var(--ios6-btn-blue); box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
 
-/* 입력칸: 안쪽 그림자 흰 칸, 검색칸은 알약 */
-input[type="search"], input[type="number"], input[type="text"], select, .recall textarea { background: #FFFFFF; border: 1px solid #8F8F8F; border-radius: 6px; box-shadow: inset 0 1px 2px rgba(0,0,0,.3); color: var(--i-ink); }
+/* 입력칸: 오목(위쪽 안 그림자). 검색칸은 알약 UISearchBar */
+input[type="search"], input[type="number"], input[type="text"], select, .recall textarea { background: #FFFFFF; border: 1px solid #8F8F8F; border-radius: 6px; box-shadow: inset 0 1px 3px rgba(0,0,0,.4), 0 1px 0 rgba(255,255,255,.7); color: #000000; }
 input[type="search"] { border-radius: 999px; padding-left: 14px; }
-input:focus, select:focus, textarea:focus { outline: 2px solid rgba(42,99,196,.55); outline-offset: 0; }
-.toggle input { accent-color: #0A7BF3; }
+input:focus, select:focus, textarea:focus { outline: 2px solid rgba(27,89,176,.55); outline-offset: 0; }
 .list li { border-bottom: 1px solid #E0E0E0; }
 
+/* 5.3 UISwitch: 체크박스를 ON/OFF 알약 스위치로 (오목한 트랙 + 흰 금속 썸) */
+html[data-theme="ios"] input[type="checkbox"] { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 60px; height: 24px; margin: 0; border-radius: 12px; cursor: pointer; overflow: hidden;
+  border: 1px solid #8A8A8A; background: linear-gradient(180deg, #B8B8B8 0%, #E5E5E5 45%, #F5F5F5 100%); box-shadow: inset 0 2px 4px rgba(0,0,0,.35); transition: background .18s ease, border-color .18s ease; }
+html[data-theme="ios"] input[type="checkbox"]::after { content: "OFF"; position: absolute; right: 7px; top: 0; bottom: 0; display: flex; align-items: center; font: 700 10px/1 var(--font-body); color: #6E6E6E; text-shadow: 0 1px 0 #FFFFFF; }
+html[data-theme="ios"] input[type="checkbox"]::before { content: ""; position: absolute; left: -1px; top: -1px; width: 24px; height: 24px; border-radius: 50%; z-index: 1;
+  background: linear-gradient(180deg, #FFFFFF 0%, #DCDCDC 100%); border: 1px solid #888888; box-shadow: 0 1px 3px rgba(0,0,0,.45), inset 0 1px 0 #FFFFFF; transition: left .18s ease; }
+html[data-theme="ios"] input[type="checkbox"]:checked { background: var(--ios6-switch-on); border-color: #0F4C8F; }
+html[data-theme="ios"] input[type="checkbox"]:checked::after { content: "ON"; right: auto; left: 9px; color: #FFFFFF; text-shadow: var(--ios6-press-dark); }
+html[data-theme="ios"] input[type="checkbox"]:checked::before { left: 35px; }
+html[data-theme="ios"] input[type="checkbox"]:focus-visible { outline: 2px solid rgba(27,89,176,.6); outline-offset: 2px; }
+/* UISlider: 오목 회색 홈 + 흰 금속 둥근 썸 */
+html[data-theme="ios"] input[type="range"] { -webkit-appearance: none; appearance: none; height: 9px; border-radius: 5px; background: linear-gradient(180deg, #989898, #D8D8D8); box-shadow: inset 0 1px 2px rgba(0,0,0,.5); border: 0; outline: none; }
+html[data-theme="ios"] input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(180deg, #FFFFFF, #CFCFCF); border: 1px solid #777777; box-shadow: 0 1px 3px rgba(0,0,0,.5); cursor: pointer; }
+html[data-theme="ios"] input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(180deg, #FFFFFF, #CFCFCF); border: 1px solid #777777; box-shadow: 0 1px 3px rgba(0,0,0,.5); cursor: pointer; }
+
 /* 알림(토스트) = 검은 반투명 HUD */
-.toast { background: rgba(0,0,0,.78); color: #FFFFFF; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.4); font-weight: 700; }
+.toast { background: rgba(0,0,0,.78); color: #FFFFFF; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.4); font-weight: 700; text-shadow: var(--ios6-press-dark); }
 
 /* ---------- 바탕화면 모드 ---------- */
 #live-ios { background-color: #1F5A48; }
+/* 3.1 아이콘 이름: 11~12px 굵게 흰 글씨 + 0 1px 2px 그림자 */
 html[data-theme="ios"] .dm-icon { color: #FFFFFF; font-family: var(--font-body); }
-html[data-theme="ios"] .dm-ico-label { background: transparent; color: #FFFFFF; font-weight: 700; text-shadow: 0 1px 1px #000, 0 0 3px rgba(0,0,0,.6); padding: 1px 4px; border-radius: 5px; }
+html[data-theme="ios"] .dm-ico-label { background: transparent; color: #FFFFFF; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.85); padding: 1px 4px; border-radius: 5px; }
 html[data-theme="ios"] .dm-icon:hover, html[data-theme="ios"] .dm-icon:focus-visible { background: transparent; border-color: transparent; }
 html[data-theme="ios"] .dm-icon.sel { background: rgba(0,0,0,.18); border-color: rgba(255,255,255,.35); border-radius: 12px; }
 html[data-theme="ios"] .dm-icon.sel .dm-ico-label { background: rgba(0,0,0,.45); text-shadow: none; }
 html[data-theme="ios"] .dm-marquee { border: 1px solid rgba(255,255,255,.8); background: rgba(255,255,255,.15); }
 html[data-theme="ios"] .dm-snap { background: rgba(255,255,255,.12); border: 2px dashed rgba(255,255,255,.7); border-radius: 12px; }
-/* 창: 위쪽만 둥근 모서리, 내비게이션 바 제목줄 */
-html[data-theme="ios"] .dm-win { background: #CBD2D9; border: 1px solid #1F2733; border-radius: 10px 10px 4px 4px; overflow: hidden; box-shadow: 0 16px 40px rgba(0,0,0,.45); color: var(--i-ink); font-family: var(--font-body); }
-html[data-theme="ios"] .dm-win-bar { background: var(--i-bar); border-bottom: 1px solid #2D3642; box-shadow: inset 0 1px 0 rgba(255,255,255,.45); color: #FFFFFF; }
-html[data-theme="ios"] .dm-win-title { color: #FFFFFF; font-weight: 700; text-shadow: 0 -1px 0 rgba(0,0,0,.5); }
+/* 창: 내비게이션 바 제목줄 + 핀스트라이프 몸통 */
+html[data-theme="ios"] .dm-win { background: var(--ios6-pinstripe-base) var(--ios6-pinstripes); border: 1px solid #1F2733; border-radius: 10px 10px 4px 4px; overflow: hidden; box-shadow: 0 16px 40px rgba(0,0,0,.45); color: #000000; font-family: var(--font-body); }
+html[data-theme="ios"] .dm-win-bar { background: var(--ios6-navbar-bg); border-bottom: 1px solid var(--ios6-navbar-border); box-shadow: var(--ios6-rim); color: #FFFFFF; }
+html[data-theme="ios"] .dm-win-title { flex: 1; text-align: center; color: #FFFFFF; font-weight: 700; text-shadow: var(--ios6-press-dark); }
 html[data-theme="ios"] .dm-win-title::before { content: none; }
-html[data-theme="ios"] .dm-win-btn { background: var(--i-btn-dark); color: #FFFFFF; border: 1px solid #2D3E58; border-radius: 5px; box-shadow: 0 1px 0 rgba(255,255,255,.3), inset 0 1px 0 rgba(255,255,255,.25); text-shadow: 0 -1px 0 rgba(0,0,0,.4); }
-html[data-theme="ios"] .dm-win-btn:hover { background: linear-gradient(#9AAAC0, #6E84A5 50%, #5C7395 51%, #58709A); }
-html[data-theme="ios"] .dm-win-btn[data-act="close"]:hover { background: linear-gradient(#F29A93, #D93A2F 50%, #C9261C 51%, #CC2B21); border-color: #7E1610; }
-/* 작업표시줄 = 검은 광택 툴바 */
-html[data-theme="ios"].mode-desktop .dm-taskbar { background: linear-gradient(rgba(70,70,74,.92) 0%, rgba(32,32,36,.94) 50%, rgba(10,10,12,.96) 51%, rgba(0,0,0,.96) 100%); border-top: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255,255,255,.28); color: #FFFFFF; font-family: var(--font-body); }
-html[data-theme="ios"].mode-desktop .dm-start { background: var(--i-btn-blue); color: #FFFFFF; border: 1px solid #0E2550; border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 1px 0 rgba(255,255,255,.15); padding: 2px 14px; font-weight: 700; text-shadow: 0 -1px 0 rgba(0,0,0,.4); }
+html[data-theme="ios"] .dm-win-btn { background: var(--ios6-btn-slate); color: #FFFFFF; border: 1px solid #2D3B4D; border-radius: 5px; box-shadow: var(--ios6-rim), 0 1px 0 rgba(255,255,255,.3); text-shadow: var(--ios6-press-dark); }
+html[data-theme="ios"] .dm-win-btn:hover { background: var(--ios6-btn-slate-hi); }
+html[data-theme="ios"] .dm-win-btn[data-act="close"]:hover { background: var(--ios6-btn-red); border-color: #6E0D0D; }
+/* 작업표시줄 = 검은 광택 툴바(50/51) */
+html[data-theme="ios"].mode-desktop .dm-taskbar { background: linear-gradient(180deg, rgba(70,70,74,.92) 0%, rgba(32,32,36,.94) 50%, rgba(10,10,12,.96) 51%, rgba(0,0,0,.96) 100%); border-top: 1px solid #000000; box-shadow: inset 0 1px 0 rgba(255,255,255,.28); color: #FFFFFF; font-family: var(--font-body); }
+html[data-theme="ios"].mode-desktop .dm-start { background: var(--ios6-btn-blue); color: #FFFFFF; border: 1px solid #0E2550; border-radius: 6px; box-shadow: var(--ios6-rim), 0 1px 0 rgba(255,255,255,.15); padding: 2px 14px; font-weight: 700; text-shadow: var(--ios6-press-dark); }
 html[data-theme="ios"].mode-desktop .dm-start::before { content: none; }
-html[data-theme="ios"].mode-desktop .dm-task-btn { background: linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,.08) 50%, rgba(255,255,255,0) 51%, rgba(255,255,255,.04)); color: #FFFFFF; border: 1px solid rgba(0,0,0,.9); border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,.2); text-shadow: 0 -1px 0 #000; }
-html[data-theme="ios"].mode-desktop .dm-task-btn:hover { background: linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.12) 50%, rgba(255,255,255,.04) 51%, rgba(255,255,255,.08)); }
-html[data-theme="ios"].mode-desktop .dm-task-btn.on { background: var(--i-btn-blue); border-color: #0E2550; color: #FFFFFF; }
-html[data-theme="ios"].mode-desktop .dm-clock { color: #FFFFFF; font-weight: 700; text-shadow: 0 -1px 0 #000; }
-/* 시작 메뉴·우클릭 메뉴 = 진한 남색 팝오버 */
-html[data-theme="ios"] .dm-ctx, html[data-theme="ios"].mode-desktop .dm-menu { background: linear-gradient(rgba(40,52,76,.96), rgba(14,22,38,.97)); border: 1px solid #000; border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 12px 32px rgba(0,0,0,.5); color: #FFFFFF; font-family: var(--font-body); }
-html[data-theme="ios"] .dm-ctx-item, html[data-theme="ios"].mode-desktop .dm-menu-item { color: #FFFFFF; border-radius: 6px; text-shadow: 0 -1px 0 #000; }
-html[data-theme="ios"] .dm-ctx-item:hover, html[data-theme="ios"].mode-desktop .dm-menu-item:hover { background: var(--i-sel); color: #FFFFFF; }
-html[data-theme="ios"] .dm-folder-svg { color: #D9DEE6; }
+html[data-theme="ios"].mode-desktop .dm-task-btn { background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.08) 50%, rgba(255,255,255,0) 51%, rgba(255,255,255,.04)); color: #FFFFFF; border: 1px solid rgba(0,0,0,.9); border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,.2); text-shadow: 0 -1px 0 #000000; }
+html[data-theme="ios"].mode-desktop .dm-task-btn:hover { background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.12) 50%, rgba(255,255,255,.04) 51%, rgba(255,255,255,.08)); }
+html[data-theme="ios"].mode-desktop .dm-task-btn.on { background: var(--ios6-btn-blue); border-color: #0E2550; color: #FFFFFF; }
+html[data-theme="ios"].mode-desktop .dm-clock { color: #FFFFFF; font-weight: 700; text-shadow: 0 -1px 0 #000000; }
 html[data-theme="ios"].mode-desktop .dm-taskbar :is(.dm-rain-btn, .dm-quick button) { color: #FFFFFF; }
-/* 카드 안 소제목(몇 문제 풀까요? 등)은 막대 대신 iOS 묶음 머리글 글씨 */
-.count-pick-head h3 { background: none; color: #4C566C; text-shadow: 0 1px 0 #FFFFFF; border: 0; padding: 0; }
-/* 창 제목은 아이폰 내비게이션 바처럼 가운데 */
-html[data-theme="ios"] .dm-win-title { flex: 1; text-align: center; }
+/* 5.4 시작 메뉴·우클릭 메뉴 = UIAlertView 네이비 유리 + 흰 외곽 링 + 위쪽 타원 반사광 */
+html[data-theme="ios"] .dm-ctx, html[data-theme="ios"].mode-desktop .dm-menu { background: var(--ios6-alert-glass); border: 2px solid rgba(255,255,255,.78); border-radius: 13px; overflow: hidden;
+  box-shadow: 0 12px 30px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.5); color: #FFFFFF; font-family: var(--font-body); }
+html[data-theme="ios"] .dm-ctx::before, html[data-theme="ios"].mode-desktop .dm-menu::before { content: ""; position: absolute; top: -40px; left: -20px; right: -20px; height: 74px; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.08)); }
+html[data-theme="ios"] .dm-ctx-item, html[data-theme="ios"].mode-desktop .dm-menu-item { position: relative; color: #FFFFFF; border-radius: 6px; text-shadow: 0 -1px 0 #000000; }
+html[data-theme="ios"] .dm-ctx-item:hover, html[data-theme="ios"].mode-desktop .dm-menu-item:hover { background: var(--ios6-select); color: #FFFFFF; }
+/* 4.2 폴더 = 다크 크로스해치 리넨 */
+html[data-theme="ios"] .dm-folder-svg { color: #D9DEE6; }
+html[data-theme="ios"] .dm-win:has(.dm-folder-panel) { background: var(--ios6-linen-dark) var(--ios6-linen); }
+html[data-theme="ios"] .dm-folder-panel { background: var(--ios6-linen-dark) var(--ios6-linen); color: #FFFFFF; box-shadow: inset 0 4px 10px rgba(0,0,0,.6); }
+html[data-theme="ios"] .dm-folder-panel :is(.dm-folder-empty, .dm-folder-tip) { color: #E2E8F0; text-shadow: 0 -1px 0 #000000; opacity: .85; }

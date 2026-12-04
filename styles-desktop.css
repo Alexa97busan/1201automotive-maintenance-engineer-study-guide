@@ -1094,8 +1094,8 @@ html[data-icons="ios"] .dm-ico-img, html[data-theme="ios"][data-icons="auto"] .d
 .dm-ic-prev.set-ios { background: #1F5A48 url("assets/ios/wall-green.jpg") center / cover; }
 .dm-th-prev.p-ios { background: #1F5A48 url("assets/ios/wall-green.jpg") center / cover; }
 .dm-th-prev.p-ios b { background: #CBD2D9 repeating-linear-gradient(90deg, #C5CCD4 0 5px, #CBD2D9 5px 7px); border-radius: 6px 6px 2px 2px; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
-.dm-th-prev.p-ios i { background: linear-gradient(#B0BCCD 0%, #8B9DB5 50%, #7F92AC 51%, #6D84A2 100%); border-radius: 6px 6px 0 0; }
-.dm-th-prev.p-ios u { background: linear-gradient(#7BA4E6, #3E74D3 50%, #2A63C4 51%, #2D69CB); border-radius: 4px; }
+.dm-th-prev.p-ios i { background: linear-gradient(#B0BCCD 0%, #889BB3 50%, #7388A5 51%, #5C7391 100%); border-radius: 6px 6px 0 0; }
+.dm-th-prev.p-ios u { background: linear-gradient(#6BA5F2, #377FE0 50%, #246BC9 51%, #1B59B0); border-radius: 4px; }
 html[data-theme="ios"] { --ok-bg: linear-gradient(#7FD67A, #3BAA35 50%, #2E9A2A 51%, #34A22F); --ok-fg: #FFFFFF; --ok-bd: #1E6B1B; --ok-sh: inset 0 1px 0 rgba(255,255,255,.45); --no-bg: linear-gradient(#F29A93, #D93A2F 50%, #C9261C 51%, #CC2B21); --no-fg: #FFFFFF; --no-bd: #7E1610; --no-sh: inset 0 1px 0 rgba(255,255,255,.4); --ok-pix: #DDEBFB,#9CC1F7,#2A63C4,#1F3F78,#5D8FE0; --no-pix: #FFD0C2,#F29A93,#D93A2F,#7E1610,#E0473C; }
 html[data-theme="ios"] .dm-icon .dm-ico-img { --tt: .3s; --te: cubic-bezier(.2, .9, .3, 1.25); }   /* 아이폰처럼 살짝 튀어 오름 */
 html[data-theme="ios"] .count-opt { background: linear-gradient(#FDFDFD, #E2E2E2); color: #4C566C; border: 1px solid #A3A3A3; border-radius: 8px; opacity: 1; }
@@ -1105,7 +1105,7 @@ html.theme-sweeping[data-theme="ios"] { --ts-anim: tsDown 1100ms cubic-bezier(.3
 html[data-theme="ios"] #theme-fx .ts-name { background: rgba(0,0,0,.75); color: #FFFFFF; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); }
 html[data-theme="ios"] #theme-fx .ts-band { background: linear-gradient(#B0BCCD 0%, #8B9DB5 50%, #7F92AC 51%, #6D84A2 100%); height: 6px; }
 /* 폰 홈 화면: 아래 작업표시줄을 유리 선반 독처럼 */
-html[data-theme="ios"].dm-phone.mode-desktop .dm-taskbar { background: linear-gradient(rgba(220,226,234,.55), rgba(120,132,150,.55) 60%, rgba(40,46,56,.85)); border-top: 1.5px solid rgba(255,255,255,.85); }
+html[data-theme="ios"].dm-phone.mode-desktop .dm-taskbar { background: linear-gradient(180deg, rgba(70,70,74,.92) 0%, rgba(32,32,36,.94) 50%, rgba(10,10,12,.96) 51%, rgba(0,0,0,.96) 100%); border-top: 1px solid #000000; }
 html[data-theme="ios"].dm-phone .dm-ico-label { font-size: 12px; }
 
 /* ---------- 폰 독바: 작업표시줄 위 고정 칸(최대 4개), 쪽을 넘겨도 그대로 (js/desktop-mode.js DOCK_*) ---------- */
@@ -1116,7 +1116,12 @@ html.mode-desktop.dm-phone .dm-dock { display: block; position: fixed; left: 0; 
 html.dm-phone .dm-dock .dm-icon { top: 0; }
 html.dm-phone .dm-icon.dm-lifted { position: fixed; }
 /* 테마별 독 */
-html[data-theme="ios"].dm-phone .dm-dock { background: linear-gradient(rgba(235,240,246,.5), rgba(170,182,198,.42) 55%, rgba(70,80,96,.55)); border-top: 1.5px solid rgba(255,255,255,.9); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 -4px 14px rgba(0,0,0,.18); }
+/* iOS 6 독(DESIGN.md 4.4): 투명 바탕 위에 원근으로 눕힌 유리 선반을 깔고 아이콘이 그 위에 선다 */
+html[data-theme="ios"].dm-phone .dm-dock { background: transparent; border-top: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme="ios"].dm-phone .dm-dock::before { content: ""; position: absolute; z-index: -1; left: -10px; right: -10px; bottom: 0; height: 54px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.38) 0%, rgba(255,255,255,.14) 50%, rgba(160,180,205,.3) 100%); border-top: 1px solid rgba(255,255,255,.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 -4px 14px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  transform: perspective(240px) rotateX(28deg); transform-origin: bottom center; }
 html[data-theme="win"].dm-phone .dm-dock { background: #C0C0C0; border-top: 2px solid #FFFFFF; box-shadow: inset 0 1px 0 #DFDFDF, inset 0 -1px 0 #808080; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-theme="mac"].dm-phone .dm-dock { background: #FFFFFF; border-top: 2px solid #000000; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-theme="matrix"].dm-phone .dm-dock { background: rgba(0,0,0,.82); border-top: 1px solid var(--matrix-phosphor); box-shadow: 0 -2px 12px rgba(0,255,65,.18); }
@@ -1133,22 +1138,22 @@ html[data-theme="reel"]:not([data-variant~="veil"]).dm-phone .dm-dock .dm-ico-la
   font-family: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", sans-serif; color: #FFFFFF; touch-action: none; -webkit-user-select: none; user-select: none; }
 #ios-lock.in { opacity: 1; }
 #ios-lock .il-top, #ios-lock .il-bot { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(rgba(70,70,74,.72), rgba(24,24,26,.78) 50%, rgba(0,0,0,.84) 51%, rgba(0,0,0,.8)); transition: transform .45s cubic-bezier(.55,0,.8,.2); }
-#ios-lock .il-top { top: 0; height: 128px; flex-direction: column; border-bottom: 1px solid rgba(255,255,255,.16); box-shadow: 0 2px 10px rgba(0,0,0,.35); }
-#ios-lock .il-bot { bottom: 0; height: 112px; border-top: 1px solid rgba(255,255,255,.16); box-shadow: 0 -2px 10px rgba(0,0,0,.35); }
-#ios-lock .il-time { font-size: 68px; font-weight: 200; line-height: 1; letter-spacing: -1px; text-shadow: 0 -1px 0 rgba(0,0,0,.6); }
-#ios-lock .il-date { font-size: 15px; margin-top: 8px; opacity: .92; text-shadow: 0 -1px 0 rgba(0,0,0,.6); }
+  background: linear-gradient(180deg, rgba(38,42,48,.82) 0%, rgba(18,20,24,.88) 50%, rgba(10,11,13,.92) 100%); transition: transform .45s cubic-bezier(.55,0,.8,.2); }
+#ios-lock .il-top { top: 0; height: 128px; flex-direction: column; border-bottom: 1px solid rgba(255,255,255,.18); box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+#ios-lock .il-bot { bottom: 0; height: 112px; border-top: 1px solid rgba(255,255,255,.22); background: linear-gradient(180deg, rgba(35,38,44,.85) 0%, rgba(14,16,19,.94) 100%); box-shadow: 0 -4px 12px rgba(0,0,0,.45); }
+#ios-lock .il-time { font-size: 68px; font-weight: 200; line-height: 1; letter-spacing: -1px; text-shadow: 0 -1px 2px rgba(0,0,0,.8); }
+#ios-lock .il-date { font-size: 15px; margin-top: 6px; color: #D6DDE6; text-shadow: 0 -1px 0 rgba(0,0,0,.7); }
 #ios-lock .il-track { position: relative; width: min(560px, 84vw); height: 56px; border-radius: 13px; overflow: hidden;
-  background: linear-gradient(#0B0B0B, #262626); box-shadow: inset 0 1px 3px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.2); }
+  background: linear-gradient(180deg, #060708 0%, #17191C 55%, #23262B 100%); border: 1px solid rgba(255,255,255,.2); box-shadow: inset 0 2px 6px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.15); }
 #ios-lock .il-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-left: 64px; font-size: 22px; letter-spacing: .02em;
-  color: transparent; background: linear-gradient(90deg, #5A5A5A 0%, #5A5A5A 40%, #FFFFFF 50%, #5A5A5A 60%, #5A5A5A 100%); background-size: 220% 100%;
+  color: transparent; background: linear-gradient(90deg, #686D73 0%, #686D73 35%, #FFFFFF 50%, #686D73 65%, #686D73 100%); background-size: 220% 100%;
   -webkit-background-clip: text; background-clip: text; animation: ilShine 2.6s linear infinite; pointer-events: none; }
 @keyframes ilShine { from { background-position: 160% 0; } to { background-position: -60% 0; } }
 #ios-lock .il-knob { position: absolute; left: 3px; top: 3px; width: 72px; height: 50px; border-radius: 10px; cursor: grab; touch-action: none; outline: none;
-  background: linear-gradient(#FDFDFD, #EDEDED 50%, #D8D8D8 51%, #CACACA); box-shadow: inset 0 1px 0 #FFFFFF, 0 1px 3px rgba(0,0,0,.7); }
+  background: linear-gradient(180deg, #FDFDFD 0%, #D8DCE0 49%, #B8BEC5 51%, #9DA4AD 100%); border: 1px solid #52565C; box-sizing: border-box; box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 5px rgba(0,0,0,.7); }
 #ios-lock .il-knob:active { cursor: grabbing; }
 #ios-lock .il-knob::after { content: ""; position: absolute; left: 50%; top: 50%; width: 28px; height: 22px; transform: translate(-50%, -50%);
-  background: linear-gradient(#9A9A9A, #707070); clip-path: polygon(0 32%, 54% 32%, 54% 0, 100% 50%, 54% 100%, 54% 68%, 0 68%); }
+  background: linear-gradient(180deg, #7A8087, #5A5F66); clip-path: polygon(0 32%, 54% 32%, 54% 0, 100% 50%, 54% 100%, 54% 68%, 0 68%); }
 #ios-lock.open { opacity: 0; transition: opacity .4s ease .28s; }
 #ios-lock.open .il-top { transform: translateY(-105%); }
 #ios-lock.open .il-bot { transform: translateY(105%); }
