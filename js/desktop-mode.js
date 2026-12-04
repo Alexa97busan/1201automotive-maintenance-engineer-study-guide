@@ -166,7 +166,9 @@
       + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=4" alt="" />`
       + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=4" alt="" />`
       + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=4" alt="" />`
-      + `<img class="dm-px dm-px-reel" draggable="false" src="assets/desk-icons/reel-${n}.svg?v=5" alt="" />`;
+      + `<img class="dm-px dm-px-reel" draggable="false" src="assets/desk-icons/reel-${n}.svg?v=5" alt="" />`
+      + `<img class="dm-px dm-px-noir" draggable="false" src="assets/desk-icons/noir-${n}.svg?v=1" alt="" />`
+      + `<img class="dm-px dm-px-veil" draggable="false" src="assets/desk-icons/veil-${n}.svg?v=1" alt="" />`;
   }
 
   function clamp(v, lo, hi) {
@@ -765,6 +767,8 @@
     ['auto', '테마에 맞춤', '테마마다 알맞은 아이콘', ''],
     ['coast', '해안가', '바다·등대 도트', 'coast'],
     ['reel', '복수극 필름', '노랑·검정·핏빛 도트', 'reel'],
+    ['noir', '신부 누아르', '칠흑 옻칠 · 골드 실선 · 크림슨 인장', 'noir'],
+    ['veil', '화이트 베일', '순백 도자기 · 은빛 · 혈흔 한 점', 'veil'],
     ['nature', '자연', '잎·새싹 도트', 'nature'],
     ['win', '윈도 95', '16색 클래식 도트', 'win'],
     ['dear', '디어 OS 컬러', '파스텔 컬러 도트', 'dear'],
@@ -774,7 +778,7 @@
   function iconCards() {
     return ICONSETS.map((s) => `<button type="button" class="dm-ic-card" data-icons-pick="${s[0]}" aria-pressed="false">`
       + `<span class="dm-ic-prev ${s[3] ? 'set-' + s[3] : 'set-auto'}">`
-      + (s[3] ? ['01', '07', '12'].map((n) => `<img src="assets/desk-icons/${s[3]}-${n}.${s[3] === 'reel' ? 'svg?v=5' : 'png?v=4'}" alt="" draggable="false">`).join('') : '<em>자동</em>')
+      + (s[3] ? ['01', '07', '12'].map((n) => `<img src="assets/desk-icons/${s[3]}-${n}.${s[3] === 'reel' ? 'svg?v=5' : s[3] === 'noir' || s[3] === 'veil' ? 'svg?v=1' : 'png?v=4'}" alt="" draggable="false">`).join('') : '<em>자동</em>')
       + `</span><span class="dm-th-name">${s[1]}</span><span class="dm-th-desc">${s[2]}</span></button>`).join('');
   }
 

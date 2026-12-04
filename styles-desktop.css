@@ -999,3 +999,11 @@ html[data-theme="reel"].mode-desktop.has-wallpaper #dm-wallpaper::before { conte
 
 /* reel 아이콘은 정교한 SVG: 픽셀 확대 끄기 */
 .dm-px.dm-px-reel, .dm-ic-prev img[src*="reel-"] { image-rendering: auto; }
+/* 신부 누아르·화이트 베일 전용 아이콘 (scripts/build_noir_icons.py). 자동이면 고른 테마(data-variant)를 따른다 */
+.dm-px-noir, .dm-px-veil { display: none; image-rendering: auto; }
+.dm-ic-prev img[src*="noir-"], .dm-ic-prev img[src*="veil-"] { image-rendering: auto; }
+html[data-icons="noir"] :is(.dm-px-new, .dm-px-matrix, .dm-px-dear, .dm-px-win, .dm-px-nature, .dm-px-coast, .dm-px-reel, .dm-px-veil),
+html[data-icons="veil"] :is(.dm-px-new, .dm-px-matrix, .dm-px-dear, .dm-px-win, .dm-px-nature, .dm-px-coast, .dm-px-reel, .dm-px-noir),
+html[data-theme="reel"][data-variant~="noir"][data-icons="auto"] :is(.dm-px-reel, .dm-px-noir, .dm-px-veil) { display: none; }
+html[data-icons="noir"] .dm-px-noir, html[data-theme="reel"][data-variant="noir"][data-icons="auto"] .dm-px-noir,
+html[data-icons="veil"] .dm-px-veil, html[data-theme="reel"][data-variant~="veil"][data-icons="auto"] .dm-px-veil { display: block; filter: none; mix-blend-mode: normal; }

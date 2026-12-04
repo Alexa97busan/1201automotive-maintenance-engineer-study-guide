@@ -157,6 +157,8 @@ html.n-reticle[data-variant~="noir"] :is(input[type="text"], input[type="search"
 .n-cursor.hov { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
 .n-cursor.hov i { border-color: #B80F14; border-radius: 0; transform: rotate(45deg); }
 .n-cursor.down i { transform: scale(.8); }
+.n-cursor { transition: opacity .12s, width .25s var(--n-ease, ease), height .25s var(--n-ease, ease), margin .25s var(--n-ease, ease); }
+.n-cursor.off { opacity: 0; }
 
 /* 테마 전환 칼: 골드 섬광 */
 html[data-variant~="noir"] #theme-fx .ts-slash { background: linear-gradient(90deg, transparent, #FFF3B0 12%, #E8CA48 60%, transparent); box-shadow: 0 0 14px #FFF3B0, 0 0 40px #E8CA48, 0 0 80px #B80F14; }
