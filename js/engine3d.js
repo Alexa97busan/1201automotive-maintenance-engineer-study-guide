@@ -27,6 +27,8 @@ export const ENGS = {
   W12: { n: 12, w: { vee: 72, vr: 15 }, order: [1, 12, 5, 8, 3, 10, 6, 7, 2, 11, 4, 9], info: 'W12 · 72° × VR 15°', note: '폭스바겐 W12: 15° VR6 두 개를 72°로 붙인 실린더 4줄 · 60° 등간격(72°−60°=12° 핀 비킴) · 벤틀리·폭스바겐 페이톤·아우디 A8' },
   W16: { n: 16, w: { vee: 90, vr: 15 }, order: [1, 14, 9, 4, 7, 12, 15, 6, 13, 8, 3, 16, 11, 2, 5, 10], info: 'W16 · 90° × VR 15°', note: '부가티 베이론·시롱 W16: VR8 두 개를 90°로 붙임 · 8.0L 쿼드 터보 · 45° 등간격' },
   R2: { n: 2, rotary: true, order: [1, 2], info: '2로터 · 로터 1/3 속도', gapTxt: '180° (편심축)', note: '마쓰다 13B 로터리(방켈): 삼각 로터가 누에고치 모양 하우징 안을 돌며 세 면이 차례로 흡입·압축·폭발·배기 · 편심축 1회전에 로터마다 1번 폭발 · RX-7·RX-8' },
+  DV4: { n: 4, v: 90, order: [1, 2, 3, 4], pins: [0, 70], stroke: 53.5, desmo: true, pitch: 1.0, info: '1,103cc · 81×53.5mm · 트윈 펄스', note: '두카티 파니갈레 V4/V4S 데스모세디치 스트라달레: 보어 81 × 스트로크 53.5mm, 약 14,500~15,000rpm · 크랭크핀을 70° 비켜 두 실린더씩 붙어 터지는 트윈 펄스(0·90·290·380°) · 데스모드로믹 밸브(스프링 없이 캠이 닫음) · 습식 슬리퍼 클러치 · 중저회전 토크가 두터운 공도형' },
+  DV4R: { n: 4, v: 90, order: [1, 2, 3, 4], pins: [0, 70], stroke: 48.4, desmo: true, rings: 2, dry: true, pitch: 1.15, info: '998cc · 81×48.4mm · 16,500rpm', note: '파니갈레 V4R 데스모세디치 스트라달레 R: WSBK 1,000cc 규정용 숏 스트로크(48.4mm)로 16,000rpm(6단 16,500) · 티타늄(Pankl) 커넥팅 로드·티타늄 흡기 밸브, 링 2개 경량 피스톤, 하이 리프트 캠 · 타원형 대구경 스로틀 · 건식 슬리퍼 클러치(STM EVO-SBK) · 12,000rpm 위에서 뻗는 레이스 성향, 오버홀 주기 짧음' },
   B4: { n: 4, v: 180, order: [1, 3, 2, 4], info: '수평대향 180°', note: '박서: 마주 보는 피스톤이 서로 관성력을 상쇄 · 무게중심이 낮음 · 스바루·포르쉐' },
 };
 const STROKES = ['폭발', '배기', '흡입', '압축'];
@@ -55,7 +57,8 @@ const HELIX_PTS = new THREE.BufferGeometry().setFromPoints(new Helix().getPoints
 const CANT = 18 * Math.PI / 180, SPRING = 0.23, ADV = 15;   // 밸브 경사각, 스프링 자유 길이, 점화 진각(BTDC)
 
 // 치수 (λ = R/L ≈ 0.31, 명세서 권장 0.28~0.33)
-const R = 0.55, L = 1.75, BORE = 0.95, PH = 0.6, DECK = R + L + PH / 2 + 0.45, GAP = 1.05;
+let R = 0.55, L = 1.75, DECK = R + L + 0.3 + 0.45;
+const BORE = 0.95, PH = 0.6, GAP = 1.05;   // BORE 0.95 = 81 mm 로 보고, E.stroke(mm)가 있으면 실제 비율로 R·L 을 정함
 
 // 공유 크랭크핀 엔진: 실린더 i 의 압축 상사점 = 뱅크각(a) − 핀 위상(δ) (mod 360). 점화순서대로 가장 가까운 다음 상사점을 고른다
 function fireFromPins(E) {
@@ -117,7 +120,8 @@ export function mount(view, ui) {
 
   function build() {
     if (scene) dispose(scene);
-    cfg = themeCfg(); E = ENGS[engName]; cyls = []; spin = []; shells = []; fireFromPins(E);
+    cfg = themeCfg(); E = ENGS[engName];
+    R = E.stroke ? 0.95 / 81 * E.stroke / 2 : 0.55; L = E.stroke ? R / 0.29 : 1.75; DECK = R + L + PH / 2 + 0.45;   // 실제 보어·스트로크 비율 cyls = []; spin = []; shells = []; fireFromPins(E);
     scene = new THREE.Scene();
     const k = cfg.kind, M = mats();
     renderer.shadowMap.enabled = k !== 'wire';
@@ -176,7 +180,7 @@ export function mount(view, ui) {
         // 피스톤 + 링 3줄
         const pg = new THREE.Group(); root.add(pg);
         add(new THREE.CylinderGeometry(BORE / 2, BORE / 2, PH, 32), M.piston, pg, 40);
-        if (k !== 'wire') for (const yy of [0.18, 0.06, -0.06]) { const rg = new THREE.Mesh(new THREE.TorusGeometry(BORE / 2 + 0.003, 0.018, 6, 32), M.ring); rg.rotation.x = Math.PI / 2; rg.position.y = yy; pg.add(rg); }
+        if (k !== 'wire') for (const yy of [0.18, 0.06, -0.06].slice(0, E.rings || 3)) { const rg = new THREE.Mesh(new THREE.TorusGeometry(BORE / 2 + 0.003, 0.018, 6, 32), M.ring); rg.rotation.x = Math.PI / 2; rg.position.y = yy; pg.add(rg); }
         // 연소실(행정 색)
         const gasM = new THREE.MeshBasicMaterial({ clippingPlanes: CL, color: 0xffffff, transparent: true, opacity: k === 'wire' ? 0.35 : 0.62, depthWrite: false, blending: k === 'wire' ? THREE.AdditiveBlending : THREE.NormalBlending });
         const gas = new THREE.Mesh(new THREE.CylinderGeometry(BORE / 2 - 0.01, BORE / 2 - 0.01, 1, 24), gasM); root.add(gas);
@@ -206,7 +210,7 @@ export function mount(view, ui) {
           vg.userData.base = base; vg.userData.va = va;
           const spr = k === 'wire' ? new THREE.Line(HELIX_PTS, M.line) : new THREE.Mesh(HELIX, M.spring);
           spr.castShadow = k !== 'wire'; spr.quaternion.copy(qq); spr.position.copy(base).addScaledVector(va, 0.3); root.add(spr);
-          vg.userData.spr = spr;
+          vg.userData.spr = spr; spr.visible = !E.desmo;   // 데스모드로믹: 스프링 대신 닫힘 캠
           return vg;
         });
         cyls.push({ num, a, ax, px, e, z, qa, pg, gas, gasM, rod, be, vEx: vs[0], vIn: vs[1] });
@@ -248,6 +252,11 @@ export function mount(view, ui) {
       const g2 = add(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 20), M.head, bg); g2.rotation.x = Math.PI / 2; g2.position.z = shaftLen / 2 - 0.15;
       const g1 = add(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 24), M.head); g1.rotation.x = Math.PI / 2; g1.position.z = shaftLen / 2 - 0.15;
       spin.push([bg, 1]);
+    }
+    if (E.dry) {   // 두카티 V4R 건식 클러치: 클러치 판이 밖으로 드러나 크랭크와 함께 돈다
+      const cl = new THREE.Group(); cl.position.set(0, -0.2, -shaftLen / 2 - 0.35); root.add(cl);
+      for (let j = 0; j < 7; j++) { const d = add(new THREE.CylinderGeometry(0.62, 0.62, 0.035, 12), j % 2 ? M.crank : M.head, cl); d.rotation.x = Math.PI / 2; d.position.z = -j * 0.06; }
+      spin.push([cl, 1, -1]);
     }
     if (E.race) {   // 포르쉐 919: V자 골짜기의 싱글 터보 + 플라이휠 뒤 MGU-K
       const tb = new THREE.Group(); tb.position.set(0, DECK * 0.78, 0); root.add(tb);
@@ -504,7 +513,7 @@ export function mount(view, ui) {
     snd.tOsc.frequency.setTargetAtTime(900 + rpm * 8, now, 0.2);
     if (paused) return;
     const crossed = (a, b, x) => (a <= b ? a < x && x <= b : x > a || x <= b);
-    const f = Math.max(38, Math.min(220, 42 + rpm * 0.04 * 25));   // 위젯 RPM ×25 를 실제 회전수로 보고 음높이를 정함
+    const f = Math.max(38, Math.min(260, (42 + rpm * 0.04 * 25) * (E.pitch || 1)));   // 위젯 RPM ×25 를 실제 회전수로 보고 음높이를 정함
     (E.rotary ? rot.ch : cyls).forEach((c, i) => {
       const a = prevPh[i]; if (a === undefined) return;
       if (crossed(a, c.ph, 720 - ADV)) play(pulseBuf(f), 0.8 / Math.sqrt(E.n / 4), 0.97 + Math.random() * 0.06);
