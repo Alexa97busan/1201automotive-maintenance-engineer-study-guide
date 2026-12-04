@@ -103,7 +103,10 @@
     return b.map((v, i) => (i % 2 ? Math.round(v * g) : Math.min(cap, Math.max(2, Math.round(v * k * h)))));
   }
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let ticking = false;
   function iosTick() {                   // 사용자 터치 핸들러 안에서 동기로 불러야 한다
+    if (ticking) return;                 // 숨긴 스위치 클릭이 다시 click 으로 잡혀 무한 반복되지 않게
+    ticking = true;
     try {
       const lb = document.createElement('label');
       lb.setAttribute('aria-hidden', 'true');
@@ -111,8 +114,10 @@
       const sw = document.createElement('input');
       sw.type = 'checkbox'; sw.setAttribute('switch', ''); sw.tabIndex = -1;
       lb.appendChild(sw); document.body.appendChild(lb);
+      lb.dataset.fbTick = '1';
       lb.click(); lb.remove();
     } catch (e) { /* 무시 */ }
+    ticking = false;
   }
   let lastBuzz = 0;
   function buzz(ev) {
@@ -160,6 +165,7 @@
 
   /* 화면 어디서든: 눌린 것의 종류를 보고 알맞은 손맛을 준다 (채점은 grade 가 따로 낸다) */
   document.addEventListener('click', (e) => {
+    if (ticking || (e.target.closest && e.target.closest('[data-fb-tick]'))) return;
     const t = e.target.closest && e.target.closest('button, [role="button"], a.btn, input[type="checkbox"], input[type="radio"], .dm-ctx-item');
     if (!t || t.disabled) return;
     const d = t.dataset || {};
