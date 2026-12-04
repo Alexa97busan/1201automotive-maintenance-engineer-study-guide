@@ -1056,3 +1056,20 @@ html[data-theme="win"] .dm-arranging .dm-icon, html[data-theme="mac"] .dm-arrang
 .pdf-js-page canvas { display: block; width: 100%; height: auto; }
 .pdf-js-msg { margin: 0; padding: 40px 16px; text-align: center; color: #fff; }
 .pdf-js-msg a { color: #fff; text-decoration: underline; }
+
+/* 폰 홈 화면: 4칸 격자 쪽을 옆으로 넘기고, 길게 눌러 아이콘을 집는다 (js/desktop-mode.js 폰 홈 화면) */
+html.mode-desktop.dm-phone .dm-icons { pointer-events: auto; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; -webkit-overflow-scrolling: touch; }
+html.dm-phone .dm-icons::-webkit-scrollbar { display: none; }
+html.dm-phone .dm-page { position: absolute; top: 0; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
+html.dm-phone .dm-icon { touch-action: pan-x; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html.dm-phone .dm-icon .dm-ico-label { max-width: 100%; }
+html.dm-phone .dm-icon.dm-lifted { z-index: 60; transition: none !important; scale: 1.14; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .35)); }
+html.dm-phone.dm-jiggling .dm-icon:not(.dm-lifted) { animation: dmJiggle .24s ease-in-out infinite alternate; }
+html.dm-phone.dm-jiggling .dm-icon:nth-child(2n):not(.dm-lifted) { animation-delay: -.12s; animation-direction: alternate-reverse; }
+@keyframes dmJiggle { from { rotate: -1.8deg; } to { rotate: 1.8deg; } }
+html.dm-phone .dm-dots { position: fixed; left: 0; right: 0; bottom: 52px; z-index: 6; display: flex; justify-content: center; gap: 9px; pointer-events: none; }
+html.dm-phone .dm-dots i { width: 7px; height: 7px; border-radius: 50%; background: #fff; opacity: .4; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); transition: opacity .2s; }
+html.dm-phone .dm-dots i.on { opacity: 1; }
+html[data-theme="win"].dm-phone .dm-dots i, html[data-theme="mac"].dm-phone .dm-dots i, html[data-theme="matrix"].dm-phone .dm-dots i { border-radius: 0; }
+html[data-theme="matrix"].dm-phone .dm-dots i { background: var(--matrix-phosphor); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { html.dm-phone.dm-jiggling .dm-icon { animation: none; } }

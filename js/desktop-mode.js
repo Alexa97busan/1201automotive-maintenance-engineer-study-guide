@@ -208,6 +208,7 @@
     layout[key] = [Math.round(x), Math.round(y)];
     const el = iconEls.get(key);
     if (!el) return;
+    if (isPhone()) { clearTimeout(placeIcon.t); placeIcon.t = setTimeout(phoneArrange, 0); return; }
     el.style.left = layout[key][0] + 'px';
     el.style.top = layout[key][1] + 'px';
   }
@@ -231,6 +232,8 @@
 
   // 화면 크기에 맞춰 배치를 다시 맞춘다. 저장된 자리를 쓰고, 없으면 칸 순서대로 놓는다. 화면 밖이거나 겹치면 빈 자리로 옮긴다.
   function arrangeIcons() {
+    if (isPhone()) { phoneArrange(); return; }
+    phoneOff();
     const saved = loadLayout();
     const prev = layout;
     const rows = Math.max(1, Math.floor((window.innerHeight - TASK_H - PAD * 2) / CELL_H));
@@ -281,11 +284,12 @@
       placeIcon(k, q[0], q[1]);
     });
   }
-  function cleanUp() { animateMove(() => snapToCells(allItems().map((it) => it.key))); }
+  function cleanUp() { if (isPhone()) { phoneArrange(); return; } animateMove(() => snapToCells(allItems().map((it) => it.key))); }
   const KIND_RANK = { folder: 0, app: 1, memo: 3, ext: 4 };
   function sortIcons(by) {
     const list = allItems().slice().sort((a, b) => (by === 'kind' ? (KIND_RANK[a.kind] ?? 2) - (KIND_RANK[b.kind] ?? 2) : 0)
       || String(a.label).localeCompare(String(b.label), 'ko'));
+    if (isPhone()) { phoneSort(list.map((it) => it.key)); return; }
     const g = gridCells();
     animateMove(() => list.forEach((it, i) => {
       const c = Math.max(0, g.cols - 1 - Math.floor(i / g.rows)), r = i % g.rows;   // 맥처럼 오른쪽 위부터 세로로
@@ -513,8 +517,209 @@
     return b;
   }
 
+  /* ---------- 폰 홈 화면 (폭 760px 이하) ----------
+   * 실제 폰처럼 4칸 격자의 여러 쪽을 옆으로 넘긴다. 아이콘을 길게 누르면 집혀서 흔들림 모드가 되고,
+   * 화면 가장자리로 끌고 가면 옆 쪽으로 넘어가 놓을 수 있다. 쪽 배치는 데스크톱 배치와 따로 저장한다.
+   * 처음 열 때 한 번 옆 쪽을 살짝 보여 줬다가 돌아와 옆으로 넘길 수 있다는 걸 알린다. */
+  const PHONE_KEY = 'study-desk-phone-v1';
+  function isPhone() { return window.innerWidth <= 760; }
+  let phPages = [[]], phGeo = null, phDots = null, phMarks = [], phLifted = false, phCtxAllow = false, phPeeked = false, phPeekAbort = false;
+  function phGeom() {
+    const W = iconsEl.clientWidth || window.innerWidth, H = iconsEl.clientHeight || (window.innerHeight - TASK_H);
+    const cols = 4, cw = W / cols, iw = Math.min(ICON_W, cw), ch = ICON_H, top = 14;
+    const rows = Math.max(1, Math.floor((H - top - 30) / ch));
+    return { W, H, cols, rows, per: cols * rows, cw, iw, ch, top,
+      at: (p, i) => [Math.round(p * W + (i % cols) * cw + (cw - iw) / 2), top + Math.floor(i / cols) * ch] };
+  }
+  function phLoad() {
+    try { const v = JSON.parse(localStorage.getItem(PHONE_KEY)); if (Array.isArray(v) && v.length) return v; } catch (e) { /* 처음 */ }
+    const its = allItems();
+    const first = its.filter((it) => ['app', 'folder', 'memo'].includes(it.kind)).map((it) => it.key);
+    return [first, its.filter((it) => !first.includes(it.key)).map((it) => it.key)];   // 둘째 쪽: 바깥 사이트·설정
+  }
+  function phSave() { try { localStorage.setItem(PHONE_KEY, JSON.stringify(phPages)); } catch (e) { /* 저장 불가 */ } }
+  function phCascade(pages) {          // 한 쪽에 넘치는 아이콘은 다음 쪽 앞으로 밀린다
+    const per = phGeo.per;
+    for (let p = 0; p < pages.length; p++) {
+      if (pages[p].length > per) { const extra = pages[p].splice(per); if (p + 1 < pages.length) pages[p + 1].unshift(...extra); else pages.push(extra); }
+    }
+    return pages;
+  }
+  function phNormalize(pages) {
+    const valid = new Set(allItems().map((it) => it.key)), seen = new Set();
+    let out = pages.map((pg) => (Array.isArray(pg) ? pg : []).filter((k) => valid.has(k) && !seen.has(k) && seen.add(k)));
+    const missing = [...valid].filter((k) => !seen.has(k));
+    if (!out.length) out = [[]];
+    if (missing.length) out[out.length - 1].push(...missing);
+    out = phCascade(out).filter((pg) => pg.length);
+    return out.length ? out : [[]];
+  }
+  function phCount(n) {               // 넘길 수 있는 쪽 수: 쪽 표시(스냅 지점)와 점
+    while (phMarks.length < n) { const m = document.createElement('div'); m.className = 'dm-page'; iconsEl.appendChild(m); phMarks.push(m); }
+    while (phMarks.length > n) phMarks.pop().remove();
+    phMarks.forEach((m, i) => { m.style.left = (i * phGeo.W) + 'px'; m.style.width = phGeo.W + 'px'; });
+    if (!phDots) { phDots = document.createElement('div'); phDots.className = 'dm-dots'; desk.appendChild(phDots); }
+    if (phDots.children.length !== n) phDots.innerHTML = '<i></i>'.repeat(n);
+    phDotsOn();
+  }
+  function phCur() { return phGeo ? Math.round(iconsEl.scrollLeft / phGeo.W) : 0; }
+  function phDotsOn() { if (phDots) [...phDots.children].forEach((d, i) => d.classList.toggle('on', i === phCur())); }
+  function phLayout(pages, skip, extra) {
+    const g = phGeo;
+    pages.forEach((pg, p) => pg.forEach((k, i) => {
+      if (k === skip) return;
+      const el = iconEls.get(k); if (!el) return;
+      const q = g.at(p, i);
+      el.style.left = q[0] + 'px'; el.style.top = q[1] + 'px'; el.style.width = g.iw + 'px';
+    }));
+    phCount(pages.length + (extra || 0));
+  }
+  function phoneArrange() {
+    const page = phGeo ? phCur() : 0;
+    document.documentElement.classList.add('dm-phone');
+    iconsEl.style.bottom = TASK_H + 'px';
+    phGeo = phGeom();
+    phPages = phNormalize(phLoad());
+    phSave();
+    phLayout(phPages);
+    iconsEl.scrollLeft = Math.min(page, phPages.length - 1) * phGeo.W;
+    phDotsOn();
+    phPeek();
+  }
+  function phoneOff() {
+    if (!document.documentElement.classList.contains('dm-phone')) return;
+    document.documentElement.classList.remove('dm-phone', 'dm-jiggling');
+    iconsEl.style.bottom = ''; iconsEl.scrollLeft = 0;
+    phMarks.forEach((m) => m.remove()); phMarks = [];
+    if (phDots) { phDots.remove(); phDots = null; }
+    iconEls.forEach((el) => { el.style.width = ''; });
+  }
+  function phoneSort(keys) {
+    phPages = phNormalize([keys]); phSave();
+    desk.classList.add('dm-arranging'); phLayout(phPages);
+    setTimeout(() => desk.classList.remove('dm-arranging'), 450);
+  }
+  iconsEl.addEventListener('scroll', () => { if (phGeo && isPhone()) phDotsOn(); }, { passive: true });
+  iconsEl.addEventListener('touchmove', (e) => { if (phLifted) e.preventDefault(); }, { passive: false });   // 집은 동안은 화면이 넘어가지 않게
+
+  // 처음 열 때 한 번: 옆 쪽을 살짝 보여 주고 돌아온다
+  function phPeek() {
+    if (phPeeked || phPages.length < 2) return;
+    phPeeked = true;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+    const anim = (from, to, dur, cb) => {
+      const t0 = performance.now();
+      const f = (t) => {
+        if (phPeekAbort) { iconsEl.style.scrollSnapType = ''; return; }
+        const k = Math.min(1, (t - t0) / dur);
+        iconsEl.scrollLeft = from + (to - from) * ease(k);
+        if (k < 1) requestAnimationFrame(f); else if (cb) cb();
+      };
+      requestAnimationFrame(f);
+    };
+    setTimeout(() => {
+      if (!isPhone() || phPeekAbort || iconsEl.scrollLeft > 2) return;
+      const d = phGeo.W * 0.42;
+      iconsEl.style.scrollSnapType = 'none';
+      anim(0, d, 520, () => setTimeout(() => anim(d, 0, 600, () => { iconsEl.style.scrollSnapType = ''; }), 320));
+    }, 1100);
+  }
+
+  // 길게 눌러 집기 → 끌기 → 놓기. 가장자리에 잠시 대면 옆 쪽으로 넘어간다. 폴더 위에 놓으면 폴더에 넣는다.
+  function phoneIconDown(icon, e) {
+    const key = icon.dataset.key;
+    const sx = e.clientX, sy = e.clientY;
+    let x = sx, y = sy, lifted = false, travel = 0, target = null, drop = null, edgeT = null, preview = phPages;
+    const r0 = icon.getBoundingClientRect();
+    const offX = sx - r0.left, offY = sy - r0.top;
+    const g = phGeo;
+    const follow = () => {
+      const box = iconsEl.getBoundingClientRect();
+      icon.style.left = (iconsEl.scrollLeft + x - box.left - offX) + 'px';
+      icon.style.top = (y - box.top - offY) + 'px';
+      const d = key.startsWith('folder:') ? null : folderDropAt(x, y, [key]);
+      if ((d && d.el) !== (drop && drop.el)) { if (drop) drop.el.classList.remove('drop-target'); if (d) d.el.classList.add('drop-target'); }
+      drop = d;
+      const p = phCur();
+      const col = clamp(Math.floor((x - box.left) / g.cw), 0, g.cols - 1);
+      const row = clamp(Math.floor((y - box.top - g.top) / g.ch), 0, g.rows - 1);
+      const t = drop ? 'f' : p + ':' + (row * g.cols + col);
+      if (t === target) return;
+      target = t;
+      if (drop) return;
+      const pages = phPages.map((pg) => pg.filter((k) => k !== key));
+      while (pages.length <= p) pages.push([]);
+      pages[p].splice(Math.min(row * g.cols + col, pages[p].length), 0, key);
+      preview = phCascade(pages);
+      phLayout(preview, key, 1);
+    };
+    const edge = () => {
+      const dir = x < 28 ? -1 : x > window.innerWidth - 28 ? 1 : 0;
+      if (!dir) { clearTimeout(edgeT); edgeT = null; return; }
+      if (edgeT) return;
+      edgeT = setTimeout(() => {
+        edgeT = null;
+        const n = phMarks.length, p = clamp(phCur() + dir, 0, n - 1);
+        iconsEl.scrollTo({ left: p * g.W, behavior: 'smooth' });
+        setTimeout(() => { if (lifted) { target = null; follow(); edge(); } }, 480);
+      }, 520);
+    };
+    const lift = () => {
+      lifted = true; phLifted = true;
+      icon.classList.add('dm-lifted');
+      document.documentElement.classList.add('dm-jiggling');
+      desk.classList.add('dm-arranging');
+      try { if (window.FEEDBACK && window.FEEDBACK.buzz) window.FEEDBACK.buzz('select'); } catch (err) { /* 진동 없음 */ }
+      phCount(phPages.length + 1);   // 맨 끝에 빈 쪽 하나를 열어 둔다
+    };
+    const timer = setTimeout(lift, 380);
+    const onScroll = () => { if (lifted) { target = null; follow(); } };
+    const move = (ev) => {
+      const dd = Math.hypot(ev.clientX - x, ev.clientY - y);
+      x = ev.clientX; y = ev.clientY;
+      if (!lifted) { if (Math.hypot(x - sx, y - sy) > 10) finish(false); return; }
+      travel += dd;
+      ev.preventDefault();
+      follow(); edge();
+    };
+    const finish = (ok) => {
+      clearTimeout(timer); clearTimeout(edgeT);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      iconsEl.removeEventListener('scroll', onScroll);
+      if (!lifted) return;
+      phLifted = false;
+      justDragged = true;
+      icon.classList.remove('dm-lifted');
+      document.documentElement.classList.remove('dm-jiggling');
+      if (drop) drop.el.classList.remove('drop-target');
+      if (ok && travel < 12) {                       // 집었다가 그대로 놓음 → 메뉴(열기·이름 바꾸기·폴더에 넣기)
+        phLayout(phPages);
+        phCtxAllow = true;
+        icon.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: sx, clientY: sy }));
+        phCtxAllow = false;
+      } else if (ok && drop) {
+        moveIntoFolder(drop.fid, [key]);
+        phoneArrange();
+      } else {
+        if (ok) phPages = phNormalize(preview);
+        phSave(); phLayout(phPages);
+      }
+      setTimeout(() => desk.classList.remove('dm-arranging'), 450);
+    };
+    const up = () => finish(true);
+    const cancel = () => finish(lifted);
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+    iconsEl.addEventListener('scroll', onScroll, { passive: true });
+  }
+
   function renderIcons() {
     iconsEl.innerHTML = '';
+    phMarks = [];
     iconEls.clear();
     allItems().forEach((it) => iconsEl.appendChild(createIconEl(it)));
     arrangeIcons();
@@ -1483,6 +1688,11 @@
       return;
     }
     const icon = e.target.closest('.dm-icon');
+    if (isPhone() && !e.target.closest('.dm-win')) {
+      phPeekAbort = true;
+      if (icon) phoneIconDown(icon, e);
+      return;
+    }
     if (icon) {
       const key = icon.dataset.key;
       if (e.ctrlKey || e.metaKey || e.shiftKey) {
@@ -1554,6 +1764,7 @@
     if (e.target.closest('.dm-win')) return;
     e.preventDefault();
     const icon = e.target.closest('.dm-icon');
+    if (isPhone() && !phCtxAllow) return;   // 폰: 길게 누름은 집기. 메뉴는 집었다가 그대로 놓을 때만
     if (icon) {
       const key = icon.dataset.key;
       if (!selected.has(key)) setSelected([key]);
