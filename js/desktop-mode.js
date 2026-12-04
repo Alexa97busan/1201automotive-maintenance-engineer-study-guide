@@ -1467,6 +1467,55 @@
     const cur = window.THEME.get().theme;
     switchTheme(order[(order.indexOf(cur) + 1) % order.length]);
   }
+  // 아이폰 iOS 6: 잠금 화면이 덮이고 그 아래에서 테마가 바뀐다. 손잡이를 오른쪽 끝까지 밀면(또는 잠시 뒤 저절로) 잠금이 풀리며
+  // 위·아래 검은 막대가 화면 밖으로 빠지고 아이콘이 안쪽으로 날아 들어온다.
+  function iosUnlock(apply) {
+    sweeping = true;
+    const root = document.documentElement, now = new Date();
+    const el = document.createElement('div');
+    el.id = 'ios-lock';
+    el.innerHTML = '<div class="il-top"><b class="il-time"></b><span class="il-date"></span></div>'
+      + '<div class="il-bot"><div class="il-track"><span class="il-text">밀어서 잠금해제</span><i class="il-knob" role="button" aria-label="밀어서 잠금해제"></i></div></div>';
+    el.querySelector('.il-time').textContent = (now.getHours() % 12 || 12) + ':' + String(now.getMinutes()).padStart(2, '0');
+    el.querySelector('.il-date').textContent = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('in'));
+    setTimeout(apply, 280);                         // 잠금 화면이 다 덮인 뒤 테마를 바꾼다
+    const track = el.querySelector('.il-track'), knob = el.querySelector('.il-knob'), txt = el.querySelector('.il-text');
+    const max = () => track.clientWidth - knob.offsetWidth - 6;
+    let pos = 0, dragging = false, startX = 0, startPos = 0, finished = false, raf = 0;
+    const setPos = (v) => { pos = clamp(v, 0, max()); knob.style.transform = 'translateX(' + pos + 'px)'; txt.style.opacity = String(Math.max(0, 1 - pos / max() * 1.6)); };
+    const glide = (to, ms, cb) => {
+      cancelAnimationFrame(raf);
+      const from = pos, t0 = performance.now();
+      const f = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); setPos(from + (to - from) * e); if (k < 1) raf = requestAnimationFrame(f); else if (cb) cb(); };
+      raf = requestAnimationFrame(f);
+    };
+    const unlock = () => {
+      if (finished) return; finished = true;
+      clearTimeout(auto);
+      try { if (window.FEEDBACK && window.FEEDBACK.buzz) window.FEEDBACK.buzz('select'); } catch (err) { /* 진동 없음 */ }
+      el.classList.add('open');
+      root.classList.add('ios-unlocking');
+      setTimeout(() => { el.remove(); sweeping = false; }, 760);
+      setTimeout(() => root.classList.remove('ios-unlocking'), 1100);
+    };
+    const auto = setTimeout(() => { if (!dragging && pos < 2) glide(max(), 650, unlock); }, 3200);   // 손대지 않으면 저절로 풀린다
+    knob.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); clearTimeout(auto); cancelAnimationFrame(raf);
+      dragging = true; startX = e.clientX; startPos = pos; knob.setPointerCapture(e.pointerId);
+    });
+    knob.addEventListener('pointermove', (e) => { if (dragging) setPos(startPos + e.clientX - startX); });
+    const release = () => {
+      if (!dragging) return; dragging = false;
+      if (pos >= max() * 0.85) glide(max(), 120, unlock); else glide(0, 260);
+    };
+    knob.addEventListener('pointerup', release);
+    knob.addEventListener('pointercancel', release);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') glide(max(), 300, unlock); });
+    knob.tabIndex = 0; setTimeout(() => knob.focus({ preventScroll: true }), 300);
+  }
+
   // 정해진 테마로 바꾸기 (테마 바꾸기 아이콘·설정의 테마 카드 모두 이 애니메이션을 탄다)
   function switchTheme(next) {
     if (!window.THEME || sweeping) return;
@@ -1479,6 +1528,7 @@
     };
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) { apply(); return; }
+    if (next === 'ios') { iosUnlock(apply); return; }
     sweeping = true;
     let cols = null;
     if (next === 'matrix') {

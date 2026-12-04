@@ -1127,3 +1127,33 @@ html[data-theme="reel"][data-variant~="veil"].dm-phone .dm-dock { background: #F
 html[data-theme="win"].dm-phone .dm-dock .dm-ico-label, html[data-theme="mac"].dm-phone .dm-dock .dm-ico-label, html[data-theme="dear"].dm-phone .dm-dock .dm-ico-label,
 html[data-variant~="veil"].dm-phone .dm-dock .dm-ico-label { background: transparent; color: #111111; text-shadow: none; }
 html[data-theme="reel"]:not([data-variant~="veil"]).dm-phone .dm-dock .dm-ico-label { color: #FFFFFF; background: transparent; text-shadow: none; }
+
+/* ---------- 아이폰 테마로 바꿀 때: iOS 6 잠금 화면 "밀어서 잠금해제" (js/desktop-mode.js iosUnlock). styles-ios.css 가 꺼져 있을 때도 보여야 해서 여기 둔다 ---------- */
+#ios-lock { position: fixed; inset: 0; z-index: 100000; background: #1F5A48 url("assets/ios/wall-green.jpg") center / cover; opacity: 0; transition: opacity .25s ease;
+  font-family: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", sans-serif; color: #FFFFFF; touch-action: none; -webkit-user-select: none; user-select: none; }
+#ios-lock.in { opacity: 1; }
+#ios-lock .il-top, #ios-lock .il-bot { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(rgba(70,70,74,.72), rgba(24,24,26,.78) 50%, rgba(0,0,0,.84) 51%, rgba(0,0,0,.8)); transition: transform .45s cubic-bezier(.55,0,.8,.2); }
+#ios-lock .il-top { top: 0; height: 128px; flex-direction: column; border-bottom: 1px solid rgba(255,255,255,.16); box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+#ios-lock .il-bot { bottom: 0; height: 112px; border-top: 1px solid rgba(255,255,255,.16); box-shadow: 0 -2px 10px rgba(0,0,0,.35); }
+#ios-lock .il-time { font-size: 68px; font-weight: 200; line-height: 1; letter-spacing: -1px; text-shadow: 0 -1px 0 rgba(0,0,0,.6); }
+#ios-lock .il-date { font-size: 15px; margin-top: 8px; opacity: .92; text-shadow: 0 -1px 0 rgba(0,0,0,.6); }
+#ios-lock .il-track { position: relative; width: min(560px, 84vw); height: 56px; border-radius: 13px; overflow: hidden;
+  background: linear-gradient(#0B0B0B, #262626); box-shadow: inset 0 1px 3px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.2); }
+#ios-lock .il-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-left: 64px; font-size: 22px; letter-spacing: .02em;
+  color: transparent; background: linear-gradient(90deg, #5A5A5A 0%, #5A5A5A 40%, #FFFFFF 50%, #5A5A5A 60%, #5A5A5A 100%); background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; animation: ilShine 2.6s linear infinite; pointer-events: none; }
+@keyframes ilShine { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+#ios-lock .il-knob { position: absolute; left: 3px; top: 3px; width: 72px; height: 50px; border-radius: 10px; cursor: grab; touch-action: none; outline: none;
+  background: linear-gradient(#FDFDFD, #EDEDED 50%, #D8D8D8 51%, #CACACA); box-shadow: inset 0 1px 0 #FFFFFF, 0 1px 3px rgba(0,0,0,.7); }
+#ios-lock .il-knob:active { cursor: grabbing; }
+#ios-lock .il-knob::after { content: ""; position: absolute; left: 50%; top: 50%; width: 28px; height: 22px; transform: translate(-50%, -50%);
+  background: linear-gradient(#9A9A9A, #707070); clip-path: polygon(0 32%, 54% 32%, 54% 0, 100% 50%, 54% 100%, 54% 68%, 0 68%); }
+#ios-lock.open { opacity: 0; transition: opacity .4s ease .28s; }
+#ios-lock.open .il-top { transform: translateY(-105%); }
+#ios-lock.open .il-bot { transform: translateY(105%); }
+@media (max-width: 760px) { #ios-lock .il-time { font-size: 58px; } #ios-lock .il-top { height: 118px; } #ios-lock .il-text { font-size: 19px; } }
+/* 잠금이 풀리면 아이콘이 바깥에서 안쪽으로 날아 들어온다 */
+html.ios-unlocking .dm-icon { animation: ilZoom .6s cubic-bezier(.2,.85,.3,1) both; }
+html.ios-unlocking .dm-icon:nth-child(3n) { animation-delay: .04s; } html.ios-unlocking .dm-icon:nth-child(3n+1) { animation-delay: .08s; }
+@keyframes ilZoom { from { opacity: 0; transform: scale(1.7); } to { opacity: 1; transform: none; } }
