@@ -163,7 +163,7 @@
     return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png?v=5" alt="" />`
       + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png?v=6" alt="" />`
       + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png?v=5" alt="" />`
-      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=5" alt="" />`
+      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=7" alt="" />`
       + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=6" alt="" />`
       + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=6" alt="" />`
       + `<img class="dm-px dm-px-reel" draggable="false" src="assets/desk-icons/reel-${n}.png?v=5" alt="" />`
@@ -1558,4 +1558,40 @@
     hideCtx();
     syncPanels(e.detail || {});
   });
+})();
+
+/* 윈95 아이콘: 마우스가 가까이 오면 들썩이며 마우스 쪽으로 기울고, 마우스를 빛으로 삼아 픽셀 그림자가 반대쪽으로 길어진다.
+   (멀리 있을 때는 왼쪽 위 기본 빛 → 오른쪽 아래 짧은 그림자). 2px 단위로 끊어 움직여 픽셀 느낌을 살린다. */
+(function () {
+  const R = 170;                                   // 반응 거리(px)
+  const snap = (v) => Math.round(v / 2) * 2;
+  const isWin = () => { const d = document.documentElement.dataset; return d.icons === 'win' || (d.theme === 'win' && (d.icons || 'auto') === 'auto'); };
+  let mx = -9999, my = -9999, raf = 0, last = [];
+  function frame() {
+    raf = 0;
+    if (!isWin()) { last.forEach((el) => el.removeAttribute('style')); last = []; return; }
+    const els = document.querySelectorAll('.dm-icon .dm-ico-img');
+    last = [];
+    els.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      const dx = mx - (r.left + r.width / 2), dy = my - (r.top + r.height / 2), d = Math.hypot(dx, dy);
+      const k = Math.max(0, 1 - d / R);
+      if (k <= 0) { if (el.style.cssText) el.removeAttribute('style'); return; }
+      const ux = d ? dx / d : 0, uy = d ? dy / d : 0;
+      const lift = snap(k * 8);
+      // 마우스 쪽으로 살짝 끌려오고 위로 뜬다
+      el.style.setProperty('--wx', snap(ux * k * 6) + 'px');
+      el.style.setProperty('--wy', (snap(uy * k * 6) - lift) + 'px');
+      // 빛(마우스) 반대쪽으로 그림자: 뜰수록 길고 옅어진다
+      const len = 4 + lift + k * 6;
+      el.style.setProperty('--sx', snap(-ux * len * .9 + 4 * (1 - k)) + 'px');
+      el.style.setProperty('--sy', snap(-uy * len * .9 + 4 * (1 - k)) + 'px');
+      el.style.setProperty('--so', (0.5 - k * 0.18).toFixed(2));
+      el.style.setProperty('--tilt', (ux * k * 6).toFixed(1) + 'deg');
+      last.push(el);
+    });
+  }
+  document.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
+  document.addEventListener('pointerleave', () => { mx = my = -9999; if (!raf) raf = requestAnimationFrame(frame); });
 })();

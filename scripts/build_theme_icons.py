@@ -439,7 +439,63 @@ def render(svg_text, tmp, name):
     return Image.open(pp).convert('RGBA')
 
 
+# 윈95 16색(VGA)에서 같은 색의 어두운 짝·밝은 짝 (픽셀 음영을 16색 안에서만 낸다)
+_V = {(255,255,255):'W',(192,192,192):'S',(128,128,128):'G',(0,0,0):'K',(255,0,0):'R',(128,0,0):'r',(0,255,0):'L',(0,128,0):'l',
+      (255,255,0):'Y',(128,128,0):'y',(0,0,255):'B',(0,0,128):'b',(255,0,255):'F',(128,0,128):'f',(0,255,255):'A',(0,128,128):'a'}
+_C = {v: k for k, v in _V.items()}
+_DARK = dict(W='S', S='G', G='K', K='K', R='r', r='K', L='l', l='K', Y='y', y='K', B='b', b='K', F='f', f='K', A='a', a='K')
+_LIGHT = dict(W='W', S='W', G='S', K='G', R='W', r='R', L='W', l='L', Y='W', y='Y', B='A', b='B', F='W', f='F', A='W', a='A')
+
+
+def win_depth(im):
+    """윈95 아이콘을 64픽셀 격자에서 입체로: 16색 양자화 → 두께(오른쪽 아래로 2겹 밀어낸 짙은 층) → 테두리 →
+    왼쪽 위 빛(밝은 짝 + 체커 디더) / 오른쪽 아래 그늘(어두운 짝 + 체커 디더). 그림자는 화면에서 마우스 따라 CSS로 낸다."""
+    N, M = 64, 58                                   # 58픽셀로 그리고 두께·테두리 자리를 남긴다
+    small = im.resize((M, M), Image.LANCZOS)
+    rgb = Image.new('RGB', small.size, (255, 255, 255)); rgb.paste(small, mask=small.split()[3])
+    pal = Image.new('P', (1, 1)); pal.putpalette(sum(VGA, ()) + (0, 0, 0) * (256 - 16))
+    q = rgb.quantize(palette=pal, dither=Image.Dither.NONE).convert('RGB')
+    a = small.split()[3].point(lambda v: 255 if v > 110 else 0)
+    ox, oy = 2, 1
+    col = [[None] * N for _ in range(N)]
+    for y in range(M):
+        for x in range(M):
+            if a.getpixel((x, y)): col[y + oy][x + ox] = _V.get(q.getpixel((x, y)), 'K')
+    op = lambda x, y: 0 <= x < N and 0 <= y < N and col[y][x] is not None
+    out = [[None] * N for _ in range(N)]
+    # 1) 두께 층: 오른쪽 아래로 2픽셀, 바로 뒤는 어두운 짝, 그 뒤는 검정
+    for d, f in ((2, lambda c: 'K'), (1, lambda c: _DARK[_DARK[c]] if _DARK[c] != 'K' else 'K')):
+        for y in range(N):
+            for x in range(N):
+                if op(x - d, y - d) and not op(x, y): out[y][x] = f(col[y - d][x - d])
+    # 2) 본체 + 빛·그늘 (체커 디더로 두 줄 띠)
+    for y in range(N):
+        for x in range(N):
+            c = col[y][x]
+            if c is None: continue
+            ck = (x + y) % 2 == 0
+            if not op(x - 1, y) or not op(x, y - 1): c = _LIGHT[c]
+            elif not op(x + 1, y) or not op(x, y + 1): c = _DARK[c]
+            elif (not op(x - 2, y - 2)) and ck: c = _LIGHT[c]
+            elif (not op(x + 2, y + 2) or not op(x + 3, y + 3)) and ck: c = _DARK[c]
+            out[y][x] = c
+    # 3) 바깥 테두리: 덩어리 둘레 1픽셀 검정 (왼쪽 위는 빛이 닿아 짙은 회색)
+    filled = lambda x, y: 0 <= x < N and 0 <= y < N and out[y][x] is not None
+    edge = []
+    for y in range(N):
+        for x in range(N):
+            if out[y][x] is None and any(filled(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                edge.append((x, y, 'G' if (filled(x + 1, y) or filled(x, y + 1)) and not (filled(x - 1, y) or filled(x, y - 1)) else 'K'))
+    for x, y, c in edge: out[y][x] = c
+    res = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    for y in range(N):
+        for x in range(N):
+            if out[y][x]: res.putpixel((x, y), _C[out[y][x]] + (255,))
+    return res
+
+
 def pixelize(im, T, size=32):
+    if T == 'win': return win_depth(im)
     small = im.resize((size, size), Image.LANCZOS)
     a = small.split()[3].point(lambda v: 255 if v > 110 else 0)
     rgb = Image.new('RGB', small.size, (255, 255, 255))
