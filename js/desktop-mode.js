@@ -572,7 +572,7 @@
       const q = g.at(p, i);
       el.style.left = q[0] + 'px'; el.style.top = q[1] + 'px'; el.style.width = g.iw + 'px';
     }));
-    phCount(pages.length + (extra || 0));
+    phCount(Math.max(pages.length, extra || 0));
   }
   function phoneArrange() {
     const page = phGeo ? phCur() : 0;
@@ -620,7 +620,7 @@
     };
     setTimeout(() => {
       if (!isPhone() || phPeekAbort || iconsEl.scrollLeft > 2) return;
-      const d = phGeo.W * 0.42;
+      const d = phGeo.W * 0.5;
       iconsEl.style.scrollSnapType = 'none';
       anim(0, d, 520, () => setTimeout(() => anim(d, 0, 600, () => { iconsEl.style.scrollSnapType = ''; }), 320));
     }, 1100);
@@ -652,7 +652,7 @@
       while (pages.length <= p) pages.push([]);
       pages[p].splice(Math.min(row * g.cols + col, pages[p].length), 0, key);
       preview = phCascade(pages);
-      phLayout(preview, key, 1);
+      phLayout(preview, key, phPages.length + 1);
     };
     const edge = () => {
       const dir = x < 28 ? -1 : x > window.innerWidth - 28 ? 1 : 0;
