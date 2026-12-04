@@ -162,18 +162,21 @@
   }
 
   /* ---------- 4. 엔진 3D (three.js, 처음 보일 때 불러옴) ---------- */
-  const ewg = make('engine', '엔진 3D', '<div class="wg-e-tabs">' + ['I3', 'I4', 'I5', 'V2', 'V4', 'V4N', 'V6', 'V8'].map((n) => '<button type="button" class="wg-btn wg-e-tab' + (n === 'V8' ? ' on' : '') + '" data-eng="' + n + '" aria-pressed="' + (n === 'V8') + '"' + (n === 'V4N' ? ' title="란치아 풀비아식 협각 V4">협각V4' : '>' + n) + '</button>').join('') + '</div>'
+  const ewg = make('engine', '엔진 3D', '<div class="wg-e-tabs">' + ['I3', 'I4', 'I5', 'I6', 'V2', 'V4', 'V4N', 'VR6', 'V6', 'V8', 'V12', 'B4'].map((n) => { const T = { V4N: ['협각V4', '란치아 풀비아식 협각 V4'], VR6: ['VR6', '폭스바겐식 협각 V6'], B4: ['수평4', '수평대향(박서) 4기통'] }[n] || [n, '']; return '<button type="button" class="wg-btn wg-e-tab' + (n === 'V8' ? ' on' : '') + '" data-eng="' + n + '" aria-pressed="' + (n === 'V8') + '"' + (T[1] ? ' title="' + T[1] + '"' : '') + '>' + T[0] + '</button>'; }).join('') + '</div>'
     + '<div class="wg-e-view"><span class="wg-e-hint">끌어서 돌리기 · 휠로 확대</span></div>'
-    + '<div class="wg-e-info"></div><div class="wg-e-order"></div><div class="wg-e-leg"></div>'
+    + '<div class="wg-e-info"></div><div class="wg-e-order"></div><div class="wg-e-leg"></div><p class="wg-e-note"></p>'
     + '<div class="wg-row wg-e-ctl"><label>RPM <input type="range" class="wg-e-rpm" min="6" max="240" step="6" value="30" aria-label="회전 속도"></label><span class="wg-e-rv">30</span>'
     + '<button type="button" class="wg-btn" data-act="epause" aria-label="멈춤/재생">❚❚</button><button type="button" class="wg-btn" data-act="estep" aria-label="30도 돌리기">▶|</button></div>');
+  ewg.insertAdjacentHTML('beforeend', '<span class="dm-wg-grip" title="끌어서 크기 조절 · 두 번 눌러 원래 크기" aria-hidden="true"></span>');
+  const sizeEng = () => { const z = (st.size || {}).engine; ewg.style.width = z ? z[0] + 'px' : ''; ewg.querySelector('.wg-e-view').style.height = z ? z[1] + 'px' : ''; };
+  sizeEng();
   let eng = null, engLoading = false;
   const engView = ewg.querySelector('.wg-e-view');
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261204p4', document.baseURI).href).then((m) => {
-      eng = m.mount(engView, { info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg') });
+    import(new URL('js/engine3d.js?v=20261204p5', document.baseURI).href).then((m) => {
+      eng = m.mount(engView, { info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note') });
       if (eng && eng.isPaused()) ewg.querySelector('[data-act="epause"]').textContent = '▶';
     }).catch(() => { engView.insertAdjacentHTML('beforeend', '<p class="wg-e-err">3D 엔진을 불러오지 못했어요</p>'); });
   }).observe(engView);
@@ -192,7 +195,7 @@
     all.forEach((el) => {
       const p = st.pos[el.dataset.wg];
       if (!p && y > M && y + el.offsetHeight > window.innerHeight - 60) { y = M; cx -= W + GAP; }
-      const x = p ? p[0] : cx;
+      const x = p ? p[0] : cx + W - el.offsetWidth;   // 넓힌 위젯도 오른쪽 끝을 맞춘다
       const yy = p ? p[1] : y;
       el.style.left = Math.max(0, Math.min(x, window.innerWidth - 80)) + 'px';
       el.style.top = Math.max(0, Math.min(yy, window.innerHeight - 90)) + 'px';
@@ -218,6 +221,22 @@
     const wg = e.target.closest('.dm-wg');
     if (!wg) return;
     e.stopPropagation();
+    if (!isPhone() && e.button === 0 && e.target.closest('.dm-wg-grip')) {   // 오른쪽 아래 모서리를 끌어 크기 조절
+      e.preventDefault();
+      const v = wg.querySelector('.wg-e-view'), w0 = wg.offsetWidth, h0 = v.offsetHeight, x0 = e.clientX, y0 = e.clientY;
+      wg.classList.add('drag');
+      const mv = (ev) => {
+        wg.style.width = Math.max(W, Math.min(window.innerWidth - wg.offsetLeft - 8, 760, w0 + ev.clientX - x0)) + 'px';
+        v.style.height = Math.max(150, Math.min(window.innerHeight - 200, 620, h0 + ev.clientY - y0)) + 'px';
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+        wg.classList.remove('drag');
+        st.size = Object.assign(st.size || {}, { [wg.dataset.wg]: [wg.offsetWidth, v.offsetHeight] }); save();
+      };
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+      return;
+    }
     if (isPhone() || e.button !== 0 || !e.target.closest('.dm-wg-h') || e.target.closest('button')) return;
     e.preventDefault();
     const r = wg.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
@@ -232,7 +251,11 @@
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
   });
   layer.addEventListener('contextmenu', (e) => { if (e.target.closest('.dm-wg')) e.stopPropagation(); });
-  layer.addEventListener('dblclick', (e) => { if (e.target.closest('.dm-wg')) e.stopPropagation(); });
+  layer.addEventListener('dblclick', (e) => {
+    if (!e.target.closest('.dm-wg')) return;
+    e.stopPropagation();
+    if (e.target.closest('.dm-wg-grip') && st.size) { delete st.size.engine; save(); sizeEng(); }
+  });
   layer.addEventListener('click', (e) => {
     if (!e.target.closest('.dm-wg')) return;
     e.stopPropagation();
@@ -253,7 +276,7 @@
   window.DESK_WIDGETS = {
     isOn: () => st.on,
     toggle() { st.on = !st.on; save(); apply(); },
-    reset() { st.pos = {}; st.on = true; save(); apply(); }
+    reset() { st.pos = {}; st.size = {}; st.on = true; save(); sizeEng(); apply(); }
   };
 
   tickClock(); setInterval(tickClock, 15000);

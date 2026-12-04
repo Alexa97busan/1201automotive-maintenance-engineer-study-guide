@@ -1,5 +1,5 @@
 /* 엔진 3D 위젯 (three.js r170, vendor/three).
- * V2·V4·V6·V8 단면을 실시간으로 돌린다: 크랭크-커넥팅 로드 공식으로 피스톤 위치를 계산하고,
+ * 직렬 3·4·5·6, V2·V4·협각V4·VR6·V6·V8·V12, 수평대향4 단면을 실시간으로 돌린다: 크랭크-커넥팅 로드 공식으로 피스톤 위치를 계산하고,
  * 점화 순서대로 연소실 색(행정)과 불빛을 바꾼다. 끌어서 돌려 보기, 휠로 확대.
  * 테마마다 재질이 다르다: 금속(아이폰·킬빌), 평면+윤곽(윈도95), 1비트 망점(올드맥), 빛나는 선(매트릭스), 파스텔 툰(디어·해안·자연).
  * widgets.js 가 처음 보일 때 import 해서 mount() 를 부른다.
@@ -8,14 +8,18 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 
 export const ENGS = {
-  I3: { n: 3, v: 0, inline: true, order: [1, 2, 3] },
-  I4: { n: 4, v: 0, inline: true, order: [1, 3, 4, 2] },
-  I5: { n: 5, v: 0, inline: true, order: [1, 2, 4, 5, 3] },
-  V2: { n: 2, v: 90, order: [1, 2], fire: [0, 270], gapTxt: '270°/450° (불균등)' },
-  V4: { n: 4, v: 90, order: [1, 3, 2, 4] },
-  V4N: { n: 4, v: 13, narrow: true, off: 0.25, tilt: 45, order: [1, 3, 4, 2], info: '협각 13° · 헤드 1개 · DOHC' },
-  V6: { n: 6, v: 60, order: [1, 2, 3, 4, 5, 6] },
-  V8: { n: 8, v: 90, order: [1, 5, 4, 8, 6, 3, 7, 2] },
+  I3: { n: 3, v: 0, inline: true, order: [1, 2, 3], note: '1차 우력이 남아 밸런스 샤프트를 자주 씀 · 경차·소형차' },
+  I4: { n: 4, v: 0, inline: true, order: [1, 3, 4, 2], note: '가장 흔한 배치 · 2차 진동이 남아 큰 배기량은 밸런스 샤프트' },
+  I5: { n: 5, v: 0, inline: true, order: [1, 2, 4, 5, 3], note: '점화간격 144° · 직렬6보다 짧음 · 아우디·볼보' },
+  I6: { n: 6, v: 0, inline: true, order: [1, 5, 3, 6, 2, 4], note: '1·2차 관성력과 우력이 모두 상쇄되는 가장 부드러운 직렬 · BMW' },
+  V2: { n: 2, v: 90, order: [1, 2], fire: [0, 270], gapTxt: '270°/450° (불균등)', note: '90°면 1차 관성력 상쇄 · 주로 오토바이' },
+  V4: { n: 4, v: 90, order: [1, 3, 2, 4], note: '90°면 1차 관성력 상쇄 · 크랭크가 짧고 단단함. 헤드·밸브계·배기가 두 벌이라 비싸서 승용차엔 드묾(사브 소네트·포드 타우누스) · 포르쉐 919 하이브리드는 약 500마력 V4를 차체 구조물로 씀' },
+  V4N: { n: 4, v: 13, narrow: true, off: 0.25, tilt: 45, order: [1, 3, 4, 2], info: '협각 13° · 헤드 1개 · DOHC', note: '란치아 풀비아: V각을 좁혀 헤드를 1개로 줄이고, 엔진을 45° 눕혀 실음' },
+  VR6: { n: 6, v: 15, narrow: true, off: 0.25, order: [1, 5, 3, 6, 2, 4], info: '협각 15° · 헤드 1개 · DOHC', note: '폭스바겐 VR6: 직렬6보다 짧고 V6보다 좁아 가로배치에 들어감' },
+  V6: { n: 6, v: 60, order: [1, 2, 3, 4, 5, 6], note: '60° · 엔진 길이가 짧아 가로배치 앞바퀴굴림 차에 적합 · 1차 우력이 조금 남음' },
+  V8: { n: 8, v: 90, order: [1, 5, 4, 8, 6, 3, 7, 2], note: '90° 크로스플레인 크랭크 · 1·2차 관성력 상쇄 · 특유의 고르지 않은 배기음' },
+  V12: { n: 12, v: 60, order: [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10], note: '60° · 직렬6 두 개를 붙인 완전 균형 · 점화간격 60°로 매우 매끄러움' },
+  B4: { n: 4, v: 180, order: [1, 3, 2, 4], info: '수평대향 180°', note: '박서: 마주 보는 피스톤이 서로 관성력을 상쇄 · 무게중심이 낮음 · 스바루·포르쉐' },
 };
 const STROKES = ['폭발', '배기', '흡입', '압축'];
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -174,6 +178,7 @@ export function mount(view, ui) {
       post.scene.add(q);
     }
     view.dataset.kind = k;
+    if (ui.note) ui.note.textContent = E.note || '';
     legend();
     resize();
     pose(); draw();
@@ -256,7 +261,7 @@ export function mount(view, ui) {
 
   build();
   return {
-    setEngine(n) { if (ENGS[n]) { engName = n; build(); } },
+    setEngine(n) { if (ENGS[n]) { engName = n; const e = ENGS[n], nb = e.inline ? e.n : e.n / 2; orb.dist = 9.5 + nb * 0.75 + (e.v >= 180 ? 1.5 : 0); placeCam(); build(); } },
     setRpm(v) { rpm = v; },
     togglePause() { paused = !paused; kick(); return paused; },
     isPaused: () => paused,

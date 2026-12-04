@@ -1378,7 +1378,7 @@ html.mode-desktop .dm-wg-btn { display: inline-flex; align-items: center; flex: 
 }
 
 /* ================= 엔진 3D 위젯 ================= */
-.dm-wg-engine .wg-e-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
+.dm-wg-engine .wg-e-tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; margin-bottom: 8px; }
 .dm-wg-engine .wg-e-tab { padding: 4px 0; font-weight: 700; font-size: 11px; min-width: 0; }
 .dm-wg-engine .wg-e-tab.on { box-shadow: inset 0 0 0 2px currentColor; filter: brightness(1.15); }
 .dm-wg-engine .wg-e-view { position: relative; height: 190px; border-radius: 8px; overflow: hidden; background: linear-gradient(180deg, #3A5580, #1A2D4E 55%, #0C1628); }
@@ -1416,3 +1416,12 @@ html.mode-desktop .dm-wg-engine .wg-e-ctl .wg-btn { padding: 3px 0; width: 30px;
 .dm-wg-engine .wg-e-ctl { gap: 4px; flex-wrap: nowrap; }
 .dm-wg-engine .wg-e-ctl label { min-width: 0; }
 .dm-wg-engine .wg-e-rv { flex: none; }
+
+/* 엔진 위젯: 설명 한 줄 + 오른쪽 아래 크기 조절 손잡이 */
+.dm-wg-engine .wg-e-note { margin: 6px 0 0; font-size: 11px; line-height: 1.4; opacity: .82; -webkit-user-select: text; user-select: text; }
+.dm-wg-engine .wg-e-view { min-height: 150px; }
+.dm-wg-grip { position: absolute; right: 2px; bottom: 2px; width: 14px; height: 14px; cursor: nwse-resize; z-index: 2; opacity: .55;
+  background: linear-gradient(135deg, transparent 0 45%, currentColor 45% 52%, transparent 52% 65%, currentColor 65% 72%, transparent 72% 85%, currentColor 85% 92%, transparent 92%); }
+.dm-wg-grip:hover { opacity: 1; }
+html.dm-phone .dm-wg-grip { display: none; }
+html.dm-phone .dm-wg-engine { width: 100% !important; }
