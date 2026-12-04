@@ -521,38 +521,51 @@
    * 실제 폰처럼 4칸 격자의 여러 쪽을 옆으로 넘긴다. 아이콘을 길게 누르면 집혀서 흔들림 모드가 되고,
    * 화면 가장자리로 끌고 가면 옆 쪽으로 넘어가 놓을 수 있다. 쪽 배치는 데스크톱 배치와 따로 저장한다.
    * 처음 열 때 한 번 옆 쪽을 살짝 보여 줬다가 돌아와 옆으로 넘길 수 있다는 걸 알린다. */
-  const PHONE_KEY = 'study-desk-phone-v1';
+  const PHONE_KEY = 'study-desk-phone-v2';   // 쪽마다 16칸 배열(빈칸은 null)
+  const PHONE_KEY_OLD = 'study-desk-phone-v1';
   function isPhone() { return window.innerWidth <= 760; }
   let phPages = [[]], phGeo = null, phDots = null, phMarks = [], phLifted = false, phCtxAllow = false, phPeeked = false, phPeekAbort = false;
   function phGeom() {
     const W = iconsEl.clientWidth || window.innerWidth, H = iconsEl.clientHeight || (window.innerHeight - TASK_H);
-    const cols = 4, cw = W / cols, iw = Math.min(ICON_W, cw), ch = ICON_H, top = 14;
-    const rows = Math.max(1, Math.floor((H - top - 30) / ch));
+    const cols = 4, rows = 4, cw = W / cols, iw = Math.min(ICON_W, cw), top = 10;
+    const ch = Math.max(90, (H - top - 30) / rows), pad = Math.max(0, (ch - ICON_H) / 2);
     return { W, H, cols, rows, per: cols * rows, cw, iw, ch, top,
-      at: (p, i) => [Math.round(p * W + (i % cols) * cw + (cw - iw) / 2), top + Math.floor(i / cols) * ch] };
+      at: (p, i) => [Math.round(p * W + (i % cols) * cw + (cw - iw) / 2), Math.round(top + Math.floor(i / cols) * ch + pad)] };
   }
   function phLoad() {
     try { const v = JSON.parse(localStorage.getItem(PHONE_KEY)); if (Array.isArray(v) && v.length) return v; } catch (e) { /* 처음 */ }
+    try { const v = JSON.parse(localStorage.getItem(PHONE_KEY_OLD)); if (Array.isArray(v) && v.length) return v; } catch (e) { /* 예전 배치 없음 */ }
     const its = allItems();
     const first = its.filter((it) => ['app', 'folder', 'memo'].includes(it.kind)).map((it) => it.key);
     return [first, its.filter((it) => !first.includes(it.key)).map((it) => it.key)];   // 둘째 쪽: 바깥 사이트·설정
   }
   function phSave() { try { localStorage.setItem(PHONE_KEY, JSON.stringify(phPages)); } catch (e) { /* 저장 불가 */ } }
-  function phCascade(pages) {          // 한 쪽에 넘치는 아이콘은 다음 쪽 앞으로 밀린다
-    const per = phGeo.per;
-    for (let p = 0; p < pages.length; p++) {
-      if (pages[p].length > per) { const extra = pages[p].splice(per); if (p + 1 < pages.length) pages[p + 1].unshift(...extra); else pages.push(extra); }
+  // 빈칸 찾기: 같은 쪽에서 (from) 칸에 가장 가까운 빈칸, 없으면 다음 쪽들의 첫 빈칸(필요하면 새 쪽)
+  function phFree(pages, p, from) {
+    const g = phGeo, fc = from % g.cols, fr = Math.floor(from / g.cols);
+    for (let q = p; ; q++) {
+      while (pages.length <= q) pages.push(new Array(g.per).fill(null));
+      let best = -1, bd = Infinity;
+      pages[q].forEach((k, i) => {
+        if (k) return;
+        const d = q === p ? (i % g.cols - fc) ** 2 + (Math.floor(i / g.cols) - fr) ** 2 : i;
+        if (d < bd) { bd = d; best = i; }
+      });
+      if (best >= 0) return [q, best];
     }
-    return pages;
+  }
+  function phPad(pages) {               // 쪽마다 정확히 16칸으로 (넘치는 아이콘은 빈칸으로 옮긴다)
+    const per = phGeo.per, over = [];
+    const out = pages.map((pg) => { const a = (Array.isArray(pg) ? pg : []).map((k) => k || null); over.push(...a.slice(per).filter(Boolean)); a.length = per; return Array.from(a, (k) => k || null); });
+    over.forEach((k) => { const [q, i] = phFree(out, 0, 0); out[q][i] = k; });
+    return out;
   }
   function phNormalize(pages) {
     const valid = new Set(allItems().map((it) => it.key)), seen = new Set();
-    let out = pages.map((pg) => (Array.isArray(pg) ? pg : []).filter((k) => valid.has(k) && !seen.has(k) && seen.add(k)));
-    const missing = [...valid].filter((k) => !seen.has(k));
-    if (!out.length) out = [[]];
-    if (missing.length) out[out.length - 1].push(...missing);
-    out = phCascade(out).filter((pg) => pg.length);
-    return out.length ? out : [[]];
+    let out = phPad(pages.map((pg) => (Array.isArray(pg) ? pg : []).map((k) => (k && valid.has(k) && !seen.has(k) && seen.add(k) ? k : null))));
+    [...valid].filter((k) => !seen.has(k)).forEach((k) => { const [q, i] = phFree(out, 0, 0); out[q][i] = k; });   // 새 아이콘은 첫 빈칸
+    out = out.filter((pg) => pg.some(Boolean));
+    return out.length ? out : [new Array(phGeo.per).fill(null)];
   }
   function phCount(n) {               // 넘길 수 있는 쪽 수: 쪽 표시(스냅 지점)와 점
     while (phMarks.length < n) { const m = document.createElement('div'); m.className = 'dm-page'; iconsEl.appendChild(m); phMarks.push(m); }
@@ -567,7 +580,7 @@
   function phLayout(pages, skip, extra) {
     const g = phGeo;
     pages.forEach((pg, p) => pg.forEach((k, i) => {
-      if (k === skip) return;
+      if (!k || k === skip) return;
       const el = iconEls.get(k); if (!el) return;
       const q = g.at(p, i);
       el.style.left = q[0] + 'px'; el.style.top = q[1] + 'px'; el.style.width = g.iw + 'px';
@@ -595,7 +608,7 @@
     iconEls.forEach((el) => { el.style.width = ''; });
   }
   function phoneSort(keys) {
-    phPages = phNormalize([keys]); phSave();
+    phPages = phNormalize([keys]); phSave();   // 이름순·종류순: 첫 칸부터 차례로
     desk.classList.add('dm-arranging'); phLayout(phPages);
     setTimeout(() => desk.classList.remove('dm-arranging'), 450);
   }
@@ -648,10 +661,12 @@
       if (t === target) return;
       target = t;
       if (drop) return;
-      const pages = phPages.map((pg) => pg.filter((k) => k !== key));
-      while (pages.length <= p) pages.push([]);
-      pages[p].splice(Math.min(row * g.cols + col, pages[p].length), 0, key);
-      preview = phCascade(pages);
+      const pages = phPages.map((pg) => pg.map((k) => (k === key ? null : k)));
+      while (pages.length <= p) pages.push(new Array(g.per).fill(null));
+      const cell = row * g.cols + col, occ = pages[p][cell];
+      pages[p][cell] = key;
+      if (occ) { const [q, i] = phFree(pages, p, cell); pages[q][i] = occ; }
+      preview = pages;
       phLayout(preview, key, phPages.length + 1);
     };
     const edge = () => {
