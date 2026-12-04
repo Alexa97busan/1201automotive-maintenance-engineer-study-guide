@@ -1067,7 +1067,7 @@ html.dm-phone .dm-icon.dm-lifted { z-index: 60; transition: none !important; sca
 html.dm-phone.dm-jiggling .dm-icon:not(.dm-lifted) { animation: dmJiggle .24s ease-in-out infinite alternate; }
 html.dm-phone.dm-jiggling .dm-icon:nth-child(2n):not(.dm-lifted) { animation-delay: -.12s; animation-direction: alternate-reverse; }
 @keyframes dmJiggle { from { rotate: -1.8deg; } to { rotate: 1.8deg; } }
-html.dm-phone .dm-dots { position: fixed; left: 0; right: 0; bottom: 52px; z-index: 6; display: flex; justify-content: center; gap: 9px; pointer-events: none; }
+html.dm-phone .dm-dots { position: fixed; left: 0; right: 0; bottom: 160px; z-index: 6; display: flex; justify-content: center; gap: 9px; pointer-events: none; }
 html.dm-phone .dm-dots i { width: 7px; height: 7px; border-radius: 50%; background: #fff; opacity: .4; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); transition: opacity .2s; }
 html.dm-phone .dm-dots i.on { opacity: 1; }
 html[data-theme="win"].dm-phone .dm-dots i, html[data-theme="mac"].dm-phone .dm-dots i, html[data-theme="matrix"].dm-phone .dm-dots i { border-radius: 0; }
@@ -1107,3 +1107,23 @@ html[data-theme="ios"] #theme-fx .ts-band { background: linear-gradient(#B0BCCD 
 /* 폰 홈 화면: 아래 작업표시줄을 유리 선반 독처럼 */
 html[data-theme="ios"].dm-phone.mode-desktop .dm-taskbar { background: linear-gradient(rgba(220,226,234,.55), rgba(120,132,150,.55) 60%, rgba(40,46,56,.85)); border-top: 1.5px solid rgba(255,255,255,.85); }
 html[data-theme="ios"].dm-phone .dm-ico-label { font-size: 12px; }
+
+/* ---------- 폰 독바: 작업표시줄 위 고정 칸(최대 4개), 쪽을 넘겨도 그대로 (js/desktop-mode.js DOCK_*) ---------- */
+.dm-dock { display: none; }
+html.mode-desktop.dm-phone .dm-dock { display: block; position: fixed; left: 0; right: 0; bottom: 44px; height: 112px; z-index: 5; padding-top: 0; pointer-events: auto;
+  background: linear-gradient(rgba(255,255,255,.26), rgba(255,255,255,.12)); border-top: 1px solid rgba(255,255,255,.45);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 -6px 18px rgba(0,0,0,.12); }
+html.dm-phone .dm-dock .dm-icon { top: 0; }
+html.dm-phone .dm-icon.dm-lifted { position: fixed; }
+/* 테마별 독 */
+html[data-theme="ios"].dm-phone .dm-dock { background: linear-gradient(rgba(235,240,246,.5), rgba(170,182,198,.42) 55%, rgba(70,80,96,.55)); border-top: 1.5px solid rgba(255,255,255,.9); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 -4px 14px rgba(0,0,0,.18); }
+html[data-theme="win"].dm-phone .dm-dock { background: #C0C0C0; border-top: 2px solid #FFFFFF; box-shadow: inset 0 1px 0 #DFDFDF, inset 0 -1px 0 #808080; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme="mac"].dm-phone .dm-dock { background: #FFFFFF; border-top: 2px solid #000000; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme="matrix"].dm-phone .dm-dock { background: rgba(0,0,0,.82); border-top: 1px solid var(--matrix-phosphor); box-shadow: 0 -2px 12px rgba(0,255,65,.18); }
+html[data-theme="dear"].dm-phone .dm-dock { background: rgba(255,240,246,.62); border-top: 2px solid #26305C; }
+html[data-theme="reel"].dm-phone .dm-dock { background: #0A0A0A; border-top: 3px solid #C8102E; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme="reel"][data-variant~="veil"].dm-phone .dm-dock { background: #FFFFFF; border-top: 2px solid #0A0A0A; }
+/* 밝은 독 위 이름표는 진한 글씨로 (밝은 바탕 = 어두운 글씨) */
+html[data-theme="win"].dm-phone .dm-dock .dm-ico-label, html[data-theme="mac"].dm-phone .dm-dock .dm-ico-label, html[data-theme="dear"].dm-phone .dm-dock .dm-ico-label,
+html[data-variant~="veil"].dm-phone .dm-dock .dm-ico-label { background: transparent; color: #111111; text-shadow: none; }
+html[data-theme="reel"]:not([data-variant~="veil"]).dm-phone .dm-dock .dm-ico-label { color: #FFFFFF; background: transparent; text-shadow: none; }

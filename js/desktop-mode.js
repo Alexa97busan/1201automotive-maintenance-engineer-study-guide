@@ -166,7 +166,7 @@
       + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=7" alt="" />`
       + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=6" alt="" />`
       + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=6" alt="" />`
-      + `<img class="dm-px dm-px-ios" draggable="false" src="assets/desk-icons/ios-${n}.png?v=1" alt="" />`
+      + `<img class="dm-px dm-px-ios" draggable="false" src="assets/desk-icons/ios-${n}.png?v=2" alt="" />`
       + `<img class="dm-px dm-px-reel" draggable="false" src="assets/desk-icons/reel-${n}.png?v=5" alt="" />`
       + `<img class="dm-px dm-px-noir" draggable="false" src="assets/desk-icons/noir-${n}.svg?v=3" alt="" />`
       + `<img class="dm-px dm-px-veil" draggable="false" src="assets/desk-icons/veil-${n}.svg?v=3" alt="" />`;
@@ -525,6 +525,29 @@
   const PHONE_KEY = 'study-desk-phone-v2';   // 쪽마다 16칸 배열(빈칸은 null)
   const PHONE_KEY_OLD = 'study-desk-phone-v1';
   function isPhone() { return window.innerWidth <= 760; }
+  // 독: 화면 아래 고정 칸(최대 4개). 쪽을 넘겨도 그대로 있고, 아이콘을 끌어 넣고 뺄 수 있다.
+  const DOCK_KEY = 'study-desk-phone-dock-v1', DOCK_H = 112, DOCK_N = 4;
+  const DOCK_DEFAULT = ['exam', 'practice', 'search', 'theory'];
+  let phDock = [], dockEl = null;
+  function dkNormalize(list) {
+    const valid = new Set(allItems().map((it) => it.key)), seen = new Set();
+    return (Array.isArray(list) ? list : []).filter((k) => k && valid.has(k) && !seen.has(k) && seen.add(k)).slice(0, DOCK_N);
+  }
+  function dkLoad() {
+    try { const v = JSON.parse(localStorage.getItem(DOCK_KEY)); if (Array.isArray(v)) return v; } catch (e) { /* 처음 */ }
+    return DOCK_DEFAULT;
+  }
+  function dkSave() { try { localStorage.setItem(DOCK_KEY, JSON.stringify(phDock)); } catch (e) { /* 저장 불가 */ } }
+  function dkLayout(list, skip) {
+    if (!dockEl) { dockEl = document.createElement('div'); dockEl.className = 'dm-dock'; desk.appendChild(dockEl); }
+    const g = phGeo, n = list.length, start = (g.W - n * g.cw) / 2;
+    list.forEach((k, j) => {
+      if (k === skip) return;
+      const el = iconEls.get(k); if (!el) return;
+      if (el.parentNode !== dockEl) dockEl.appendChild(el);
+      el.style.left = Math.round(start + j * g.cw + (g.cw - g.iw) / 2) + 'px'; el.style.top = '0px'; el.style.width = g.iw + 'px';
+    });
+  }
   let phPages = [[]], phGeo = null, phDots = null, phMarks = [], phLifted = false, phCtxAllow = false, phPeeked = false, phPeekAbort = false;
   function phGeom() {
     const W = iconsEl.clientWidth || window.innerWidth, H = iconsEl.clientHeight || (window.innerHeight - TASK_H);
@@ -562,7 +585,7 @@
     return out;
   }
   function phNormalize(pages) {
-    const valid = new Set(allItems().map((it) => it.key)), seen = new Set();
+    const docked = new Set(phDock), valid = new Set(allItems().map((it) => it.key).filter((k) => !docked.has(k))), seen = new Set();
     let out = phPad(pages.map((pg) => (Array.isArray(pg) ? pg : []).map((k) => (k && valid.has(k) && !seen.has(k) && seen.add(k) ? k : null))));
     [...valid].filter((k) => !seen.has(k)).forEach((k) => { const [q, i] = phFree(out, 0, 0); out[q][i] = k; });   // 새 아이콘은 첫 빈칸
     out = out.filter((pg) => pg.some(Boolean));
@@ -578,21 +601,24 @@
   }
   function phCur() { return phGeo ? Math.round(iconsEl.scrollLeft / phGeo.W) : 0; }
   function phDotsOn() { if (phDots) [...phDots.children].forEach((d, i) => d.classList.toggle('on', i === phCur())); }
-  function phLayout(pages, skip, extra) {
+  function phLayout(pages, skip, extra, dock) {
     const g = phGeo;
     pages.forEach((pg, p) => pg.forEach((k, i) => {
       if (!k || k === skip) return;
       const el = iconEls.get(k); if (!el) return;
+      if (el.parentNode !== iconsEl) iconsEl.appendChild(el);
       const q = g.at(p, i);
       el.style.left = q[0] + 'px'; el.style.top = q[1] + 'px'; el.style.width = g.iw + 'px';
     }));
     phCount(Math.max(pages.length, extra || 0));
+    dkLayout(dock || phDock, skip);
   }
   function phoneArrange() {
     const page = phGeo ? phCur() : 0;
     document.documentElement.classList.add('dm-phone');
-    iconsEl.style.bottom = TASK_H + 'px';
+    iconsEl.style.bottom = (TASK_H + DOCK_H) + 'px';
     phGeo = phGeom();
+    phDock = dkNormalize(dkLoad()); dkSave();
     phPages = phNormalize(phLoad());
     phSave();
     phLayout(phPages);
@@ -606,10 +632,11 @@
     iconsEl.style.bottom = ''; iconsEl.scrollLeft = 0;
     phMarks.forEach((m) => m.remove()); phMarks = [];
     if (phDots) { phDots.remove(); phDots = null; }
-    iconEls.forEach((el) => { el.style.width = ''; });
+    iconEls.forEach((el) => { el.style.width = ''; if (el.parentNode !== iconsEl) iconsEl.appendChild(el); });
+    if (dockEl) { dockEl.remove(); dockEl = null; }
   }
   function phoneSort(keys) {
-    phPages = phNormalize([keys]); phSave();   // 이름순·종류순: 첫 칸부터 차례로
+    phPages = phNormalize([keys.filter((k) => !phDock.includes(k))]); phSave();   // 이름순·종류순: 첫 칸부터 차례로 (독은 그대로)
     desk.classList.add('dm-arranging'); phLayout(phPages);
     setTimeout(() => desk.classList.remove('dm-arranging'), 450);
   }
@@ -644,18 +671,36 @@
   function phoneIconDown(icon, e) {
     const key = icon.dataset.key;
     const sx = e.clientX, sy = e.clientY;
-    let x = sx, y = sy, lifted = false, travel = 0, target = null, drop = null, edgeT = null, preview = phPages;
+    let x = sx, y = sy, lifted = false, travel = 0, target = null, drop = null, edgeT = null, preview = phPages, previewDock = phDock;
     const r0 = icon.getBoundingClientRect();
     const offX = sx - r0.left, offY = sy - r0.top;
     const g = phGeo;
     const follow = () => {
       const box = iconsEl.getBoundingClientRect();
-      icon.style.left = (iconsEl.scrollLeft + x - box.left - offX) + 'px';
-      icon.style.top = (y - box.top - offY) + 'px';
+      icon.style.left = (x - offX) + 'px';      // 집은 동안은 화면 기준(position: fixed)으로 손가락을 따라간다
+      icon.style.top = (y - offY) + 'px';
       const d = key.startsWith('folder:') ? null : folderDropAt(x, y, [key]);
       if ((d && d.el) !== (drop && drop.el)) { if (drop) drop.el.classList.remove('drop-target'); if (d) d.el.classList.add('drop-target'); }
       drop = d;
       const p = phCur();
+      const dr = dockEl && dockEl.getBoundingClientRect();
+      if (!drop && dr && y >= dr.top - 8) {          // 독 위: 넣을 자리를 비워 둔다. 꽉 찼으면 그 자리 아이콘과 바꾼다
+        const base = phDock.filter((k) => k !== key), full = base.length >= DOCK_N, n = full ? base.length : base.length + 1;
+        const idx = clamp(Math.floor((x - dr.left - (g.W - n * g.cw) / 2) / g.cw), 0, n - 1);
+        if ('d:' + idx === target) return;
+        target = 'd:' + idx;
+        const pages = phPages.map((pg) => pg.map((k) => (k === key ? null : k)));
+        const dock = base.slice();
+        if (full) {
+          const occ = dock[idx]; dock[idx] = key;
+          const p0 = phPages.findIndex((pg) => pg.includes(key));
+          if (p0 >= 0) pages[p0][phPages[p0].indexOf(key)] = occ;
+          else { const [q, i] = phFree(pages, p, 0); pages[q][i] = occ; }
+        } else dock.splice(idx, 0, key);
+        preview = pages; previewDock = dock;
+        phLayout(preview, key, phPages.length + 1, previewDock);
+        return;
+      }
       const col = clamp(Math.floor((x - box.left) / g.cw), 0, g.cols - 1);
       const row = clamp(Math.floor((y - box.top - g.top) / g.ch), 0, g.rows - 1);
       const t = drop ? 'f' : p + ':' + (row * g.cols + col);
@@ -667,8 +712,8 @@
       const cell = row * g.cols + col, occ = pages[p][cell];
       pages[p][cell] = key;
       if (occ) { const [q, i] = phFree(pages, p, cell); pages[q][i] = occ; }
-      preview = pages;
-      phLayout(preview, key, phPages.length + 1);
+      preview = pages; previewDock = phDock.filter((k) => k !== key);
+      phLayout(preview, key, phPages.length + 1, previewDock);
     };
     const edge = () => {
       const dir = x < 28 ? -1 : x > window.innerWidth - 28 ? 1 : 0;
@@ -683,6 +728,9 @@
     };
     const lift = () => {
       lifted = true; phLifted = true;
+      const r = icon.getBoundingClientRect();
+      document.body.appendChild(icon);              // 쪽·독 밖으로 꺼내야 잘리지 않고 어디든 끌 수 있다
+      icon.style.position = 'fixed'; icon.style.left = r.left + 'px'; icon.style.top = r.top + 'px';
       icon.classList.add('dm-lifted');
       document.documentElement.classList.add('dm-jiggling');
       desk.classList.add('dm-arranging');
@@ -709,6 +757,8 @@
       phLifted = false;
       justDragged = true;
       icon.classList.remove('dm-lifted');
+      icon.style.position = '';
+      iconsEl.appendChild(icon);
       document.documentElement.classList.remove('dm-jiggling');
       if (drop) drop.el.classList.remove('drop-target');
       if (ok && travel < 12) {                       // 집었다가 그대로 놓음 → 메뉴(열기·이름 바꾸기·폴더에 넣기)
@@ -720,8 +770,8 @@
         moveIntoFolder(drop.fid, [key]);
         phoneArrange();
       } else {
-        if (ok) phPages = phNormalize(preview);
-        phSave(); phLayout(phPages);
+        if (ok) { phDock = dkNormalize(previewDock); phPages = phNormalize(preview); }
+        phSave(); dkSave(); phLayout(phPages);
       }
       setTimeout(() => desk.classList.remove('dm-arranging'), 450);
     };
@@ -735,6 +785,7 @@
 
   function renderIcons() {
     iconsEl.innerHTML = '';
+    if (dockEl) dockEl.innerHTML = '';
     phMarks = [];
     iconEls.clear();
     allItems().forEach((it) => iconsEl.appendChild(createIconEl(it)));
