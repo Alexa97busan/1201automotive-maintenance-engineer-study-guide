@@ -443,21 +443,26 @@
   const TKEY = 'study-desk-terms-v1';
   const twg = make('terms', '용어 카드', '<button type="button" class="wg-t-card" aria-live="polite"><span class="wg-t-face">불러오는 중…</span><small class="wg-t-hint">눌러서 뒤집기</small></button>'
     + '<div class="wg-row"><span class="wg-t-n"></span><button type="button" class="wg-btn" data-tact="prev" aria-label="이전 용어">◀</button><button type="button" class="wg-btn" data-tact="know" title="외웠어요 — 다음부터 건너뜀">✓ 외움</button><button type="button" class="wg-btn" data-tact="shuf" title="섞기">섞기</button><button type="button" class="wg-btn" data-tact="next" aria-label="다음 용어">▶</button></div>');
-  let TERMS = [], tOrd = [], ti = 0, tBack = false, tKnown = {};
+  let TERMS = [], tOrd = [], ti = 0, tBack = false, tKnown = {}, TX = {};
   try { tKnown = JSON.parse(localStorage.getItem(TKEY)) || {}; } catch (e) { tKnown = {}; }
   const tDeck = () => { const d = tOrd.filter((i) => !tKnown[TERMS[i].term]); return d.length ? d : tOrd; };
   function showT() {
     const d = tDeck(); if (!d.length) return;
     ti = (ti + d.length) % d.length; const t = TERMS[d[ti]];
     const face = twg.querySelector('.wg-t-face');
-    face.innerHTML = tBack ? esc(t.definition) : '<b>' + esc(t.term) + '</b>';
+    const x = TX[t.term] || {}, abbr = /^[A-Z]/.test(t.term);   // 영어 약자 용어는 앞면에 풀네임
+    face.innerHTML = tBack
+      ? '<span class="wg-t-def">' + esc(t.definition) + '</span>' + (x.full ? '<span class="wg-t-full">' + esc(x.full) + '</span>' : '')
+        + (x.use ? '<span class="wg-t-x"><b>용도</b> ' + esc(x.use) + '</span>' : '') + (x.why ? '<span class="wg-t-x"><b>왜 있나</b> ' + esc(x.why) + '</span>' : '')
+      : '<b>' + esc(t.term) + '</b>' + (abbr && x.full ? '<span class="wg-t-full">' + esc(x.full) + '</span>' : '');
     twg.querySelector('.wg-t-card').classList.toggle('back', tBack);
     twg.querySelector('.wg-t-hint').textContent = tBack ? (t.section_ids || []).map((x) => '§' + x).join(' · ') + '  · 다시 누르면 앞면' : '눌러서 뜻 보기';
     const k = Object.keys(tKnown).length;
     twg.querySelector('.wg-t-n').textContent = (ti + 1) + ' / ' + d.length + (k ? ' · 외움 ' + k : '');
     twg.querySelector('[data-tact="know"]').textContent = tKnown[t.term] ? '↺ 다시' : '✓ 외움';
   }
-  fetch('data/summary.json').then((r) => r.json()).then((j) => { TERMS = j.glossary || []; tOrd = TERMS.map((_, i) => i); ti = dayNo % Math.max(1, TERMS.length); showT(); }).catch(() => { twg.querySelector('.wg-t-face').textContent = '용어를 불러오지 못했어요'; });
+  fetch('data/terms-extra.json?v=1').then((r) => r.json()).then((j) => { TX = j || {}; if (TERMS.length) showT(); }).catch(() => { /* 보충 자료 없음 */ });
+  fetch('data/summary.json').then((r) => r.json()).then((j) => { TERMS = (j.glossary || []).filter((t) => t.term !== '마지막 점검'); tOrd = TERMS.map((_, i) => i); ti = dayNo % Math.max(1, TERMS.length); showT(); }).catch(() => { twg.querySelector('.wg-t-face').textContent = '용어를 불러오지 못했어요'; });
   twg.addEventListener('click', (e) => {
     if (!TERMS.length) return;
     if (e.target.closest('.wg-t-card')) { tBack = !tBack; showT(); return; }

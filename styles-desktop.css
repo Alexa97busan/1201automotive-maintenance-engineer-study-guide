@@ -1957,3 +1957,9 @@ html[data-theme="ios"] .dm-wg .wg-c-out { border-top: 0; margin-top: 10px; paddi
 html[data-theme="ios"] .dm-wg .wg-t-card { border: 1px solid #999; border-radius: 10px; background: linear-gradient(180deg, #FFFFFF, #ECECEC); color: #000; text-shadow: 0 1px 0 #fff; box-shadow: 0 2px 4px rgba(0,0,0,.4); }
 html[data-theme="ios"] .dm-wg .wg-t-card.back { background: linear-gradient(180deg, #FFFBD4, #F5EBA5); border-style: solid; }
 html[data-theme="ios"] .dm-wg .wg-g-pic { border-radius: 10px; border: 1px solid #000; box-shadow: inset 0 0 0 3px #fff, 0 2px 6px rgba(0,0,0,.5); }
+/* 용어 카드: 영어 풀네임·용도·존재 이유 */
+.dm-wg .wg-t-face { display: flex; flex-direction: column; gap: 5px; width: 100%; }
+.dm-wg .wg-t-full { font-size: 11.5px; font-style: italic; opacity: .75; letter-spacing: .01em; }
+.dm-wg .wg-t-card.back .wg-t-face { text-align: left; }
+.dm-wg .wg-t-card.back .wg-t-def { font-weight: 600; }
+.dm-wg .wg-t-x { font-size: 12px; line-height: 1.5; } .dm-wg .wg-t-x b { font-size: 11px; font-weight: 700; margin-right: 4px; opacity: .7; }
