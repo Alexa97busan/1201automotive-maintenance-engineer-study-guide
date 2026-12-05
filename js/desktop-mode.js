@@ -1769,7 +1769,7 @@
     });
     const gw = (RV.crop[2] - RV.crop[0]) * gk, gh = (RV.crop[3] - RV.crop[1]) * gk;
     html += '<div class="gs-gun" style="left:' + f0(G0[0]) + 'px;top:' + f0(G0[1]) + 'px;width:' + f0(gw) + 'px;height:' + f0(gh) + 'px;transform-origin:' + f0(GP[0] - G0[0]) + 'px ' + f0(GP[1] - G0[1]) + 'px">'
-      + '<img class="c" src="assets/reel/revolver-cocked.webp?v=1" alt=""><img class="f" src="assets/reel/revolver-fired.webp?v=1" alt=""></div>';
+      + '<img class="c" src="assets/reel/revolver-cocked.webp?v=2" alt=""><img class="f" src="assets/reel/revolver-fired.webp?v=2" alt=""></div>';
     html += '<i class="gs-flash"></i>';
     const fx = fxLayer(html);
     fx.style.setProperty('--gs-shatter', SHATTER + 'ms');
@@ -1798,7 +1798,7 @@
           vec3 n=normalize(vN);vec3 V=vec3(0.,0.,1.);vec3 R=reflect(-V,n);
           float F=.05+.95*pow(1.-clamp(n.z,0.,1.),5.);
           vec3 Hh=normalize(uL+V);float sp=pow(max(dot(n,Hh),0.),500.)*4.;
-          vec3 pc=env(R)*F+vec3(sp)+vec3(.55,.75,.7)*.012;float A=.012+sp*.2;
+          float gv=vM.y;vec3 pc=(env(R)*F+vec3(sp)+vec3(.55,.75,.7)*.012)*gv;float A=(.012+sp*.2)*gv;
           float tl=length(n.xy);float e=vE.x*vE.y;
           float lit=.3+.7*max(0.,dot(normalize(vec2(vEN.x,-vEN.y)),normalize(uL.xy)));
           float cr=vE.z;float rw=.8+9.*max(0.,tl-.08);
@@ -1847,7 +1847,7 @@
               al = q < .75 ? 1 : 1 - (q - .75) / .25;
             }
             const fall = t > c.b;
-            piece(c.loc, c.tri, x, y, ang, nrm(th, ps), [al, 0, cracked ? c.frost : 0, cracked ? c.hole : 0], (e) => (fall || t >= c.rev[e] ? 1 : 0));
+            piece(c.loc, c.tri, x, y, ang, nrm(th, ps), [al, fall ? 1 : (cracked ? .3 : 0), cracked ? c.frost : 0, cracked ? c.hole : 0], (e) => (fall || t >= c.rev[e] ? 1 : 0));
           });
           bits.forEach((p) => {
             const dt = (t - p.t) / 1000, life = p.life / 1000;

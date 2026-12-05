@@ -1,9 +1,11 @@
 """누아르 테마 전환용 1인칭 리볼버(검은 가죽 장갑 손으로 쥐고 조준) 렌더.
+# 손: scripts/blender/hand_grip.blend = Blender 재단 Human Base Meshes v1.4.1(CC0)의 Hand - Realistic 을 scripts/blender/pose_hand.py 로 쥔 자세로 만든 것
+#   (blender -b human_base_meshes_bundle.blend -P scripts/blender/pose_hand.py -- scripts/blender/hand_grip.blend)
 blender -b -P scripts/blender_revolver.py -- <out_dir> [samples] [cocked|fired|both]
 출력: revolver-cocked.png, revolver-fired.png (1600x1000 투명) + revolver.json (화면 좌표: 가늠자·가늠쇠·총구·손 중심·조준점)
 단위 m. 총 기준: Y=총신 방향(앞), Z=위, X=오른쪽."""
 import bpy, sys, math, json, os
-from mathutils import Vector, Quaternion, Euler
+from mathutils import Vector, Quaternion, Euler, Matrix
 from bpy_extras.object_utils import world_to_camera_view
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -43,7 +45,7 @@ def mat(name, base, metal=0.0, rough=0.5, coat=0.0, aniso=0.0, sheen=0.0, bump=0
 
 M_BLUED = mat('blued', PALETTE['blued'], 1, 0.17, coat=0.3, aniso=0.35, bump=0.03, bscale=600)
 M_HAM = mat('hammer', PALETTE['hammer'], 1, 0.28, bump=0.05, bscale=500)
-M_GLOVE = mat('glove', PALETTE['glove'], 0, 0.46, bump=0.15, bscale=420)
+M_GLOVE = mat('glove', PALETTE['glove'], 0, 0.42, bump=0.22, bscale=260)
 for m_ in (M_GLOVE,):
     m_.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.25
 M_SLEEVE = mat('sleeve', PALETTE['sleeve'], 0, 0.9, bump=0.08, bscale=900)
@@ -165,28 +167,35 @@ def ell(name, loc, scale, m, rot=(0, 0, 0)):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=1, location=loc, rotation=rot); o = bpy.context.object
     o.scale = scale; return fin(o, m)
 
-# 손바닥·손등 덩어리(손잡이 오른쪽·뒤를 감쌈)
-ell('palm', gp((0.016, -0.012, 0.004)), (0.022, 0.034, 0.052), M_GLOVE, rot=(math.radians(-22), 0, math.radians(-8)))
-ell('web', (0.006, -0.072, -0.018), (0.019, 0.021, 0.015), M_GLOVE)
-# 가운데·약·새끼 손가락: 손잡이 앞을 감아 왼쪽으로
-for k, (z, rr) in enumerate(((0.014, 0.0088), (-0.008, 0.0085), (-0.029, 0.0074))):
-    pts = [gp(v) for v in ((0.022, -0.004, z), (0.023, 0.014, z), (0.012, 0.027, z), (-0.006, 0.029, z - 0.001), (-0.019, 0.019, z - 0.002), (-0.021, 0.006, z - 0.002))]
-    mball('f%d' % k, [(pts, [rr * 1.15, rr * 1.05, rr, rr * .95, rr * .9, rr * .82])], M_GLOVE, stiff=3.0)
-# 검지: 방아쇠에
-mball('fi', [([(0.023, -0.040, -0.026), (0.019, -0.024, -0.034), (0.010, -0.014, -0.040), (0.002, -0.011, -0.047)], [0.0098, 0.0088, 0.008, 0.0072])], M_GLOVE, stiff=3.0)
-# 엄지: 뒤띠 위를 넘어 왼쪽 옆으로, 실린더 아래를 따라 앞으로
-mball('th', [([(0.012, -0.078, -0.022), (-0.006, -0.070, -0.016), (-0.017, -0.052, -0.016), (-0.019, -0.035, -0.018), (-0.018, -0.021, -0.020)], [0.0105, 0.0095, 0.0086, 0.0079, 0.0072])], M_GLOVE, stiff=3.0)
-# 손목·셔츠 소매 끝·양복 소매(화면 오른쪽 아래로 빠짐)
-W0 = gp((0.012, -0.030, 0.040)); dirw = Vector((0.30, -0.45, -0.60)).normalized()
+# 실사 손(Blender 재단 Human Base Meshes 번들, CC0 'Hand - Realistic')을 마디마다 구부려 쥔 자세로 만든 것: scripts/blender/hand_grip.blend
+#   (원본은 손등이 보이는 왼손, 손가락 -Z, 손바닥 +Y, 검지 쪽 +X) → Y 반전으로 오른손, 검지 쪽이 손잡이 위로 가게 붙인다
+HB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'blender', 'hand_grip.blend')
+with bpy.data.libraries.load(HB, link=False) as (src, dst): dst.objects = ['Hand  - Realistic']
+HAND = dst.objects[0]; sc.collection.objects.link(HAND)
+HAND.data.materials.clear(); HAND.data.materials.append(M_GLOVE)
+for pl in HAND.data.polygons: pl.material_index = 0
+hv = [HAND.location + v.co for v in HAND.data.vertices]
+fing = [q for q in hv if 1.35 < q.x < 1.44 and q.z < 0.25]
+C_H = Vector((1.405, (min(q.y for q in fing) + max(q.y for q in fing)) / 2, (min(q.z for q in fing) + max(q.z for q in fing)) / 2))
+HB_M = Matrix(((0, -1, 0), (0, 0, -1), (1, 0, 0))).to_4x4()   # 손 X(검지 쪽)→위, 손 Y(손바닥 방향)→왼쪽(손잡이 안), 손 Z(손목)→뒤
+HAND_OFF = Vector((-0.008, 0.022, -0.010))                         # 손잡이 로컬에서 주먹 중심 위치
+HAND.parent = GRIP
+HAND.matrix_parent_inverse = Matrix.Identity(4)
+HAND.matrix_basis = Matrix.Translation(HAND_OFF) @ HB_M @ Matrix.Translation(-(C_H - HAND.location))
+for m_ in list(HAND.modifiers): HAND.modifiers.remove(m_)   # 다중해상도 조각은 원래 자세 기준이라 빼고 매끈하게
+for pl in HAND.data.polygons: pl.use_smooth = True
+HAND.modifiers.new('sub', 'SUBSURF').levels = 2; HAND.modifiers['sub'].render_levels = 3
+gd = HAND.modifiers.new('glove', 'DISPLACE'); gd.strength = 0.0012   # 장갑 두께
+bpy.context.view_layer.update()
+GW = GRIP.matrix_world; HW = HAND.matrix_world
+W0 = HW @ (Vector((1.42, 0.013, 0.395)) - HAND.location); dirw = (HW.to_3x3() @ Vector((0, 0, 1))).normalized()
 def tube(a, b, r, m, verts=48):
-    d = b - a; L = d.length
-    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=L, location=(a + b) / 2); o = bpy.context.object
+    d = b - a; L_ = d.length
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=L_, location=(a + b) / 2); o = bpy.context.object
     o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized())
-    return fin(o, m, bevel=0.004)
-tube(W0 - dirw * 0.01, W0 + dirw * 0.07, 0.022, M_GLOVE)
-tube(W0 + dirw * 0.045, W0 + dirw * 0.07, 0.027, M_GLOVE)
-tube(W0 + dirw * 0.065, W0 + dirw * 0.085, 0.031, M_CUFF)
-tube(W0 + dirw * 0.08, W0 + dirw * 0.4, 0.040, M_SLEEVE)
+    fin(o, m, parent=None, bevel=0.004); return o
+tube(W0 - dirw * 0.004, W0 + dirw * 0.014, 0.034, M_CUFF)
+tube(W0 + dirw * 0.01, W0 + dirw * 0.36, 0.045, M_SLEEVE)
 
 # ---- 카메라(1인칭: 총 왼쪽 위 뒤에서 정면을 봄) ----
 cam_d = bpy.data.cameras.new('cam'); cam_d.lens = 36; cam_d.sensor_width = 36
@@ -241,3 +250,8 @@ json.dump(info, open(os.path.join(OUT, 'revolver.json'), 'w'))
 print('INFO', info)
 if WHICH in ('both', 'cocked'): render('cocked', 50, 18)
 if WHICH in ('both', 'fired'): render('fired', 16, 6)
+if WHICH == 'side':   # 손 자세 점검용: 총 기준 왼쪽·오른쪽·아래 정사영
+    cam.data.type = 'ORTHO'; cam.data.ortho_scale = 0.30; cam.parent = GUN; sc.render.film_transparent = False
+    for tag, loc, rot in (('L', (-0.6, 0, -0.03), (math.pi / 2, 0, -math.pi / 2)), ('R', (0.6, 0, -0.03), (math.pi / 2, 0, math.pi / 2)), ('B', (0, -0.02, -0.6), (math.pi, 0, 0))):
+        cam.location = loc; cam.rotation_euler = rot
+        sc.render.filepath = os.path.join(OUT, 'side-%s.png' % tag); bpy.ops.render.render(write_still=True)
