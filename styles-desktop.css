@@ -1,5 +1,5 @@
 @font-face { font-family: 'Orbit'; src: url('assets/fonts/Orbit-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }  /* 올드맥·디어 OS 테마의 한글 글꼴 (OFL, assets/fonts/OFL.txt) */
-@font-face { font-family: 'MacNum'; src: url('assets/fonts/DotGothic16-num.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0020-0040, U+005B-0060, U+007B-007E, U+00A0-00BF, U+00D7, U+00F7, U+2010-2027, U+2030-2044, U+2070-209F, U+2103, U+2116, U+2122, U+2126, U+2160-216B, U+2190-21FF, U+2200-22FF, U+2460-2473, U+25A0-25FF, U+2600-26FF, U+2713-2717; }  /* 올드맥 테마 숫자·기호 가독성용 도트 글꼴 (DotGothic16 부분, OFL) */
+@font-face { font-family: 'MacNum'; src: url('assets/fonts/DotGothic16-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+00D7, U+00F7, U+2010-2027, U+2030-2044, U+2070-209F, U+2103, U+2116, U+2122, U+2126, U+2160-216B, U+2190-21FF, U+2200-22FF, U+2460-2473, U+25A0-25FF, U+2600-26FF, U+2713-2717; }  /* 올드맥 테마 숫자·기호 가독성용 도트 글꼴 (DotGothic16 부분, OFL) */
 /* 데스크탑 모드 (js/desktop-mode.js). html.mode-desktop 일 때만 보인다. 색은 테마별로 아래에서 나눈다. */
 .dm-desk, .dm-taskbar { display: none; }
 
