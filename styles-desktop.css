@@ -1210,7 +1210,7 @@ html[data-theme="ios"].dm-phone .dm-dock .dm-icon { top: 16px; }
 }
 
 /* ================= 위젯 (js/widgets.js): 시계·날씨, 공식 한 줄, 한 문제 카드 — 테마마다 다른 옷 ================= */
-.dm-widgets { position: absolute; inset: 0 0 44px 0; z-index: 0; pointer-events: none; }
+.dm-widgets { position: absolute; inset: 0 0 44px 0; z-index: 10; pointer-events: none; }   /* 아이콘(z auto) 위, 창(z 21~) 아래 */
 html.dm-wg-off:not(.dm-phone) .dm-widgets { display: none; }
 /* 폰 화면: 작업표시줄 "위젯" 단추로 위에서 내려오는 판. 위젯은 한 줄로 쌓이고 판 안에서 위아래로 스크롤 */
 html.dm-phone .dm-widgets { position: fixed; inset: 0 0 44px 0; z-index: 99999; display: block; pointer-events: none; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
