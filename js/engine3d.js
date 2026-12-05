@@ -146,7 +146,7 @@ export function mount(view, ui) {
   const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 99), CL = [clip], flash = new THREE.Color();
   renderer.localClippingEnabled = true;
   const setClip = () => { clip.constant = cut > 0 ? zExt - cut / 100 * zExt * 1.6 : 99; };
-  let hpNow = 0, vt = false, spd = 0.04, lim = false, thr = 650, real = 650, theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
+  let dyno = 0, dRun = null, hpNow = 0, vt = false, spd = 0.04, lim = false, thr = 650, real = 650, theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
 
   function dispose(o) {
     o.traverse((m) => { if (m.geometry && m.geometry !== HELIX && m.geometry !== HELIX_PTS) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach((x) => x.dispose()); });
@@ -813,21 +813,28 @@ export function mount(view, ui) {
       // 실제 회전수: 슬라이더는 스로틀(목표). 엔진 관성대로 오르고(가벼운 엔진일수록 빠름) 엔진 브레이크로 내려감.
       // 레드존에서 스로틀을 끝까지 열면 리미터에 닿아 연료 차단 → 회전이 떨어졌다 다시 오르며 튕긴다
       const idle = E.idle || 700, top = E.lim || 7000, k = (E.inertia || 4) * 0.5;   // 승용차 공회전→레드 약 1초, 바이크 약 0.4초
+      if (dyno) {   // 다이노: 브레이크가 회전수를 잡고 스로틀은 끝까지 → 그 회전수의 최대 출력
+        lim = false;
+        if (dRun) { real += dRun.rate * dt; if (real >= dRun.end) { real = dRun.end; const d = dRun; dRun = null; if (ui.onDyno) ui.onDyno(null, d.pts); } }
+        else real += (thr - real) * Math.min(1, 2.2 * dt);
+      } else {
       const aim = lim ? idle : thr + (thr >= (E.red || top) ? 900 : 0);
       real += (aim - real) * Math.min(1, (aim > real ? k : lim ? 3.2 : 1.6) * dt);
       real += (Math.random() - 0.5) * idle * 0.006 * Math.min(1, idle * 1.6 / real);   // 공회전 떨림
       if (real >= top) { real = top; lim = true; } else if (lim && real < top - top * 0.035) lim = false;
+      }
       real = Math.max(idle * 0.9, real);
       rpm = real * spd;   // 화면 속도 = 실제 × 비율(기본 4% = 1/25 슬로모션)
       theta = (theta + rpm * 6 * dt) % 720; pose();
     }
     // VTEC 전환(약간의 히스테리시스) · 지금 내는 출력: 최대 출력 곡선 × 스로틀(가속 중엔 풀 스로틀)
-    if (E.vtec) vt = vt ? real > E.vtec - 300 : real >= E.vtec && thr > E.vtec;
+    if (E.vtec) vt = dyno ? real >= E.vtec : vt ? real > E.vtec - 300 : real >= E.vtec && thr > E.vtec;
     else vt = false;
     const pk = E.hpAt || 6000, wot = (E.hp || 150) * Math.max(0, (real / pk) * Math.exp(1 - real / pk)) * (E.vtec ? (vt ? 1 : 0.82) : 1);
     const idleR = E.idle || 700, pedal = Math.max(0, Math.min(1, (thr - idleR) / ((E.lim || 7000) - idleR)));
-    const use = lim ? 0 : real < thr - 150 ? 1 : 0.06 + 0.5 * pedal;
-    hpNow += ((wot * use) - hpNow) * Math.min(1, 6 * dt);
+    const use = dyno ? 1 : lim ? 0 : real < thr - 150 ? 1 : 0.06 + 0.5 * pedal;
+    hpNow = dRun ? wot : hpNow + ((wot * use) - hpNow) * Math.min(1, 6 * dt);
+    if (dRun && real - dRun.last >= dRun.stepR) { dRun.last = real; const pt = { rpm: real, hp: wot, nm: wot * 7023.5 / real }; dRun.pts.push(pt); if (ui.onDyno) ui.onDyno(pt); }
     if (ui.onRpm) ui.onRpm(real, lim, { hp: hpNow, max: E.hp || 0, vtec: E.vtec ? vt : null });   // rpm × 360°/60초
     sndFrame(prevPh, dt);
     draw();
@@ -844,6 +851,14 @@ export function mount(view, ui) {
     setEngine(n) { if (ENGS[n]) { engName = n; const e = ENGS[n], nb = e.rotary ? 3 : e.inline ? e.n : e.w ? e.n / 4 : e.n / 2; orb.dist = 9.5 + nb * 0.75 + (e.v >= 180 ? 1.5 : 0) + (e.w ? 1.5 : 0) - (e.stroke ? 2.2 : 0); placeCam(); build(); } },
     setRpm(v) { thr = v; },   // 스로틀(목표 rpm). 실제 rpm 은 loop 에서 관성대로 따라감
     resetRpm() { thr = real = E.idle || 700; lim = false; rpm = real * spd; },
+    setDyno(on) { dyno = on ? 1 : 0; dRun = null; if (!on) thr = Math.min(thr, E.red || thr); return !!dyno; },
+    dynoRun() {   // 풀 스로틀 스윕: 시작 회전수 → 리미터 직전까지 약 8초
+      if (!dyno) return false;
+      const st = Math.round(Math.max((E.idle || 700) * 1.5, (E.lim || 7000) * 0.2) / 100) * 100, end = (E.lim || 7000) - 50;
+      real = st; dRun = { end, rate: (end - st) / 8, stepR: Math.max(25, (end - st) / 160), last: st - 1e9, pts: [] };
+      return true;
+    },
+    dynoInfo() { return { name: engName, info: E.info || '', hp: E.hp || 0, hpAt: E.hpAt || 0, red: E.red, lim: E.lim, vtec: E.vtec || 0 }; },
     setSpeed(p) { spd = p / 100; rpm = real * spd; },
     setCut(v) { cut = v; setClip(); draw(); },
     setShell(v) { showShell = v; shells.forEach((m) => { m.visible = v; }); draw(); return v; },

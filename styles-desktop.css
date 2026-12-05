@@ -1519,3 +1519,16 @@ html[data-theme="matrix"] .dm-wg-m { color: var(--matrix-phosphor, #00FF41); }
 .dm-wg-engine .wg-e-more p, .dm-wg-engine .wg-e-more ol { margin: 4px 0 0; opacity: .82; -webkit-user-select: text; user-select: text; }
 .dm-wg-engine .wg-e-more ol, .dm-wg-engine .wg-e-more ul { padding-left: 16px; }
 .dm-wg-engine .wg-e-more li { margin: 3px 0; }
+
+.dm-wg-engine .wg-e-dyno { margin: 6px 0 0; }
+.dm-wg-engine .wg-e-dg { display: block; width: 100%; height: auto; }
+.dm-wg-engine .wg-e-dg text { font-size: 8px; fill: currentColor; opacity: .75; }
+.dm-wg-engine .wg-e-dg .dg-l { fill: #C8102E; opacity: 1; }
+.dm-wg-engine .wg-e-dg .dg-r { fill: #3B7DDD; opacity: 1; }
+.dm-wg-engine .wg-e-dg .dg-grid { stroke: currentColor; stroke-opacity: .15; stroke-width: .5; }
+.dm-wg-engine .wg-e-dg polyline { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
+.dm-wg-engine .wg-e-dg .dg-hp { stroke: #C8102E; }
+.dm-wg-engine .wg-e-dg .dg-nm { stroke: #3B7DDD; stroke-dasharray: 4 3; }
+.dm-wg-engine .wg-e-dg .dg-pk { fill: #C8102E; } .dm-wg-engine .wg-e-dg .dg-pkn { fill: #3B7DDD; }
+.dm-wg-engine .wg-e-ds { margin: 3px 0 0; font-size: 11px; line-height: 1.4; -webkit-user-select: text; user-select: text; }
+.dm-wg-engine .wg-btn:disabled { opacity: .45; cursor: default; }

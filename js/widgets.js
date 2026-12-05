@@ -174,7 +174,9 @@
     + '<div class="wg-row wg-e-ctl"><label title="스로틀: 목표 회전수">스로틀 <input type="range" class="wg-e-rpm" min="650" max="6800" step="50" value="650" aria-label="엔진 회전수"></label><span class="wg-e-rv">650</span>'
     + '<button type="button" class="wg-btn" data-act="epause" aria-label="멈춤/재생">❚❚</button><button type="button" class="wg-btn" data-act="estep" aria-label="30도 돌리기">▶|</button></div>'
     + '<div class="wg-row wg-e-ctl"><label title="화면 속 엔진이 실제 회전 속도의 몇 %로 도는지">속도 <input type="range" class="wg-e-spd" min="0" max="100" step="1" value="100" aria-label="화면 속도 비율"></label><span class="wg-e-rv wg-e-sv">100%</span></div>'
-    + '<div class="wg-row wg-e-ctl"><label>단면 <input type="range" class="wg-e-cut" min="0" max="100" step="1" value="0" aria-label="단면 깊이"></label><span class="wg-e-rv wg-e-cv">0</span><button type="button" class="wg-btn wg-e-shell" data-act="esnd" aria-pressed="false" title="엔진 소리 켜기/끄기 (설정의 소리 크기를 따름)">소리</button><button type="button" class="wg-btn wg-e-shell" data-act="eshell" aria-pressed="false" title="실린더 블록·크랭크케이스 외피를 반투명으로 보기">외피</button></div>');
+    + '<div class="wg-row wg-e-ctl"><label>단면 <input type="range" class="wg-e-cut" min="0" max="100" step="1" value="0" aria-label="단면 깊이"></label><span class="wg-e-rv wg-e-cv">0</span><button type="button" class="wg-btn wg-e-shell" data-act="esnd" aria-pressed="false" title="엔진 소리 켜기/끄기 (설정의 소리 크기를 따름)">소리</button><button type="button" class="wg-btn wg-e-shell" data-act="eshell" aria-pressed="false" title="실린더 블록·크랭크케이스 외피를 반투명으로 보기">외피</button></div>'
+    + '<div class="wg-row wg-e-ctl"><button type="button" class="wg-btn wg-e-shell" data-act="edyno" aria-pressed="false" title="다이노(차대 동력계): 브레이크로 부하를 걸고 스로틀을 끝까지 연 상태">다이노 모드</button><button type="button" class="wg-btn" data-act="erun" disabled title="풀 스로틀로 낮은 회전부터 리미터까지 올리며 출력 측정">측정</button><button type="button" class="wg-btn" data-act="epdf" disabled title="그래프와 수치를 PDF로 저장">PDF</button></div>'
+    + '<div class="wg-e-dyno" hidden><svg class="wg-e-dg" viewBox="0 0 300 150" role="img" aria-label="다이노 출력·토크 그래프"></svg><p class="wg-e-ds">측정을 누르면 풀 스로틀 출력 곡선을 그려요.</p></div>');
   // 저장된 크기: 엔진은 [너비, 3D 화면 높이], 나머지는 [너비, 위젯 높이]
   const sizeOne = (el) => {
     const z = (st.size || {})[el.dataset.wg];
@@ -235,18 +237,110 @@
     ewg.querySelector('.wg-e-rv').textContent = v.toLocaleString('ko-KR');
     if (eng) eng.setRpm(v);
   }
+  // ── 다이노: 측정점 받아 그래프 그리기 · PDF 내보내기
+  let dyPts = [], dyDone = false, dyMeta = null;
+  const dyPeak = () => { let ph = dyPts[0], pt = dyPts[0]; dyPts.forEach((p) => { if (p.hp > ph.hp) ph = p; if (p.nm > pt.nm) pt = p; }); return { ph, pt }; };
+  const nice = (v) => { const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; };
+  function dyScale() {
+    const xMax = Math.ceil(ENG.lim / 1000) * 1000, hMax = nice((ENG.hp || 100) * 1.15 / 5) * 5;
+    const nMaxRaw = Math.max(1, ...dyPts.map((p) => p.nm), (ENG.hp || 100) * 7023.5 / (ENG.hpAt || 6000) * 1.4);
+    return { xMax, hMax, nMax: nice(nMaxRaw * 1.1 / 5) * 5 };
+  }
+  function drawDyno() {
+    const g = ewg.querySelector('.wg-e-dg'); if (!g || !ENG) return;
+    const W = 300, H = 150, L = 30, R = 30, T = 8, B = 20, { xMax, hMax, nMax } = dyScale();
+    const X = (r) => L + (W - L - R) * r / xMax, Yh = (h) => H - B - (H - T - B) * h / hMax, Yn = (n) => H - B - (H - T - B) * n / nMax;
+    let h = '';
+    for (let i = 0; i <= 5; i++) { const y = T + (H - T - B) * i / 5; h += '<line class="dg-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text class="dg-l" x="' + (L - 3) + '" y="' + (y + 3) + '" text-anchor="end">' + Math.round(hMax * (5 - i) / 5) + '</text><text class="dg-r" x="' + (W - R + 3) + '" y="' + (y + 3) + '">' + Math.round(nMax * (5 - i) / 5) + '</text>'; }
+    const st = xMax > 10000 ? 2000 : 1000;
+    for (let r = 0; r <= xMax; r += st) h += '<text class="dg-x" x="' + X(r) + '" y="' + (H - 7) + '" text-anchor="middle">' + r / 1000 + '</text>';
+    h += '<text class="dg-x" x="' + (W - R) + '" y="' + (H - 0.5) + '" text-anchor="end">×1000 rpm</text><text class="dg-l" x="2" y="7">마력</text><text class="dg-r" x="' + (W - 2) + '" y="7" text-anchor="end">N·m</text>';
+    if (dyPts.length > 1) {
+      h += '<polyline class="dg-hp" points="' + dyPts.map((p) => X(p.rpm).toFixed(1) + ',' + Yh(p.hp).toFixed(1)).join(' ') + '"/>';
+      h += '<polyline class="dg-nm" points="' + dyPts.map((p) => X(p.rpm).toFixed(1) + ',' + Yn(p.nm).toFixed(1)).join(' ') + '"/>';
+      if (dyDone) { const { ph, pt } = dyPeak(); h += '<circle class="dg-pk" cx="' + X(ph.rpm) + '" cy="' + Yh(ph.hp) + '" r="2.5"/><circle class="dg-pk dg-pkn" cx="' + X(pt.rpm) + '" cy="' + Yn(pt.nm) + '" r="2.5"/>'; }
+    }
+    g.innerHTML = h;
+  }
+  function onDyno(pt, all) {
+    if (pt) { dyPts.push(pt); if (dyPts.length % 4 === 0) drawDyno(); return; }
+    dyPts = all || dyPts; dyDone = true; dyMeta = { ...eng.dynoInfo(), label: (ewg.querySelector('.wg-e-tab.on') || {}).textContent || '', at: new Date() };
+    const { ph, pt: tq } = dyPeak(), f = (v) => Math.round(v).toLocaleString('ko-KR');
+    ewg.querySelector('.wg-e-ds').innerHTML = '<b>최대 출력</b> ' + f(ph.hp) + '마력 @ ' + f(ph.rpm) + 'rpm · <b>최대 토크</b> ' + tq.nm.toFixed(1) + ' N·m @ ' + f(tq.rpm) + 'rpm';
+    ewg.querySelector('[data-act="erun"]').disabled = false; ewg.querySelector('[data-act="epdf"]').disabled = false;
+    drawDyno();
+  }
+  function dynoPdf() {
+    if (!dyDone || dyPts.length < 2) return;
+    const W = 1240, H = 1754, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), F = (sz, w) => (w || 400) + ' ' + sz + 'px "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+    const fm = (v) => Math.round(v).toLocaleString('ko-KR'), m = dyMeta, { ph, pt } = dyPeak(), { xMax, hMax, nMax } = dyScale();
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#111';
+    x.font = F(46, 700); x.fillText('엔진 다이노 측정 결과', 90, 130);
+    x.font = F(24); x.fillStyle = '#444';
+    x.fillText(m.label + ' (' + m.name + ')' + (m.info ? ' · ' + m.info : ''), 90, 180, W - 180);
+    x.fillText('측정 ' + m.at.toLocaleString('ko-KR') + ' · 풀 스로틀 스윕 ' + fm(dyPts[0].rpm) + '→' + fm(dyPts[dyPts.length - 1].rpm) + 'rpm · 시뮬레이션 값', 90, 218, W - 180);
+    // 그래프
+    const gL = 150, gR = W - 150, gT = 290, gB = 900, X = (r) => gL + (gR - gL) * r / xMax, Yh = (h) => gB - (gB - gT) * h / hMax, Yn = (n) => gB - (gB - gT) * n / nMax;
+    x.strokeStyle = '#ddd'; x.lineWidth = 1.5; x.font = F(20); x.fillStyle = '#555';
+    for (let i = 0; i <= 5; i++) { const y = gT + (gB - gT) * i / 5; x.beginPath(); x.moveTo(gL, y); x.lineTo(gR, y); x.stroke(); x.textAlign = 'right'; x.fillStyle = '#C8102E'; x.fillText(fm(hMax * (5 - i) / 5), gL - 12, y + 7); x.textAlign = 'left'; x.fillStyle = '#1F5FBF'; x.fillText(fm(nMax * (5 - i) / 5), gR + 12, y + 7); }
+    const st = xMax > 10000 ? 2000 : 1000; x.fillStyle = '#555'; x.textAlign = 'center';
+    for (let r = 0; r <= xMax; r += st) { x.beginPath(); x.moveTo(X(r), gT); x.lineTo(X(r), gB); x.stroke(); x.fillText(fm(r), X(r), gB + 32); }
+    x.fillText('회전수 (rpm)', (gL + gR) / 2, gB + 70);
+    x.save(); x.translate(70, (gT + gB) / 2); x.rotate(-Math.PI / 2); x.fillStyle = '#C8102E'; x.fillText('출력 (마력)', 0, 0); x.restore();
+    x.save(); x.translate(W - 60, (gT + gB) / 2); x.rotate(Math.PI / 2); x.fillStyle = '#1F5FBF'; x.fillText('토크 (N·m)', 0, 0); x.restore();
+    const line = (col, Y, k, dash) => { x.strokeStyle = col; x.lineWidth = 4; x.setLineDash(dash); x.beginPath(); dyPts.forEach((p, i) => { const yy = Y(p[k]); if (i) x.lineTo(X(p.rpm), yy); else x.moveTo(X(p.rpm), yy); }); x.stroke(); x.setLineDash([]); };
+    line('#C8102E', Yh, 'hp', []); line('#1F5FBF', Yn, 'nm', [14, 9]);
+    x.fillStyle = '#C8102E'; x.beginPath(); x.arc(X(ph.rpm), Yh(ph.hp), 9, 0, 7); x.fill(); x.fillStyle = '#1F5FBF'; x.beginPath(); x.arc(X(pt.rpm), Yn(pt.nm), 9, 0, 7); x.fill();
+    if (m.vtec) { x.strokeStyle = '#999'; x.setLineDash([6, 6]); x.lineWidth = 2; x.beginPath(); x.moveTo(X(m.vtec), gT); x.lineTo(X(m.vtec), gB); x.stroke(); x.setLineDash([]); x.fillStyle = '#666'; x.fillText('VTEC ' + fm(m.vtec), X(m.vtec), gT - 12); }
+    x.textAlign = 'left'; x.font = F(22); x.fillStyle = '#C8102E'; x.fillRect(gL, 960, 40, 5); x.fillStyle = '#333'; x.fillText('출력(마력)', gL + 52, 970);
+    x.fillStyle = '#1F5FBF'; x.fillRect(gL + 220, 960, 14, 5); x.fillRect(gL + 246, 960, 14, 5); x.fillStyle = '#333'; x.fillText('토크(N·m)', gL + 272, 970);
+    // 수치
+    x.font = F(30, 700); x.fillStyle = '#111';
+    x.fillText('최대 출력  ' + fm(ph.hp) + ' 마력 @ ' + fm(ph.rpm) + ' rpm', 90, 1040);
+    x.fillText('최대 토크  ' + pt.nm.toFixed(1) + ' N·m @ ' + fm(pt.rpm) + ' rpm', 90, 1088);
+    x.font = F(21); x.fillStyle = '#555'; x.fillText('제원 최대 출력 ' + fm(m.hp) + '마력 @ ' + fm(m.hpAt) + 'rpm · 레드존 ' + fm(m.red) + ' · 리미터 ' + fm(m.lim) + 'rpm', 90, 1128);
+    const rows = []; const step = xMax > 10000 ? 1000 : 500;
+    for (let r = Math.ceil(dyPts[0].rpm / step) * step; r <= dyPts[dyPts.length - 1].rpm; r += step) { const p = dyPts.reduce((a, b) => Math.abs(b.rpm - r) < Math.abs(a.rpm - r) ? b : a); rows.push([fm(r), fm(p.hp), p.nm.toFixed(1), (p.hp * 0.7355).toFixed(1)]); }
+    const cols = Math.min(2, Math.ceil(rows.length / 18)), per = Math.ceil(rows.length / cols), cw = (W - 180) / cols, rh = Math.min(30, 480 / (per + 1));
+    x.font = F(Math.min(20, rh * 0.7));
+    for (let ci = 0; ci < cols; ci++) {
+      const x0 = 90 + ci * cw, hd = ['rpm', '마력', 'N·m', 'kW'];
+      x.fillStyle = '#111'; x.font = F(Math.min(20, rh * 0.7), 700); hd.forEach((t, j) => { x.textAlign = 'right'; x.fillText(t, x0 + 110 + j * 120, 1185); });
+      x.font = F(Math.min(20, rh * 0.7)); x.fillStyle = '#333';
+      rows.slice(ci * per, ci * per + per).forEach((rw, i) => rw.forEach((t, j) => x.fillText(t, x0 + 110 + j * 120, 1185 + rh * (i + 1))));
+    }
+    x.textAlign = 'left'; x.font = F(17); x.fillStyle = '#888';
+    x.fillText('엔진 3D 위젯 다이노 모드 · 대표 제원으로 만든 출력 곡선 근사치이며 실측값이 아닙니다. 1마력(PS) = 0.7355 kW, 토크 = 마력 × 7023.5 ÷ rpm', 90, H - 60, W - 180);
+    // JPEG 한 장을 담은 A4 PDF 직접 조립
+    const jpg = atob(c.toDataURL('image/jpeg', 0.92).split(',')[1]);
+    const enc = (t) => Uint8Array.from(t, (ch) => ch.charCodeAt(0)), parts = [], offs = []; let len = 0;
+    const add = (u) => { parts.push(u); len += u.length; };
+    add(enc('%PDF-1.4\n'));
+    const cont = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>', null, '<< /Length ' + cont.length + ' >>\nstream\n' + cont + '\nendstream'];
+    objs.forEach((o, i) => {
+      offs.push(len);
+      if (o) add(enc((i + 1) + ' 0 obj\n' + o + '\nendobj\n'));
+      else { add(enc('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + W + ' /Height ' + H + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>\nstream\n')); add(enc(jpg)); add(enc('\nendstream\nendobj\n')); }
+    });
+    const xref = len; add(enc('xref\n0 6\n0000000000 65535 f \n' + offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF'));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, { type: 'application/pdf' }));
+    a.download = '다이노_' + (m.label || m.name).replace(/[\\/:*?"<>| ]/g, '') + '_' + m.at.toISOString().slice(0, 10) + '.pdf';
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
   function rpmFor(n) {   // 엔진을 바꾸면 공회전~리미터로 범위를 다시 잡고 공회전부터
     const e = ENG = (window.__ENGS || {})[n]; if (!e) return;
     rpmEl.min = e.idle; rpmEl.max = e.lim; rpmEl.step = e.lim > 10000 ? 100 : 50; rpmEl.value = e.idle;
-    drawTacho(e); lastTxt = ''; lastHp = -1; tach(); if (eng && eng.resetRpm) eng.resetRpm();
+    drawTacho(e); lastTxt = ''; lastHp = -1; if (ewg.classList.contains('e-dyno')) rpmEl.max = e.lim - 50; dyPts = []; dyDone = false; ewg.querySelector('.wg-e-ds').textContent = '측정을 누르면 풀 스로틀 출력 곡선을 그려요.'; ewg.querySelector('[data-act="epdf"]').disabled = true; ewg.querySelector('[data-act="erun"]').disabled = !ewg.classList.contains('e-dyno'); drawDyno(); tach(); if (eng && eng.resetRpm) eng.resetRpm();
   }
   const engView = ewg.querySelector('.wg-e-view');
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261205g3', document.baseURI).href).then((m) => {
+    import(new URL('js/engine3d.js?v=20261205g4', document.baseURI).href).then((m) => {
       window.__ENGS = m.ENGS;
-      eng = m.mount(engView, { info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note'), onRpm });
+      eng = m.mount(engView, { onDyno, info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note'), onRpm });
       rpmFor((ewg.querySelector('.wg-e-tab.on') || {}).dataset ? ewg.querySelector('.wg-e-tab.on').dataset.eng : 'V8');
       spd();
       if (eng && eng.isPaused()) ewg.querySelector('[data-act="epause"]').textContent = '▶';
@@ -257,6 +351,14 @@
     if (b.dataset.eng) { eng.setEngine(b.dataset.eng); rpmFor(b.dataset.eng); ewg.querySelectorAll('.wg-e-tab').forEach((t) => { const on = t === b; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); }
     else if (b.dataset.act === 'esnd') { const on = eng.setSound(b.getAttribute('aria-pressed') !== 'true'); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }
     else if (b.dataset.act === 'eshell') { const on = eng.setShell(b.getAttribute('aria-pressed') !== 'true'); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }
+    else if (b.dataset.act === 'edyno') {
+      const on = eng.setDyno(b.getAttribute('aria-pressed') !== 'true'); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on);
+      ewg.classList.toggle('e-dyno', on); ewg.querySelector('.wg-e-dyno').hidden = !on; ewg.querySelector('[data-act="erun"]').disabled = !on;
+      ewg.querySelector('.wg-e-ctl label').firstChild.textContent = on ? '다이노 회전수 ' : '스로틀 ';
+      if (ENG) { rpmEl.max = on ? ENG.lim - 50 : ENG.lim; tach(); }
+    }
+    else if (b.dataset.act === 'erun') { if (eng.dynoRun()) { dyPts = []; dyDone = false; b.disabled = true; ewg.querySelector('[data-act="epdf"]').disabled = true; ewg.querySelector('.wg-e-ds').textContent = '측정 중… (풀 스로틀)'; drawDyno(); } }
+    else if (b.dataset.act === 'epdf') dynoPdf();
     else if (b.dataset.act === 'epause') b.textContent = eng.togglePause() ? '▶' : '❚❚';
     else if (b.dataset.act === 'estep') { eng.step(); ewg.querySelector('[data-act="epause"]').textContent = '▶'; }
   });
