@@ -193,7 +193,7 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261205a2', document.baseURI).href).then((m) => {
+    import(new URL('js/engine3d.js?v=20261205a3', document.baseURI).href).then((m) => {
       window.__ENGS = m.ENGS;
       eng = m.mount(engView, { info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note') });
       rpmFor((ewg.querySelector('.wg-e-tab.on') || {}).dataset ? ewg.querySelector('.wg-e-tab.on').dataset.eng : 'V8');

@@ -1438,3 +1438,5 @@ html.dm-phone .dm-wg-engine { width: 100% !important; }
 .dm-wg-engine.e-lim .wg-e-tach { animation: wgLim .12s steps(2) infinite; }
 @keyframes wgLim { 50% { filter: brightness(1.6); transform: translateX(1px); } }
 @media (prefers-reduced-motion: reduce) { .dm-wg-engine.e-lim .wg-e-tach { animation: none; } }
+.dm-wg-engine .wg-e-ctl label { white-space: nowrap; }
+.dm-wg-engine .wg-e-cv { width: 26px; }
