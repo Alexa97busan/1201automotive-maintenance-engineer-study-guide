@@ -458,72 +458,236 @@ export function mount(view, ui) {
 
   // 보일 때만 돈다 (위젯 숨김·탭 숨김·화면 밖이면 멈춤)
   let visible = false, raf = 0, prev = 0;
-  // ---------- 소리: 점화(BTDC 15°)마다 연소 펄스, 밸브 열림 딸깍, 흡·배기 바람, 919형은 터보 휘파람 ----------
-  // Blender 패키지 synth_v4_audio.py 의 합성식(기본음 42+rpm×0.04 Hz + 2·3배음, 지수 감쇠, 저역 통과, tanh 소프트 클립)을 Web Audio 로 옮김
-  const snd = { on: false, ac: null, out: null, turbo: null, air: null, buf: {} };
-  const vol = () => { try { const v = (window.THEME ? window.THEME.get() : {}).vol; return (typeof v === 'number' ? v : 70) / 100; } catch (e) { return 0.7; } };
+  // ---------- 소리 (업그레이드판): 서브프레임 예약, 비대칭 연소 파형+머플러 공명+배기통 IR, 실린더별 편차,
+  // 엔진별 시그니처(V8 저음·로터리·건식 클러치·터보/기어 와인), 가속 시 필터 개방·감속 오버런 팝 ----------
+  // ---------- 업그레이드된 엔진 사운드 엔진 ----------
+  const snd = {
+    on: false, ac: null, out: null, lp: null, muffler: null,
+    air: null, turbo: null, tOsc: null, gear: null, gOsc: null,
+    buf: {}, lastRpm: rpm, load: 0,
+  };
+  const vol = () => {
+    try {
+      const v = (window.THEME ? window.THEME.get() : {}).vol;
+      return (typeof v === 'number' ? v : 70) / 100;
+    } catch (e) { return 0.7; }
+  };
+
+  function makeExhaustIR(ac) {
+    // 55ms 짧은 배기통/엔진룸 임펄스 응답 (외부 파일 불필요)
+    const len = Math.round(ac.sampleRate * 0.055);
+    const ir = ac.createBuffer(1, len, ac.sampleRate);
+    const d = ir.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const t = i / ac.sampleRate;
+      const env = Math.exp(-t * 65);
+      // 초기 금속 반사음 + 저중역 배기통 잔향
+      d[i] = (i < 12 ? (1 - i / 12) * 0.8 : 0) + (Math.random() * 2 - 1) * env * 0.35;
+    }
+    return ir;
+  }
+
   function sndInit() {
     if (snd.ac) return snd.ac;
-    const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return null;
     const ac = snd.ac = new A();
-    const ws = ac.createWaveShaper(), cv = new Float32Array(1024);
-    for (let i = 0; i < 1024; i++) cv[i] = Math.tanh((i / 511.5 - 1) * 1.15);
+
+    // 1) Soft-clipping WaveShaper
+    const ws = ac.createWaveShaper();
+    const cv = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) cv[i] = Math.tanh((i / 511.5 - 1) * 1.45);
     ws.curve = cv;
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
-    snd.out = ac.createGain(); snd.out.connect(ws); ws.connect(lp); lp.connect(ac.destination);
-    // 흡·배기 바람: 낮게 깔리는 걸러진 잡음
-    const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = nb.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    // 2) 머플러 공명 필터 (저역 펀치 + 중저역 바디)
+    const muf = snd.muffler = ac.createBiquadFilter();
+    muf.type = 'peaking'; muf.frequency.value = 115; muf.Q.value = 1.6; muf.gain.value = 5.0;
+
+    const body = ac.createBiquadFilter();
+    body.type = 'peaking'; body.frequency.value = 460; body.Q.value = 1.1; body.gain.value = 2.5;
+
+    // 3) 동적 Lowpass (스로틀 부하에 따라 900 ~ 4200 Hz 개방)
+    const lp = snd.lp = ac.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 1800; lp.Q.value = 0.8;
+
+    // 4) 배기통 공간감 Convolver (Dry 75% + Wet 25%)
+    const conv = ac.createConvolver();
+    conv.buffer = makeExhaustIR(ac);
+    const dryG = ac.createGain(); dryG.gain.value = 0.75;
+    const wetG = ac.createGain(); wetG.gain.value = 0.25;
+
+    snd.out = ac.createGain();
+    snd.out.connect(ws);
+    ws.connect(muf); muf.connect(body); body.connect(lp);
+    lp.connect(dryG); dryG.connect(ac.destination);
+    lp.connect(conv); conv.connect(wetG); wetG.connect(ac.destination);
+
+    // 5) 흡·배기 공기 흐름 노이즈
+    const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const ns = ac.createBufferSource(); ns.buffer = nb; ns.loop = true;
-    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = 0.7;
-    snd.air = ac.createGain(); snd.air.gain.value = 0; ns.connect(bp); bp.connect(snd.air); snd.air.connect(snd.out); ns.start();
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.65;
+    snd.air = ac.createGain(); snd.air.gain.value = 0;
+    ns.connect(bp); bp.connect(snd.air); snd.air.connect(snd.out); ns.start();
+
+    // 6) 레이스 터보 스풀 & 직선 기어 와인
     const to = ac.createOscillator(); to.type = 'sine';
-    snd.turbo = ac.createGain(); snd.turbo.gain.value = 0; to.connect(snd.turbo); snd.turbo.connect(snd.out); to.start(); snd.tOsc = to;
+    snd.turbo = ac.createGain(); snd.turbo.gain.value = 0;
+    to.connect(snd.turbo); snd.turbo.connect(snd.out); to.start(); snd.tOsc = to;
+
+    const go = ac.createOscillator(); go.type = 'triangle';
+    snd.gear = ac.createGain(); snd.gear.gain.value = 0;
+    go.connect(snd.gear); snd.gear.connect(snd.out); go.start(); snd.gOsc = go;
+
     return ac;
   }
-  function pulseBuf(f) {   // 연소 한 번: 기본음+배음 감쇠 + 첫 순간 짧은 폭발 잡음
-    const key = Math.round(f);
+
+  function pulseBuf(f, isRotary) {
+    // 비대칭 연소 압력 파형 (Sawtooth 유사 배음 롤오프 + 점화 초기 임펄스)
+    const key = (isRotary ? 'R_' : 'P_') + Math.round(f);
     if (snd.buf[key]) return snd.buf[key];
-    const ac = snd.ac, n = Math.round(ac.sampleRate * 0.32), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
-    const dec = 28 + rpm * 0.015;
+    const ac = snd.ac, n = Math.round(ac.sampleRate * 0.28);
+    const b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    const dec = 26 + rpm * 0.015;
+    const harmCount = isRotary ? 7 : 5;
+
     for (let i = 0; i < n; i++) {
-      const t = i / ac.sampleRate, env = Math.exp(-t * dec);
-      d[i] = (Math.sin(2 * Math.PI * f * t) + 0.45 * Math.sin(4 * Math.PI * f * t) + 0.2 * Math.sin(6 * Math.PI * f * t)) * env * 0.55
-        + (Math.random() * 2 - 1) * Math.exp(-t * 90) * 0.35;
+      const t = i / ac.sampleRate;
+      const attack = Math.min(1.0, t / 0.0025); // 2.5ms 급격한 압력 상승
+      const env = attack * Math.exp(-t * dec);
+      let wave = 0;
+      for (let k = 1; k <= harmCount; k++) {
+        wave += Math.sin(2 * Math.PI * f * k * t) / Math.pow(k, isRotary ? 0.95 : 1.18);
+      }
+      const burst = (Math.random() * 2 - 1) * Math.exp(-t * 110) * 0.38;
+      d[i] = wave * env * 0.36 + burst;
     }
     return (snd.buf[key] = b);
   }
-  function play(buf, g, rate = 1) {
-    const s2 = snd.ac.createBufferSource(), gn = snd.ac.createGain();
-    s2.buffer = buf; s2.playbackRate.value = rate; gn.gain.value = g; s2.connect(gn); gn.connect(snd.out); s2.start();
-  }
-  let tick = null;
+
+  let tick = null, clutchTick = null, popBuffer = null;
   function tickBuf() {
     if (tick) return tick;
-    const ac = snd.ac, n = Math.round(ac.sampleRate * 0.03), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / ac.sampleRate * 260) * (i % 6 < 3 ? 1 : -1);
+    const ac = snd.ac, n = Math.round(ac.sampleRate * 0.025), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / ac.sampleRate * 280) * (i % 6 < 3 ? 1 : -1);
     return (tick = b);
   }
-  function sndFrame(prevPh) {   // 매 프레임: 각 실린더가 점화·밸브 열림 지점을 지났는지 본다
+  function clutchBuf() {
+    // 두카티 건식 클러치 특유의 금속성 찰랑거림 (2.4 kHz + 3.3 kHz)
+    if (clutchTick) return clutchTick;
+    const ac = snd.ac, n = Math.round(ac.sampleRate * 0.045), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) {
+      const t = i / ac.sampleRate;
+      d[i] = (Math.sin(2 * Math.PI * 2400 * t) + 0.7 * Math.sin(2 * Math.PI * 3350 * t)) * Math.exp(-t * 120) * 0.3;
+    }
+    return (clutchTick = b);
+  }
+  function popBuf() {
+    // 감속 오버런 백파이어/팝콘음
+    if (popBuffer) return popBuffer;
+    const ac = snd.ac, n = Math.round(ac.sampleRate * 0.065), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) {
+      const t = i / ac.sampleRate;
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-t * 55) * 0.85 + Math.sin(2 * Math.PI * 95 * t) * Math.exp(-t * 45) * 0.4;
+    }
+    return (popBuffer = b);
+  }
+
+  function playAt(buf, g, rate = 1, when = 0) {
+    const s2 = snd.ac.createBufferSource(), gn = snd.ac.createGain();
+    s2.buffer = buf; s2.playbackRate.value = rate; gn.gain.value = g;
+    s2.connect(gn); gn.connect(snd.out);
+    s2.start(when || snd.ac.currentTime);
+  }
+
+  function sndFrame(prevPh, dt) {
     if (!snd.on || !snd.ac) return;
     const v = vol(), now = snd.ac.currentTime;
-    snd.out.gain.setTargetAtTime(paused ? 0 : 0.9 * v, now, 0.05);
-    snd.air.gain.setTargetAtTime(paused ? 0 : (0.02 + 0.05 * rpm / 240), now, 0.1);
-    snd.turbo.gain.setTargetAtTime(paused || !E.race ? 0 : 0.012 + 0.04 * rpm / 240, now, 0.1);
-    snd.tOsc.frequency.setTargetAtTime(900 + rpm * 8, now, 0.2);
+
+    // 스로틀 가속/감속 부하 계산 (-1 ~ +1)
+    const dRpm = rpm - snd.lastRpm;
+    snd.lastRpm = rpm;
+    snd.load = snd.load * 0.88 + Math.max(-1, Math.min(1, dRpm * 0.25)) * 0.12;
+
+    // 엔진 타입별 머플러 공명 튜닝
+    const isV8 = (E.v === 90 && E.n === 8);
+    snd.muffler.frequency.setTargetAtTime(isV8 ? 92 : E.rotary ? 160 : 115, now, 0.1);
+    snd.muffler.gain.setTargetAtTime(isV8 ? 8.5 : E.rotary ? 2.0 : 5.0, now, 0.1);
+
+    // 스로틀 부하에 따른 Lowpass 개방
+    const targetCutoff = Math.max(950, Math.min(4400, 1250 + rpm * 6.5 + Math.max(0, snd.load) * 1800));
+    snd.lp.frequency.setTargetAtTime(targetCutoff, now, 0.06);
+
+    const loadBoost = 1.0 + Math.max(0, snd.load) * 0.35;
+    snd.out.gain.setTargetAtTime(paused ? 0 : 0.9 * v * loadBoost, now, 0.04);
+    snd.air.gain.setTargetAtTime(paused ? 0 : (0.02 + 0.06 * rpm / 240), now, 0.08);
+
+    // 레이스 터보 & 직선 기어 와인
+    snd.turbo.gain.setTargetAtTime(paused || !E.race ? 0 : 0.012 + 0.045 * rpm / 240, now, 0.08);
+    snd.tOsc.frequency.setTargetAtTime(950 + rpm * 9, now, 0.15);
+    snd.gear.gain.setTargetAtTime(paused || !E.race ? 0 : 0.006 + 0.015 * rpm / 240, now, 0.08);
+    snd.gOsc.frequency.setTargetAtTime(1400 + rpm * 12, now, 0.15);
+
     if (paused) return;
-    const crossed = (a, b, x) => (a <= b ? a < x && x <= b : x > a || x <= b);
-    const f = Math.max(38, Math.min(260, (42 + rpm * 0.04 * 25) * (E.pitch || 1)));   // 위젯 RPM ×25 를 실제 회전수로 보고 음높이를 정함
-    (E.rotary ? rot.ch : cyls).forEach((c, i) => {
-      const a = prevPh[i]; if (a === undefined) return;
-      if (crossed(a, c.ph, 720 - ADV)) play(pulseBuf(f), 0.8 / Math.sqrt(E.n / 4), 0.97 + Math.random() * 0.06);
-      if (!E.rotary && (crossed(a, c.ph, 150) || crossed(a, c.ph, 330))) play(tickBuf(), 0.06, 0.9 + Math.random() * 0.2);
+
+    // 서브프레임 통과 비율 계산 (0..1)
+    const crossedFrac = (a, b, x) => {
+      if (a <= b) {
+        if (a < x && x <= b) return (x - a) / Math.max(1e-6, b - a);
+      } else {
+        if (x > a || x <= b) {
+          const span = (720 - a) + b;
+          const dist = x > a ? (x - a) : (720 - a + x);
+          return dist / Math.max(1e-6, span);
+        }
+      }
+      return -1;
+    };
+
+    const f = Math.max(38, Math.min(260, (42 + rpm * 0.04 * 25) * (E.pitch || 1)));
+    const list = (E.rotary && rot ? rot.ch : cyls);
+    const frameDt = Math.min(0.05, dt || 0.016);
+
+    list.forEach((c, i) => {
+      const a = prevPh[i];
+      if (a === undefined) return;
+
+      // 1) 점화 폭발 펄스 (실린더별 ±2.5% 음색 편차 + 서브프레임 예약)
+      const fFire = crossedFrac(a, c.ph, 720 - ADV);
+      if (fFire >= 0) {
+        const cylVar = 1.0 + ((i % 3) - 1) * 0.025 + (Math.random() - 0.5) * 0.018;
+        playAt(pulseBuf(f, !!E.rotary), 0.78 / Math.sqrt(E.n / 4), cylVar, now + fFire * frameDt);
+      }
+
+      // 2) 밸브 개폐 기계음 + 두카티 건식 클러치 링잉
+      if (!E.rotary) {
+        const fEx = crossedFrac(a, c.ph, 150);
+        const fIn = crossedFrac(a, c.ph, 330);
+        if (fEx >= 0) playAt(tickBuf(), 0.055, 0.9 + Math.random() * 0.2, now + fEx * frameDt);
+        if (fIn >= 0) playAt(tickBuf(), 0.055, 0.9 + Math.random() * 0.2, now + fIn * frameDt);
+        if (E.dry && fEx >= 0 && Math.random() < 0.65) {
+          playAt(clutchBuf(), 0.045, 0.95 + Math.random() * 0.12, now + fEx * frameDt);
+        }
+      }
+
+      // 3) 급감속 시 배기 오버런 팝/크래클 (배기 행정 초입)
+      if (snd.load < -0.22) {
+        const fPop = crossedFrac(a, c.ph, 210);
+        if (fPop >= 0 && Math.random() < 0.45) {
+          playAt(popBuf(), 0.28, 0.85 + Math.random() * 0.35, now + fPop * frameDt);
+        }
+      }
     });
   }
+
   function setSound(v) {
     if (v && !sndInit()) return false;
     snd.on = v;
-    if (v) snd.ac.resume(); else if (snd.ac) { snd.out.gain.setTargetAtTime(0, snd.ac.currentTime, 0.03); setTimeout(() => { if (!snd.on) snd.ac.suspend(); }, 200); }
+    if (v) snd.ac.resume();
+    else if (snd.ac) {
+      snd.out.gain.setTargetAtTime(0, snd.ac.currentTime, 0.03);
+      setTimeout(() => { if (!snd.on) snd.ac.suspend(); }, 200);
+    }
     return v;
   }
 
@@ -533,7 +697,7 @@ export function mount(view, ui) {
     const dt = prev ? Math.min(0.05, (t - prev) / 1000) : 0; prev = t;
     const prevPh = (E.rotary && rot ? rot.ch : cyls).map((c) => c.ph);
     if (!paused) { theta = (theta + rpm * 6 * dt) % 720; pose(); }   // rpm × 360°/60초
-    sndFrame(prevPh);
+    sndFrame(prevPh, dt);
     draw();
     raf = requestAnimationFrame(loop);
   };
