@@ -1599,67 +1599,145 @@
     setTimeout(go, 3500);   // 미리보기가 늦으면 바탕만 깔고 진행
   }
 
-  /* 신부 누아르(검정): 총알 수십 발이 화면 유리에 박히며 금이 가고(화면이 흔들림) → 유리가 산산이 부서져 떨어지며 검은 데스크탑이 드러난다.
-   * 부서지는 조각은 옛 화면 사진(old)의 SVG 마스크(SMIL)로 만든다: 충격점에서 퍼지는 고리·방사선 조각이 안쪽부터 떨어져 나간다. */
+  /* 신부 누아르(검정): 리볼버 6발을 한 발씩 크게 쏜다(발마다 화면이 크게 튀고 진동) → 금이 유리 전체로 번지며
+   * 실제 유리처럼 크고 작은 조각(보로노이, 맞은 곳 근처일수록 잘게)으로 깨져 중력으로 떨어지며 검은 데스크탑이 드러난다.
+   * 조각 = 옛 화면 사진(old)의 SVG 마스크(SMIL), 조각 가장자리 반사광·금 간 자국·유리 가루는 효과 층(#theme-fx). */
   function gunShatter(apply) {
     const root = document.documentElement;
-    const W = window.innerWidth, H = window.innerHeight, r = (a, b) => a + Math.random() * (b - a);
-    const N = 34, holes = [];
-    let t = 120;
-    for (let i = 0; i < N; i++) {   // 연사: 처음엔 띄엄띄엄, 점점 빨라짐
-      holes.push({ x: r(.12, .88) * W, y: r(.12, .85) * H, t: Math.round(t) });
-      t += i < 4 ? r(140, 200) : r(26, 40);   // 마지막 발이 약 1.8초 → 2.05초에 유리가 깨진다
-    }
-    const SHATTER = 2050;
-    let html = '<i class="gs-glass"></i>';
-    holes.forEach((h) => {
-      let cr = '';
-      const n = 7 + ((Math.random() * 5) | 0);
-      for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 2 + r(-.25, .25), L = r(26, 105);
-        const mx = 110 + Math.cos(a) * L * .5 + r(-6, 6), my = 110 + Math.sin(a) * L * .5 + r(-6, 6);
-        cr += '<path d="M110 110L' + mx.toFixed(1) + ' ' + my.toFixed(1) + 'L' + (110 + Math.cos(a) * L).toFixed(1) + ' ' + (110 + Math.sin(a) * L).toFixed(1) + '"/>';
+    const W = window.innerWidth, H = window.innerHeight, M = Math.min(W, H), D = Math.hypot(W, H);
+    const r = (a, b) => a + Math.random() * (b - a), f1 = (v) => v.toFixed(1), f0 = (v) => v.toFixed(0);
+    const SHOTS = 6, GAP = 470, T0 = 220;
+    const SHATTER = T0 + (SHOTS - 1) * GAP + 420, FALL = 1500, TOT = SHATTER + FALL;
+    const hits = [];
+    for (let i = 0; i < SHOTS; i++) {   // 서로 떨어진 자리에 맞게
+      let best = null, bd = -1;
+      for (let k = 0; k < 24; k++) {
+        const c = { x: r(.13, .87) * W, y: r(.14, .84) * H };
+        const d = hits.reduce((m, h) => Math.min(m, Math.hypot(h.x - c.x, h.y - c.y)), 1e9);
+        if (d > bd) { bd = d; best = c; }
       }
-      const rr = r(14, 24);
-      cr += '<circle cx="110" cy="110" r="' + rr.toFixed(1) + '" fill="none" stroke-dasharray="' + r(6, 14).toFixed(0) + ' ' + r(4, 9).toFixed(0) + '"/>';
-      html += '<i class="gs-hole" style="left:' + h.x.toFixed(0) + 'px;top:' + h.y.toFixed(0) + 'px;animation-delay:' + h.t + 'ms,' + SHATTER + 'ms"><svg viewBox="0 0 220 220">' + cr
-        + '<circle class="c" cx="110" cy="110" r="5.5"/></svg></i><i class="gs-bang" style="left:' + h.x.toFixed(0) + 'px;top:' + h.y.toFixed(0) + 'px;animation-delay:' + h.t + 'ms"></i>';
+      best.t = T0 + i * GAP; hits.push(best);
+    }
+    // 진동: 발마다 크게 한 번, 깨질 때 우르르
+    if (window.FEEDBACK && window.FEEDBACK.shots) window.FEEDBACK.shots(hits.map((h) => h.t), SHATTER);
+
+    /* 총알 자국: 부서진 구멍 + 하얗게 으스러진 테 + 갈라지는 방사 금(꺾인 선) + 고리 금. 금은 쏘는 순간 바깥으로 뻗어 나간다 */
+    let html = '';
+    hits.forEach((h) => {
+      const S = 340, C = S, n = 13 + ((Math.random() * 6) | 0), ang = [];
+      for (let k = 0; k < n; k++) ang.push((k / n) * Math.PI * 2 + r(-.18, .18));
+      const len = ang.map(() => r(.2, .5) * M + r(0, 120));
+      let cr = '', hi = '';
+      const ray = (a, L) => {
+        let x = C, y = C, d = 'M' + C + ' ' + C, aa = a;
+        const seg = 5 + ((Math.random() * 4) | 0);
+        for (let q = 1; q <= seg; q++) { aa += r(-.16, .16); const l = (L / seg) * r(.7, 1.3); x += Math.cos(aa) * l; y += Math.sin(aa) * l; d += 'L' + f1(x) + ' ' + f1(y); }
+        return d;
+      };
+      ang.forEach((a, k) => {
+        const d = ray(a, len[k]), dl = Math.round(h.t + r(0, 60));
+        cr += '<path pathLength="1" style="animation-delay:' + dl + 'ms" d="' + d + '"/>';
+        if (Math.random() < .55) cr += '<path pathLength="1" class="b" style="animation-delay:' + (+dl + 40) + 'ms" d="' + ray(a + r(-.5, .5), len[k] * r(.25, .5)) + '"/>';
+      });
+      [r(26, 40), r(60, 95), r(120, 175)].forEach((R, ring) => {   // 고리 금: 이웃한 방사 금 사이를 군데군데 잇는다
+        for (let k = 0; k < n; k++) {
+          if (Math.random() > (ring ? .55 : .85)) continue;
+          const a1 = ang[k], a2 = ang[(k + 1) % n] + (k === n - 1 ? Math.PI * 2 : 0), R1 = R * r(.85, 1.15), R2 = R * r(.85, 1.15), am = (a1 + a2) / 2, Rm = (R1 + R2) / 2 * r(.9, 1.06);
+          cr += '<path pathLength="1" class="g" style="animation-delay:' + (h.t + 70 + ring * 50) + 'ms" d="M' + f1(C + Math.cos(a1) * R1) + ' ' + f1(C + Math.sin(a1) * R1) + 'Q' + f1(C + Math.cos(am) * Rm) + ' ' + f1(C + Math.sin(am) * Rm) + ' ' + f1(C + Math.cos(a2) * R2) + ' ' + f1(C + Math.sin(a2) * R2) + '"/>';
+        }
+      });
+      let crush = '', hole = '';   // 으스러진 테·구멍: 들쭉날쭉한 다각형
+      for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2, R = r(15, 30); crush += (k ? 'L' : 'M') + f1(C + Math.cos(a) * R) + ' ' + f1(C + Math.sin(a) * R); }
+      for (let k = 0; k < 11; k++) { const a = (k / 11) * Math.PI * 2, R = r(5, 9); hole += (k ? 'L' : 'M') + f1(C + Math.cos(a) * R) + ' ' + f1(C + Math.sin(a) * R); }
+      const pos = 'left:' + f0(h.x) + 'px;top:' + f0(h.y) + 'px;';
+      html += '<i class="gs-hole" style="' + pos + 'animation-delay:' + h.t + 'ms,' + SHATTER + 'ms"><svg viewBox="0 0 ' + S * 2 + ' ' + S * 2 + '">'
+        + '<path class="crush" d="' + crush + 'Z"/><g class="cr">' + cr + '</g><path class="hole" d="' + hole + 'Z"/></svg></i>'
+        + '<i class="gs-bang" style="' + pos + 'animation-delay:' + h.t + 'ms"></i><i class="gs-kick" style="animation-delay:' + h.t + 'ms"></i>';
     });
-    html += '<i class="gs-flash"></i>';
-    const fx = fxLayer(html);
-    // 깨지는 조각 마스크: 화면 가운데 근처 충격점에서 방사선 16개 × 고리 6개
-    const cx = W * r(.42, .58), cy = H * r(.4, .55), D = Math.hypot(W, H);
-    const RAYS = 16, RING = [0, .07, .16, .29, .45, .66, 1.1];
-    const ang = []; for (let i = 0; i < RAYS; i++) ang.push((i / RAYS) * Math.PI * 2 + r(-.12, .12));
-    const V = RING.map((q, k) => ang.map((a) => { const rad = q * D * (k ? r(.88, 1.12) : 0); return [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]; }));
-    let poly = '';
-    for (let k = 0; k < RING.length - 1; k++) {
-      for (let i = 0; i < RAYS; i++) {
-        const j = (i + 1) % RAYS, P = [V[k][i], V[k][j], V[k + 1][j], V[k + 1][i]];
-        const mx = P.reduce((s2, p) => s2 + p[0], 0) / 4, my = P.reduce((s2, p) => s2 + p[1], 0) / 4;
-        const out = Math.atan2(my - cy, mx - cx), sp = r(80, 260);
-        const dx = Math.cos(out) * sp, dy = Math.sin(out) * sp * .6 + r(.45, .8) * H;
-        const b = ((SHATTER + k * 70 + r(0, 90)) / 1000).toFixed(2), d = r(.75, 1.05).toFixed(2), rot = r(-55, 55).toFixed(0);
-        const ks = 'calcMode="spline" keyTimes="0;1" keySplines=".5 0 .9 .5" fill="freeze"';
-        poly += '<g><polygon points="' + P.map((p) => p[0].toFixed(0) + ',' + p[1].toFixed(0)).join(' ') + '" fill="#fff">'
-          + '<animateTransform attributeName="transform" type="rotate" from="0 ' + mx.toFixed(0) + ' ' + my.toFixed(0) + '" to="' + rot + ' ' + mx.toFixed(0) + ' ' + my.toFixed(0) + '" begin="' + b + 's" dur="' + d + 's" ' + ks + '/>'
-          + '<animate attributeName="opacity" from="1" to="0" begin="' + b + 's" dur="' + d + 's" ' + ks + '/></polygon>'
-          + '<animateTransform attributeName="transform" type="translate" from="0 0" to="' + dx.toFixed(0) + ' ' + dy.toFixed(0) + '" begin="' + b + 's" dur="' + d + 's" ' + ks + '/></g>';
+
+    /* 유리 조각: 보로노이(맞은 자리 근처는 잘게, 멀수록 크게) */
+    const seeds = [];
+    hits.forEach((h) => { for (let k = 0; k < 24; k++) { const a = r(0, Math.PI * 2), d = Math.pow(Math.random(), 1.7) * M * .42 + 8; seeds.push([h.x + Math.cos(a) * d, h.y + Math.sin(a) * d]); } });
+    for (let k = 0; k < 34; k++) seeds.push([r(-.02, 1.02) * W, r(-.02, 1.02) * H]);
+    const clip = (P, a, b, c) => {   // a*x+b*y <= c 쪽만 남긴다
+      const out = [];
+      for (let i = 0; i < P.length; i++) {
+        const p = P[i], q = P[(i + 1) % P.length], vp = a * p[0] + b * p[1] - c, vq = a * q[0] + b * q[1] - c;
+        if (vp <= 0) out.push(p);
+        if ((vp < 0) !== (vq < 0) && vp !== vq) { const t = vp / (vp - vq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
       }
+      return out;
+    };
+    const cells = [];
+    seeds.forEach((sd, i) => {
+      let P = [[-2, -2], [W + 2, -2], [W + 2, H + 2], [-2, H + 2]];
+      for (let j = 0; j < seeds.length && P.length; j++) {
+        if (j === i) continue;
+        const o = seeds[j], a = o[0] - sd[0], b = o[1] - sd[1];
+        P = clip(P, a, b, (o[0] * o[0] + o[1] * o[1] - sd[0] * sd[0] - sd[1] * sd[1]) / 2);
+      }
+      if (P.length > 2) cells.push(P);
+    });
+    let mask = '', edge = '';
+    const ks = 'calcMode="spline" keyTimes="0;1" keySplines=".45 0 .95 .6" fill="freeze"';
+    cells.forEach((P) => {
+      const mx = P.reduce((s2, p) => s2 + p[0], 0) / P.length, my = P.reduce((s2, p) => s2 + p[1], 0) / P.length;
+      let nh = hits[0], nd = 1e9; hits.forEach((h) => { const d = Math.hypot(h.x - mx, h.y - my); if (d < nd) { nd = d; nh = h; } });
+      const out = Math.atan2(my - nh.y, mx - nh.x), push = r(30, 140) * (1 - Math.min(1, nd / D));
+      const dx = Math.cos(out) * push + r(-30, 30), dy = Math.sin(out) * push * .5 + r(.75, 1.15) * H + 80;
+      const b = ((SHATTER + (nd / D) * 380 + r(0, 120)) / 1000).toFixed(3), d = r(.85, 1.25).toFixed(2), rot = f0(r(-75, 75));
+      const pts = P.map((p) => f0(p[0]) + ',' + f0(p[1])).join(' ');
+      const tr = '<animateTransform attributeName="transform" type="translate" from="0 0" to="' + f0(dx) + ' ' + f0(dy) + '" begin="' + b + 's" dur="' + d + 's" ' + ks + '/>';
+      const ro = '<animateTransform attributeName="transform" type="rotate" from="0 ' + f0(mx) + ' ' + f0(my) + '" to="' + rot + ' ' + f0(mx) + ' ' + f0(my) + '" begin="' + b + 's" dur="' + d + 's" ' + ks + '/>';
+      const fade = '<animate attributeName="opacity" values="1;1;0" keyTimes="0;.75;1" begin="' + b + 's" dur="' + d + 's" fill="freeze"/>';
+      mask += '<g>' + tr + '<polygon points="' + pts + '" fill="#fff">' + ro + fade + '</polygon></g>';
+      // 가장자리 반사광: 깨지기 직전 금이 유리 전체로 쫙 번지고(선이 그려짐), 떨어질 때 조각마다 빛이 스친다
+      const sh = Math.random() < .5 ? 'url(#gsA)' : 'url(#gsB)';
+      edge += '<g>' + tr + '<polygon pathLength="1" points="' + pts + '" fill="' + sh + '" stroke-dasharray="1" stroke-dashoffset="1">' + ro + fade
+        + '<animate attributeName="stroke-dashoffset" from="1" to="0" begin="' + ((SHATTER - 170 + (nd / D) * 160) / 1000).toFixed(3) + 's" dur="0.16s" fill="freeze"/>'
+        + '<animate attributeName="fill-opacity" from="0" to="1" begin="' + b + 's" dur="0.25s" fill="freeze"/></polygon></g>';
+    });
+    let dust = '';   // 유리 가루: 맞은 자리에서 튀며 떨어지는 작은 반짝이
+    for (let k = 0; k < 70; k++) {
+      const h = hits[k % SHOTS], x = h.x + r(-60, 60), y = h.y + r(-60, 60), s2 = r(2, 6), b = ((SHATTER + r(0, 200)) / 1000).toFixed(3);
+      dust += '<polygon points="' + f0(x) + ',' + f0(y) + ' ' + f1(x + s2) + ',' + f1(y + s2 * .4) + ' ' + f1(x + s2 * .3) + ',' + f1(y + s2) + '" fill="rgba(255,255,255,.85)" opacity="0">'
+        + '<set attributeName="opacity" to="1" begin="' + b + 's"/>'
+        + '<animateTransform attributeName="transform" type="translate" from="0 0" to="' + f0(r(-180, 180)) + ' ' + f0(r(.5, 1) * H) + '" begin="' + b + 's" dur="' + r(.7, 1.2).toFixed(2) + 's" ' + ks + '/></polygon>';
     }
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + poly + '</svg>';
-    root.style.setProperty('--gs-mask', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+    const svgM = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + mask + '</svg>';
+    html += '<svg class="gs-edges" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><defs>'
+      + '<linearGradient id="gsA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#cfe6ff" stop-opacity=".12"/></linearGradient>'
+      + '<linearGradient id="gsB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".6" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+      + '</defs>' + edge + dust + '</svg><i class="gs-flash"></i>';
+    const fx = fxLayer(html);
+    fx.style.setProperty('--gs-shatter', SHATTER + 'ms');
+    // 발마다 화면 전체(옛 화면 + 금 간 자국)가 크게 튀었다 가라앉는다
+    let kf = '0%{transform:none}';
+    hits.forEach((h) => {
+      const p = (h.t / TOT) * 100, sx = r(-1, 1) > 0 ? 1 : -1;
+      kf += p.toFixed(2) + '%{transform:none}' + (p + .5).toFixed(2) + '%{transform:translate(' + sx * f0(r(14, 22)) + 'px,' + f0(r(-16, -9)) + 'px) rotate(' + (sx * r(.4, .8)).toFixed(2) + 'deg) scale(1.012)}'
+        + (p + 1.8).toFixed(2) + '%{transform:translate(' + (-sx * 7) + 'px,5px) rotate(' + (-sx * .25).toFixed(2) + 'deg)}' + (p + 3.4).toFixed(2) + '%{transform:translate(' + sx * 2 + 'px,-1px)}' + (p + 5.5).toFixed(2) + '%{transform:none}';
+    });
+    const ps = (SHATTER / TOT) * 100;
+    kf += ps.toFixed(2) + '%{transform:none}' + (ps + .8).toFixed(2) + '%{transform:translate(0,10px) scale(1.01)}' + (ps + 3).toFixed(2) + '%,100%{transform:none}';
+    const st = document.createElement('style'); st.id = 'gs-style';
+    st.textContent = '@keyframes gsKick{' + kf + '}@keyframes gsNew{0%,' + ps.toFixed(2) + '%{transform:scale(1.05);filter:brightness(.3)}100%{transform:none;filter:none}}'
+      + 'html.gs1::view-transition-group(root),html.gs1::view-transition-group(theme-fx){animation:gsKick ' + TOT + 'ms linear both}'
+      + 'html.gs1::view-transition-new(root){animation:gsNew ' + TOT + 'ms cubic-bezier(.2,.7,.3,1) both}'
+      + 'html.gs1::view-transition-old(root){animation:gsHold ' + TOT + 'ms linear both}';
+    document.head.appendChild(st);
+    root.style.setProperty('--gs-mask', 'url("data:image/svg+xml,' + encodeURIComponent(svgM) + '")');
     root.classList.add('gs1');
-    const end = () => { fx.remove(); root.classList.remove('gs1'); root.style.removeProperty('--gs-mask'); sweeping = false; };
+    const end = () => { fx.remove(); st.remove(); root.classList.remove('gs1'); root.style.removeProperty('--gs-mask'); sweeping = false; };
     const vt = document.startViewTransition(() => { apply(); document.body.appendChild(fx); });
     vt.finished.then(end, end);
   }
 
   /* 화이트 베일(흰색): 섬광탄이 터져 화면이 하얗게 타 버리고 → 눈이 서서히 돌아오듯 흐릿하고 바랜 새 화면이 또렷해진다
-   * (옛 화면의 잔상이 반전된 채 잠깐 떠 있다 사라지고, 한 번 깜빡인 뒤 초점이 맞는다). */
+   * (옛 화면의 잔상이 반전된 채 잠깐 떠 있다 사라지며 초점이 맞는다). */
   function flashBang(apply) {
     const root = document.documentElement;
-    const fx = fxLayer('<i class="fb-white"></i><i class="fb-star"></i><i class="fb-lid t"></i><i class="fb-lid b"></i>');
+    const fx = fxLayer('<i class="fb-white"></i><i class="fb-star"></i>');
     root.classList.add('fb1');
     const end = () => { fx.remove(); root.classList.remove('fb1'); sweeping = false; };
     const vt = document.startViewTransition(() => { apply(); document.body.appendChild(fx); });

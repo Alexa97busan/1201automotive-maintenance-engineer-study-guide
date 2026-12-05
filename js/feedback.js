@@ -223,5 +223,16 @@
     else if (p.done === p.total - 1 && !told[p.key + 'l']) { told[p.key + 'l'] = 1; setTimeout(() => toast(T.last()), 350); }
   }
   window.addEventListener('hashchange', () => { streak = 0; });
-  window.FEEDBACK = { grade, play, ui, buzz };
+  /* 총소리 진동(누아르 테마 전환): 발마다 길고 세게, 유리가 깨질 때 우르르. 안드로이드는 한 번에 패턴으로, 아이폰은 첫 발 '톡' 1번 */
+  function shots(times, shatter) {
+    if (!opt('haptic')) return;
+    const h = Math.max(.5, num('hap', 100) / 100);
+    if (navigator.vibrate) {
+      const pat = [0]; let t = 0;
+      times.forEach((at) => { pat.push(Math.max(0, at - t), Math.round(110 * h)); t = at + Math.round(110 * h); });
+      if (shatter) pat.push(Math.max(0, shatter - t), Math.round(70 * h), 40, Math.round(50 * h), 40, Math.round(30 * h));
+      try { navigator.vibrate(pat); } catch (e) { /* 무시 */ }
+    } else if (isIOS) iosTick();
+  }
+  window.FEEDBACK = { grade, play, ui, buzz, shots };
 })();
