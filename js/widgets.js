@@ -165,32 +165,51 @@
   const ewg = make('engine', '엔진 3D', '<div class="wg-e-tabs">' + ['I2', 'I3', 'I4', 'I5', 'I6', 'I8', 'V2', 'V4', 'DV4', 'DV4R', 'V4T', 'V4N', 'VR6', 'V6', 'V8', 'V10', 'V12', 'B4', 'B6', 'W12', 'W16', 'R2'].map((n) => { const T = { V4: ['V4', '포르쉐 919식 90° V4 · DOHC · 터보 · MGU-K'], V4T: ['60°V4', '포드 타우누스식 60° V4 · 밸런스 샤프트'], V4N: ['협각V4', '란치아 풀비아식 협각 V4'], VR6: ['VR6', '폭스바겐식 협각 V6'], B4: ['수평4', '수평대향(박서) 4기통'], B6: ['수평6', '포르쉐 911식 수평대향 6기통'], W12: ['W12', '폭스바겐 W12 (VR6 × 2)'], W16: ['W16', '부가티 W16 (VR8 × 2)'], R2: ['로터리', '마쓰다 13B 2로터 방켈'], I2: ['I2', '피아트 트윈에어식 병렬 2기통'], I8: ['I8', '직렬 8기통'], DV4: ['두카티V4', '두카티 파니갈레 V4 1,103cc'], DV4R: ['V4R', '두카티 파니갈레 V4R 998cc'] }[n] || [n, '']; return '<button type="button" class="wg-btn wg-e-tab' + (n === 'V8' ? ' on' : '') + '" data-eng="' + n + '" aria-pressed="' + (n === 'V8') + '"' + (T[1] ? ' title="' + T[1] + '"' : '') + '>' + T[0] + '</button>'; }).join('') + '</div>'
     + '<div class="wg-e-view"><span class="wg-e-hint">끌어서 돌리기 · 휠로 확대</span></div>'
     + '<div class="wg-e-info"></div><div class="wg-e-order"></div><div class="wg-e-leg"></div><p class="wg-e-note"></p>'
-    + '<div class="wg-row wg-e-ctl"><label>RPM <input type="range" class="wg-e-rpm" min="6" max="240" step="6" value="30" aria-label="회전 속도"></label><span class="wg-e-rv">30</span>'
+    + '<div class="wg-e-tach" aria-hidden="true"><i class="wg-e-tf"></i><b class="wg-e-tr"></b><span class="wg-e-tl"></span></div>'
+    + '<div class="wg-row wg-e-ctl"><label>RPM <input type="range" class="wg-e-rpm" min="650" max="6800" step="50" value="650" aria-label="엔진 회전수"></label><span class="wg-e-rv">650</span>'
     + '<button type="button" class="wg-btn" data-act="epause" aria-label="멈춤/재생">❚❚</button><button type="button" class="wg-btn" data-act="estep" aria-label="30도 돌리기">▶|</button></div>'
     + '<div class="wg-row wg-e-ctl"><label>단면 <input type="range" class="wg-e-cut" min="0" max="100" step="1" value="0" aria-label="단면 깊이"></label><span class="wg-e-rv wg-e-cv">0</span><button type="button" class="wg-btn wg-e-shell" data-act="esnd" aria-pressed="false" title="엔진 소리 켜기/끄기 (설정의 소리 크기를 따름)">소리</button><button type="button" class="wg-btn wg-e-shell" data-act="eshell" aria-pressed="false" title="실린더 블록·크랭크케이스 외피를 반투명으로 보기">외피</button></div>');
   ewg.insertAdjacentHTML('beforeend', '<span class="dm-wg-grip" title="끌어서 크기 조절 · 두 번 눌러 원래 크기" aria-hidden="true"></span>');
   const sizeEng = () => { const z = (st.size || {}).engine; ewg.style.width = z ? z[0] + 'px' : ''; ewg.querySelector('.wg-e-view').style.height = z ? z[1] + 'px' : ''; };
   sizeEng();
   let eng = null, engLoading = false;
+  let ENG = null;
+  const rpmEl = ewg.querySelector('.wg-e-rpm');
+  function tach() {   // 회전계: 채움 막대 + 레드존(레드라인~리미터) + 상태 글자
+    if (!ENG) return;
+    const v = Number(rpmEl.value), e = ENG, max = Number(rpmEl.max), red = v >= e.red, lim = v >= e.lim - 1;
+    ewg.querySelector('.wg-e-tf').style.width = (v / max * 100) + '%';
+    const tr = ewg.querySelector('.wg-e-tr'); tr.style.left = (e.red / max * 100) + '%'; tr.style.width = ((max - e.red) / max * 100) + '%';
+    ewg.querySelector('.wg-e-rv').textContent = v.toLocaleString('ko-KR');
+    ewg.querySelector('.wg-e-tl').textContent = lim ? '리미터! 연료 차단' : red ? '레드존' : '레드라인 ' + e.red.toLocaleString('ko-KR') + ' rpm';
+    ewg.classList.toggle('e-red', red); ewg.classList.toggle('e-lim', lim);
+    if (eng) eng.setRpm(v);
+  }
+  function rpmFor(n) {   // 엔진을 바꾸면 공회전~리미터로 범위를 다시 잡는다
+    const e = ENG = (window.__ENGS || {})[n]; if (!e) return;
+    rpmEl.min = e.idle; rpmEl.max = e.lim; rpmEl.step = e.lim > 10000 ? 100 : 50; rpmEl.value = e.idle; tach();
+  }
   const engView = ewg.querySelector('.wg-e-view');
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261205a1', document.baseURI).href).then((m) => {
+    import(new URL('js/engine3d.js?v=20261205a2', document.baseURI).href).then((m) => {
+      window.__ENGS = m.ENGS;
       eng = m.mount(engView, { info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note') });
+      rpmFor((ewg.querySelector('.wg-e-tab.on') || {}).dataset ? ewg.querySelector('.wg-e-tab.on').dataset.eng : 'V8');
       if (eng && eng.isPaused()) ewg.querySelector('[data-act="epause"]').textContent = '▶';
     }).catch(() => { engView.insertAdjacentHTML('beforeend', '<p class="wg-e-err">3D 엔진을 불러오지 못했어요</p>'); });
   }).observe(engView);
   ewg.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !eng) return;
-    if (b.dataset.eng) { eng.setEngine(b.dataset.eng); ewg.querySelectorAll('.wg-e-tab').forEach((t) => { const on = t === b; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); }
+    if (b.dataset.eng) { eng.setEngine(b.dataset.eng); rpmFor(b.dataset.eng); ewg.querySelectorAll('.wg-e-tab').forEach((t) => { const on = t === b; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); }
     else if (b.dataset.act === 'esnd') { const on = eng.setSound(b.getAttribute('aria-pressed') !== 'true'); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }
     else if (b.dataset.act === 'eshell') { const on = eng.setShell(b.getAttribute('aria-pressed') !== 'true'); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }
     else if (b.dataset.act === 'epause') b.textContent = eng.togglePause() ? '▶' : '❚❚';
     else if (b.dataset.act === 'estep') { eng.step(); ewg.querySelector('[data-act="epause"]').textContent = '▶'; }
   });
   ewg.querySelector('.wg-e-cut').addEventListener('input', (e) => { ewg.querySelector('.wg-e-cv').textContent = e.target.value; if (eng) eng.setCut(Number(e.target.value)); });
-  ewg.querySelector('.wg-e-rpm').addEventListener('input', (e) => { ewg.querySelector('.wg-e-rv').textContent = e.target.value; if (eng) eng.setRpm(Number(e.target.value)); });
+  rpmEl.addEventListener('input', tach);
 
   /* ---------- 배치·끌기·숨기기 ---------- */
   const all = [clock, fwg, qwg, ewg];

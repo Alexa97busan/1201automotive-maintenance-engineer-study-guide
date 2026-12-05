@@ -1426,3 +1426,15 @@ html.mode-desktop .dm-wg-engine .wg-e-ctl .wg-btn { padding: 3px 0; width: 30px;
 html.dm-phone .dm-wg-grip { display: none; }
 html.dm-phone .dm-wg-engine { width: 100% !important; }
 .dm-wg-engine .wg-e-ctl + .wg-e-ctl { margin-top: 4px; }
+
+/* 엔진 위젯 회전계: 채움 막대 + 레드존 */
+.dm-wg-engine .wg-e-tach { position: relative; height: 14px; margin: 6px 0 2px; border: 1px solid currentColor; border-radius: 3px; overflow: hidden; background: rgba(127,127,127,.15); }
+.dm-wg-engine .wg-e-tf { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: currentColor; opacity: .55; transition: width .12s; }
+.dm-wg-engine .wg-e-tr { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, #E0242B 0 4px, #B5141A 4px 8px); opacity: .85; }
+.dm-wg-engine .wg-e-tl { position: absolute; right: 4px; top: 0; font-size: 9.5px; line-height: 14px; font-weight: 700; mix-blend-mode: difference; color: #FFFFFF; }
+.dm-wg-engine .wg-e-rv { width: 44px; }
+.dm-wg-engine.e-red .wg-e-tf { background: #E0242B; opacity: .9; }
+.dm-wg-engine.e-red .wg-e-rv:not(.wg-e-cv) { color: #E0242B; font-weight: 800; }
+.dm-wg-engine.e-lim .wg-e-tach { animation: wgLim .12s steps(2) infinite; }
+@keyframes wgLim { 50% { filter: brightness(1.6); transform: translateX(1px); } }
+@media (prefers-reduced-motion: reduce) { .dm-wg-engine.e-lim .wg-e-tach { animation: none; } }
