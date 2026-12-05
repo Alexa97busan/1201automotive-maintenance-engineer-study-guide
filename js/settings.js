@@ -8,6 +8,10 @@
   /* 데스크탑 창 안에 띄운 앱(?embed=1)은 설정만 따르고 데스크탑 모드·설정 바는 쓰지 않는다 */
   const EMBED = new URLSearchParams(location.search).has('embed');
   root.classList.toggle('embed', EMBED);
+  /* 테마 전환 연출용 미리보기(?vtpreview=테마): 칼에 베인 화면 뒤에 보일 '새 테마 데스크탑'을 iframe 으로 띄울 때 쓴다.
+   * 그 테마로 보이기만 하고 설정은 저장하지 않으며 소리·진동은 끈다. */
+  const PREVIEW = new URLSearchParams(location.search).get('vtpreview');
+  root.classList.toggle('vt-preview', !!PREVIEW);
 
   function load() {
     // 일반 사이트 모드는 없앴으므로, 예전에 저장된 'site' 값도 데스크탑 모드로 본다
@@ -15,10 +19,11 @@
       const saved = JSON.parse(localStorage.getItem(KEY)) || {};
       // 기본 테마를 디어 OS 로 바꾼 버전(ver 2): 예전에 저장된 설정은 테마만 디어 OS 로 한 번 바꾸고 나머지는 유지한다
       if (saved.ver !== 2) { saved.theme = 'win'; saved.ver = 2; }
-      return Object.assign({}, DEFAULTS, saved, { mode: 'desktop' });
+      return Object.assign({}, DEFAULTS, saved, { mode: 'desktop' }, PREVIEW ? { theme: PREVIEW, sound: false, haptic: false } : {});
     } catch (e) { return Object.assign({}, DEFAULTS); }
   }
   function save(s) {
+    if (PREVIEW) return;   // 미리보기는 사용자 설정을 건드리지 않는다
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* 저장 불가 환경 */ }
   }
 

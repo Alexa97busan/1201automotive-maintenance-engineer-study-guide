@@ -1963,57 +1963,80 @@ html[data-theme="ios"] .dm-wg .wg-g-pic { border-radius: 10px; border: 1px solid
 .dm-wg .wg-t-card.back .wg-t-def { font-weight: 600; }
 .dm-wg .wg-t-x { font-size: 12px; line-height: 1.5; } .dm-wg .wg-t-x b { font-size: 11px; font-weight: 700; margin-right: 4px; opacity: .7; }
 
-/* ---------- 킬빌 테마로 바꿀 때: 칼로 벤 화면의 위 조각이 베인 선을 따라 미끄러져 내려간 뒤 두 조각이 갈라져 떨어진다 (js reelCut) ----------
- * 베인 선 = 화면 중심을 지나는 -38° 선(#theme-fx .ts-axis 와 같음). 위 조각 = 옛 화면 사진(old), 아래 조각 = 아직 옛 테마인 지금 화면(new). */
-html.rc-reel { --rc-bg: linear-gradient(rgba(242,185,0,.16), rgba(242,185,0,.16)), url("assets/reel/western.webp") center / cover no-repeat, #FFD400; }
-html.rc-noir { --rc-bg: url("assets/reel/wall-noir.svg?v=1") right center / cover no-repeat, #050505; }
-html.rc-veil { --rc-bg: url("assets/reel/wall-veil.svg?v=2") right center / cover no-repeat, #F4F4F2; }
-html.rc1::view-transition { background: var(--rc-bg); background-blend-mode: multiply, normal, normal; }
-html.rc1::view-transition-group(root), html.rc1::view-transition-group(theme-fx), html.rc1::view-transition-new(theme-fx) { animation: none; }
-html.rc1::view-transition-old(root), html.rc1::view-transition-new(root) { mix-blend-mode: normal; opacity: 1; filter: drop-shadow(0 0 18px rgba(0,0,0,.55)); }
-html.rc1::view-transition-old(root) { z-index: 2; animation: rcTop 2600ms both;
-  -webkit-mask: linear-gradient(142deg, #000 calc(50% - .6px), transparent calc(50% + .6px)); mask: linear-gradient(142deg, #000 calc(50% - .6px), transparent calc(50% + .6px)); }
-html.rc1::view-transition-new(root) { z-index: 1; animation: rcBot 2600ms both;
-  -webkit-mask: linear-gradient(142deg, transparent calc(50% - .6px), #000 calc(50% + .6px)); mask: linear-gradient(142deg, transparent calc(50% - .6px), #000 calc(50% + .6px)); }
-/* 0~0.7초 칼이 지나감(맞는 순간 살짝 흔들림) → 0.7~1.45초 위 조각이 선을 따라 왼쪽 아래로 스르륵 → 잠깐 멈춤 → 1.65초부터 갈라져 떨어짐 */
-@keyframes rcTop {
-  0%, 14% { transform: translate(0, 0); } 16% { transform: translate(-4px, 3px); } 18% { transform: translate(3px, -2px); }
-  20%, 27% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.45, 0, .35, 1); }
-  56% { transform: translate(-5.5vmin, 4.3vmin); }
-  63% { transform: translate(-5.5vmin, 4.3vmin); animation-timing-function: cubic-bezier(.55, 0, .85, .45); }
-  100% { transform: translate(calc(-5.5vmin - 52vmax), calc(4.3vmin - 66vmax)) rotate(-9deg); } }
-@keyframes rcBot {
-  0%, 14% { transform: translate(0, 0); } 16% { transform: translate(-4px, 3px); } 18% { transform: translate(3px, -2px); }
-  20%, 63% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.55, 0, .85, .45); }
-  100% { transform: translate(46vmax, 74vmax) rotate(6deg); } }
-/* 효과 층: 칼·베인 빛줄기·핏방울만 (다른 테마용 띠·이름·벌어지는 단면은 숨김) */
-html.rc1 #theme-fx :is(.ts-band, .ts-name, .ts-lip) { display: none; }
-html.rc1 #theme-fx .ts-slash { animation: rcSlash 2600ms linear both; }
-@keyframes rcSlash { 0%, 3% { transform: scaleX(0); opacity: 1; animation-timing-function: cubic-bezier(.9, 0, .1, 1); } 18% { transform: scaleX(1); opacity: 1; }
-  27% { opacity: .55; } 56% { opacity: .55; } 64%, 100% { transform: scaleX(1); opacity: 0; } }
-/* 조각이 다 떨어진 뒤: 옛 화면을 숨기고 바탕만 → 새 테마 화면이 살짝 떠오름 */
-html.rc-hide { background: var(--rc-bg) !important; background-blend-mode: multiply, normal, normal !important; }
-html.rc-hide body { visibility: hidden; }
-html.rc2::view-transition-old(root), html.rc2::view-transition-new(root) { animation-duration: 500ms; }
+/* ---------- 킬빌 3종으로 들어갈 때 (js reelCut / gunShatter / flashBang) ---------- */
+/* 공통: 효과 층은 그대로 떠 있게 */
+html:is(.rc1, .gs1, .fb1)::view-transition-group(theme-fx), html:is(.rc1, .gs1, .fb1)::view-transition-new(theme-fx) { animation: none; }
+html:is(.rc1, .gs1, .fb1)::view-transition-group(root) { animation: none; }
+html:is(.rc1, .gs1, .fb1)::view-transition-old(root), html:is(.rc1, .gs1, .fb1)::view-transition-new(root) { mix-blend-mode: normal; opacity: 1; }
 
-/* ---------- 킬빌 3종끼리 바꿀 때: 칼날 스윕 (js reelSweep) ----------
- * 새 화면 마스크 경계(--w)와 칼날 선(.rs-front)이 같은 시간·곡선으로 142° 방향(왼쪽 위 → 오른쪽 아래)으로 지나간다. */
-@property --w { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
-html.rs-reel { --rs-c1: #F4C20D; --rs-c2: #C1121F; --rs-trail: rgba(244,194,13,.30); }
-html.rs-noir { --rs-c1: #E3CF9A; --rs-c2: #B80F14; --rs-trail: rgba(201,178,124,.26); }
-html.rs-veil { --rs-c1: #FFFFFF; --rs-c2: #6B6B6B; --rs-trail: rgba(255,255,255,.45); }
-html.rs1::view-transition-group(root), html.rs1::view-transition-group(theme-fx), html.rs1::view-transition-new(theme-fx) { animation: none; }
-html.rs1::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; opacity: 1; transform-origin: 90% 95%; animation: rsOld 1500ms cubic-bezier(.65, 0, .25, 1) both; }
-html.rs1::view-transition-new(root) { z-index: 2; mix-blend-mode: normal; opacity: 1; transform-origin: 10% 5%; animation: rsNew 1500ms cubic-bezier(.65, 0, .25, 1) both;
-  -webkit-mask: linear-gradient(142deg, #000 calc(var(--w) - 6%), transparent var(--w)); mask: linear-gradient(142deg, #000 calc(var(--w) - 6%), transparent var(--w)); }
-@keyframes rsOld { from { transform: none; filter: none; } to { transform: translate(2.5vmin, 3vmin) scale(.94); filter: brightness(.5) blur(2px); } }
-@keyframes rsNew { from { --w: 0%; transform: translate(-2vmin, -2vmin) scale(1.06); } to { --w: 106%; transform: none; } }
-html.rs1 #theme-fx .rs-front { position: absolute; left: 0; top: 0; width: 0; height: 0; animation: rsFront 1500ms cubic-bezier(.65, 0, .25, 1) both; }
-@keyframes rsFront { 0% { transform: translateY(calc(var(--lg) * -.53)); opacity: 1; } 88% { opacity: 1; } 100% { transform: translateY(calc(var(--lg) * .53)); opacity: 0; } }
-html.rs1 #theme-fx .rs-glow { position: absolute; left: -100vmax; width: 200vmax; top: -1.5px; height: 3px;
-  background: linear-gradient(90deg, transparent, var(--rs-c1) 15%, #FFFFFF 50%, var(--rs-c1) 85%, transparent); box-shadow: 0 0 12px var(--rs-c1), 0 0 34px var(--rs-c2); }
-html.rs1 #theme-fx .rs-trail { position: absolute; left: -100vmax; width: 200vmax; top: -16vmin; height: 16vmin; background: linear-gradient(0deg, var(--rs-trail), transparent); filter: blur(4px); }
-html.rs1 #theme-fx .rs-blade { position: absolute; left: -38vmin; top: 0; width: 76vmin; aspect-ratio: 1400 / 183; translate: 0 -50%; background: url("assets/reel/katana-3d.webp?v=2") center / 100% 100% no-repeat;
-  filter: drop-shadow(0 0 10px var(--rs-c1)) drop-shadow(0 14px 16px rgba(0,0,0,.45)); animation: rsBlade 1500ms cubic-bezier(.3, 0, .2, 1) both; }
-@keyframes rsBlade { from { transform: translateX(-34vmin); } to { transform: translateX(34vmin); } }
-html.rs-veil #theme-fx .rs-blade { filter: grayscale(1) contrast(1.2) drop-shadow(0 0 8px #FFFFFF) drop-shadow(0 14px 16px rgba(0,0,0,.35)); }
+/* ① 복수극(노랑): 칼로 벤 위 조각이 베인 선(-38°, 화면 중심)을 따라 미끄러져 내려간 뒤 두 조각이 갈라져 떨어진다. 그 뒤에 새 테마 데스크탑(iframe) */
+#vt-desk { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; z-index: 2147482000; pointer-events: none; visibility: hidden; background: #FFD400; }
+html.rc-desk #vt-desk { visibility: visible; view-transition-name: vt-desk; }
+html.rc1::view-transition { background: linear-gradient(rgba(242,185,0,.16), rgba(242,185,0,.16)), url("assets/reel/western.webp") center / cover no-repeat, #FFD400; background-blend-mode: multiply, normal, normal; }
+html.rc1::view-transition-group(vt-desk) { z-index: 0; animation: none; }
+html.rc1::view-transition-new(vt-desk) { animation: none; }
+html.rc1::view-transition-group(root) { z-index: 1; }
+html.rc1::view-transition-group(theme-fx) { z-index: 2; }
+html.rc1::view-transition-old(root), html.rc1::view-transition-new(root) { filter: drop-shadow(0 0 18px rgba(0,0,0,.55)); }
+html.rc1::view-transition-old(root) { z-index: 2; animation: rcTop 2700ms both;
+  -webkit-mask: linear-gradient(142deg, #000 calc(50% - .6px), transparent calc(50% + .6px)); mask: linear-gradient(142deg, #000 calc(50% - .6px), transparent calc(50% + .6px)); }
+html.rc1::view-transition-new(root) { z-index: 1; animation: rcBot 2700ms both;
+  -webkit-mask: linear-gradient(142deg, transparent calc(50% - .6px), #000 calc(50% + .6px)); mask: linear-gradient(142deg, transparent calc(50% - .6px), #000 calc(50% + .6px)); }
+/* 0~0.7초 칼이 지나감(맞는 순간 흔들림) → 잠깐 정적 → 0.9~1.8초 위 조각이 선을 따라 왼쪽 아래로 스르륵(점점 빨라짐) → 1.9초부터 갈라져 떨어짐 */
+@keyframes rcTop {
+  0%, 13% { transform: translate(0, 0); } 15% { transform: translate(-5px, 4px); } 17% { transform: translate(4px, -3px); }
+  19%, 33% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.5, 0, .75, .6); }
+  66% { transform: translate(-9vmin, 7vmin); animation-timing-function: linear; }
+  70% { transform: translate(-10.5vmin, 8.2vmin); animation-timing-function: cubic-bezier(.4, 0, .9, .55); }
+  100% { transform: translate(calc(-10.5vmin - 50vmax), calc(8.2vmin - 64vmax)) rotate(-10deg); } }
+@keyframes rcBot {
+  0%, 13% { transform: translate(0, 0); } 15% { transform: translate(-5px, 4px); } 17% { transform: translate(4px, -3px); }
+  19%, 70% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  100% { transform: translate(44vmax, 76vmax) rotate(7deg); } }
+html.rc1 #theme-fx :is(.ts-band, .ts-name, .ts-lip) { display: none; }
+html.rc1 #theme-fx .ts-slash { animation: rcSlash 2700ms linear both; }
+@keyframes rcSlash { 0%, 3% { transform: scaleX(0); opacity: 1; animation-timing-function: cubic-bezier(.9, 0, .1, 1); } 17% { transform: scaleX(1); opacity: 1; }
+  30% { opacity: .5; } 66% { opacity: .5; } 72%, 100% { transform: scaleX(1); opacity: 0; } }
+html.rc2::view-transition-old(root), html.rc2::view-transition-new(root) { animation-duration: 450ms; }
+
+/* ② 신부 누아르(검정): 총알 자국이 연달아 박히며 화면이 흔들리고 → 유리가 깨져 조각조각 떨어지며 검은 데스크탑이 드러난다 */
+html.gs1::view-transition-old(root) { z-index: 2; animation: gsShake 2050ms linear both;
+  -webkit-mask: var(--gs-mask) 0 0 / 100% 100% no-repeat; mask: var(--gs-mask) 0 0 / 100% 100% no-repeat; }
+html.gs1::view-transition-new(root) { z-index: 1; animation: gsNew 3200ms cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes gsShake { 0%, 4% { transform: none; } 6% { transform: translate(-3px, 2px); } 9% { transform: translate(2px, -2px); } 12% { transform: none; }
+  20% { transform: translate(-4px, 1px); } 22% { transform: translate(3px, -3px); } 24% { transform: none; }
+  30%, 40%, 50%, 60%, 70%, 80%, 90% { transform: translate(-5px, 3px) rotate(-.15deg); } 35%, 45%, 55%, 65%, 75%, 85%, 95% { transform: translate(5px, -4px) rotate(.15deg); } 100% { transform: none; } }
+@keyframes gsNew { 0%, 62% { transform: scale(1.05); filter: brightness(.35); } 100% { transform: none; filter: none; } }
+#theme-fx .gs-glass { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.07) 42%, transparent 48%, transparent 62%, rgba(255,255,255,.05) 70%, transparent 76%); animation: gsOut 3200ms linear both; }
+#theme-fx .gs-hole { position: absolute; width: 220px; height: 220px; margin: -110px 0 0 -110px; opacity: 0; }
+#theme-fx .gs-hole svg { width: 100%; height: 100%; overflow: visible; stroke: rgba(255,255,255,.88); stroke-width: 1.3; fill: none; filter: drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+#theme-fx .gs-hole .c { fill: #050505; stroke: rgba(255,255,255,.95); stroke-width: 2.5; }
+#theme-fx .gs-hole { animation: gsHoleIn 1ms steps(1) both, gsHoleOut 250ms ease-in both; }   /* 지연은 js 인라인(박히는 시각, 깨지는 시각) */
+@keyframes gsHoleIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gsHoleOut { from { opacity: 1; } to { opacity: 0; } }
+#theme-fx .gs-bang { position: absolute; width: 160px; height: 160px; margin: -80px 0 0 -80px; border-radius: 50%; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(circle, #FFFFFF 0 6%, #FFE8A0 14%, rgba(255,170,40,.6) 30%, transparent 62%); animation: gsBang 110ms ease-out both; }
+@keyframes gsBang { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.3); } }
+#theme-fx .gs-flash { position: absolute; inset: 0; background: #FFF8E0; opacity: 0; animation: gsFlash 3200ms linear both; }
+@keyframes gsFlash { 0%, 63% { opacity: 0; } 64% { opacity: .55; } 68% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes gsOut { 0%, 63% { opacity: 1; } 70%, 100% { opacity: 0; } }
+
+/* ③ 화이트 베일(흰색): 섬광 → 하얗게 탄 화면 → 반전된 잔상이 떠 있다 사라지고, 한 번 깜빡인 뒤 흐릿한 새 화면에 초점이 맞는다 */
+html.fb1::view-transition-old(root) { z-index: 2; animation: fbOld 3000ms ease-out both; }
+html.fb1::view-transition-new(root) { z-index: 1; animation: fbNew 3000ms cubic-bezier(.3, 0, .2, 1) both; }
+@keyframes fbOld { 0% { opacity: 1; filter: none; } 5% { opacity: 1; filter: brightness(4) contrast(.5); } 9% { opacity: 0; }
+  30% { opacity: .38; filter: invert(1) grayscale(1) blur(3px) contrast(1.4); transform: scale(1.01); } 62% { opacity: .12; filter: invert(1) grayscale(1) blur(6px); transform: scale(1.03) translate(1vmin, -.5vmin); } 78%, 100% { opacity: 0; transform: scale(1.04); } }
+@keyframes fbNew { 0%, 22% { filter: brightness(2.6) contrast(.45) saturate(0) blur(20px); transform: scale(1.04); }
+  55% { filter: brightness(1.5) contrast(.75) saturate(.3) blur(7px); transform: scale(1.02); } 70% { filter: brightness(1.25) blur(3px); }
+  86% { filter: brightness(1.05) blur(.6px); } 100% { filter: none; transform: none; } }
+#theme-fx .fb-white { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, #FFFFFF 0 30%, #F8FBFF 60%, #EEF3FA 100%); opacity: 0; animation: fbWhite 3000ms linear both; }
+@keyframes fbWhite { 0% { opacity: 0; } 3% { opacity: 1; } 26% { opacity: 1; } 34% { opacity: .78; } 36% { opacity: .9; } 50% { opacity: .42; } 66% { opacity: .14; } 80%, 100% { opacity: 0; } }
+#theme-fx .fb-star { position: absolute; left: 50%; top: 46%; width: 180vmax; height: 180vmax; margin: -90vmax 0 0 -90vmax; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(circle, #FFFFFF 0 2%, rgba(255,255,255,.9) 4%, rgba(210,230,255,.35) 10%, transparent 24%),
+    linear-gradient(0deg, transparent 49.7%, rgba(255,255,255,.9) 50%, transparent 50.3%), linear-gradient(90deg, transparent 49.85%, rgba(255,255,255,.85) 50%, transparent 50.15%);
+  animation: fbStar 3000ms cubic-bezier(.1, .8, .2, 1) both; }
+@keyframes fbStar { 0% { opacity: 1; transform: scale(.05) rotate(0); } 8% { opacity: 1; transform: scale(1) rotate(8deg); } 30% { opacity: .6; } 45%, 100% { opacity: 0; transform: scale(1.2) rotate(14deg); } }
+#theme-fx .fb-lid { position: absolute; left: 0; right: 0; height: 0; background: #0A0A0A; animation: fbLid 3000ms cubic-bezier(.5, 0, .5, 1) both; }
+#theme-fx .fb-lid.t { top: 0; border-radius: 0 0 50% 50% / 0 0 30% 30%; }
+#theme-fx .fb-lid.b { bottom: 0; border-radius: 50% 50% 0 0 / 30% 30% 0 0; }
+@keyframes fbLid { 0%, 68% { height: 0; } 73% { height: 52vh; } 75% { height: 52vh; } 81%, 100% { height: 0; } }

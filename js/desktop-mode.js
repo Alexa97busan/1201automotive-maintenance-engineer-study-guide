@@ -1565,36 +1565,105 @@
    * → 두 조각이 위·아래로 갈라져 떨어져 나가고, 그 뒤에 새 테마 바탕이 드러난다 → 아이콘·창이 새 테마로 살짝 떠오른다.
    * 1단계는 테마를 아직 바꾸지 않은 채(옛 화면) View Transition 을 걸어, 옛 화면 사진(old)=위 조각, 지금 화면(new, 아직 옛 테마)=아래 조각으로 쓴다.
    * 조각 사이로 보이는 바탕(::view-transition 배경)은 새 테마 바탕이다. 모양·시간은 styles-desktop.css 의 html.rc1 규칙. */
-  /* 킬빌 테마 3종(복수극·누아르·베일)끼리 바꿀 때: 칼날이 대각선으로 화면을 쓸고 지나가며 그 뒤로 새 테마가 바로 이어 드러난다.
-   * 옛 화면은 살짝 밀려나며 어두워지고, 새 화면은 조금 큰 데서 제자리로 내려앉는다. 칼날 선과 새 화면 마스크 경계는 같은 곡선으로 움직인다(styles-desktop.css html.rs1). */
-  function reelSweep(next, apply) {
+  /* ===== 킬빌 3종으로 들어갈 때의 연출 (styles-desktop.css 의 rc1 / gs1 / fb1 규칙과 짝) ===== */
+  const fxLayer = (html) => { const fx = document.createElement('div'); fx.id = 'theme-fx'; fx.setAttribute('aria-hidden', 'true'); fx.innerHTML = html; return fx; };
+
+  /* 복수극(노랑): 칼이 화면을 대각선으로 벤다 → 위 조각이 베인 선을 따라 스르륵 미끄러져 내려간다 → 두 조각이 갈라져 떨어진다.
+   * 조각 뒤에는 '새 테마 데스크탑'이 실제로 보인다: 같은 사이트를 ?vtpreview=reel 로 iframe 에 미리 띄워 맨 아래 층(vt-desk)으로 깐다.
+   * 위 조각 = 옛 화면 사진(old), 아래 조각 = 아직 옛 테마인 지금 화면(new). 끝나면 진짜 테마를 적용하고 iframe 을 걷어낸다. */
+  function reelCut(apply) {
     const root = document.documentElement;
-    const W = window.innerWidth, H = window.innerHeight, a = 142 * Math.PI / 180;
-    const fx = document.createElement('div');
-    fx.id = 'theme-fx'; fx.setAttribute('aria-hidden', 'true');
-    fx.style.setProperty('--lg', (Math.abs(W * Math.sin(a)) + Math.abs(H * Math.cos(a))).toFixed(0) + 'px');   // 142° 그라데이션 선 길이
-    fx.innerHTML = '<div class="ts-axis"><div class="rs-front"><i class="rs-trail"></i><i class="rs-glow"></i><i class="rs-blade"></i></div></div>';
-    const CLS = ['rs1', 'rs-reel', 'rs-noir', 'rs-veil'];
-    const end = () => { fx.remove(); CLS.forEach((c) => root.classList.remove(c)); sweeping = false; };
-    root.classList.add('rs1', 'rs-' + next);
+    const fr = document.createElement('iframe');
+    fr.id = 'vt-desk'; fr.tabIndex = -1; fr.setAttribute('aria-hidden', 'true');
+    fr.src = location.pathname + '?vtpreview=reel#/home';
+    document.body.appendChild(fr);
+    const CLS = ['rc1', 'rc-desk', 'rc2', 'rc-reel'];
+    let fx = null, started = false;
+    const end = () => { if (fx) fx.remove(); fr.remove(); CLS.forEach((c) => root.classList.remove(c)); sweeping = false; };
+    const go = () => {
+      if (started) return; started = true;
+      fx = buildFx('reel', '', null);
+      root.classList.add('rc1', 'rc-reel');
+      const vt = document.startViewTransition(() => { root.classList.add('rc-desk'); document.body.appendChild(fx); });
+      vt.finished.then(() => {
+        fx.remove(); root.classList.remove('rc1');
+        apply();   // iframe(새 테마 미리보기)가 화면을 덮은 채로 진짜 테마를 적용하고, 그려진 뒤 살짝 겹쳐 걷어낸다
+        setTimeout(() => {
+          root.classList.add('rc2');
+          const vt2 = document.startViewTransition(() => { fr.remove(); root.classList.remove('rc-desk'); });
+          vt2.finished.then(end, end);
+        }, 300);
+      }, end);
+    };
+    fr.addEventListener('load', () => setTimeout(go, 700));
+    setTimeout(go, 3500);   // 미리보기가 늦으면 바탕만 깔고 진행
+  }
+
+  /* 신부 누아르(검정): 총알 수십 발이 화면 유리에 박히며 금이 가고(화면이 흔들림) → 유리가 산산이 부서져 떨어지며 검은 데스크탑이 드러난다.
+   * 부서지는 조각은 옛 화면 사진(old)의 SVG 마스크(SMIL)로 만든다: 충격점에서 퍼지는 고리·방사선 조각이 안쪽부터 떨어져 나간다. */
+  function gunShatter(apply) {
+    const root = document.documentElement;
+    const W = window.innerWidth, H = window.innerHeight, r = (a, b) => a + Math.random() * (b - a);
+    const N = 34, holes = [];
+    let t = 120;
+    for (let i = 0; i < N; i++) {   // 연사: 처음엔 띄엄띄엄, 점점 빨라짐
+      holes.push({ x: r(.12, .88) * W, y: r(.12, .85) * H, t: Math.round(t) });
+      t += i < 4 ? r(140, 200) : r(26, 40);   // 마지막 발이 약 1.8초 → 2.05초에 유리가 깨진다
+    }
+    const SHATTER = 2050;
+    let html = '<i class="gs-glass"></i>';
+    holes.forEach((h) => {
+      let cr = '';
+      const n = 7 + ((Math.random() * 5) | 0);
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2 + r(-.25, .25), L = r(26, 105);
+        const mx = 110 + Math.cos(a) * L * .5 + r(-6, 6), my = 110 + Math.sin(a) * L * .5 + r(-6, 6);
+        cr += '<path d="M110 110L' + mx.toFixed(1) + ' ' + my.toFixed(1) + 'L' + (110 + Math.cos(a) * L).toFixed(1) + ' ' + (110 + Math.sin(a) * L).toFixed(1) + '"/>';
+      }
+      const rr = r(14, 24);
+      cr += '<circle cx="110" cy="110" r="' + rr.toFixed(1) + '" fill="none" stroke-dasharray="' + r(6, 14).toFixed(0) + ' ' + r(4, 9).toFixed(0) + '"/>';
+      html += '<i class="gs-hole" style="left:' + h.x.toFixed(0) + 'px;top:' + h.y.toFixed(0) + 'px;animation-delay:' + h.t + 'ms,' + SHATTER + 'ms"><svg viewBox="0 0 220 220">' + cr
+        + '<circle class="c" cx="110" cy="110" r="5.5"/></svg></i><i class="gs-bang" style="left:' + h.x.toFixed(0) + 'px;top:' + h.y.toFixed(0) + 'px;animation-delay:' + h.t + 'ms"></i>';
+    });
+    html += '<i class="gs-flash"></i>';
+    const fx = fxLayer(html);
+    // 깨지는 조각 마스크: 화면 가운데 근처 충격점에서 방사선 16개 × 고리 6개
+    const cx = W * r(.42, .58), cy = H * r(.4, .55), D = Math.hypot(W, H);
+    const RAYS = 16, RING = [0, .07, .16, .29, .45, .66, 1.1];
+    const ang = []; for (let i = 0; i < RAYS; i++) ang.push((i / RAYS) * Math.PI * 2 + r(-.12, .12));
+    const V = RING.map((q, k) => ang.map((a) => { const rad = q * D * (k ? r(.88, 1.12) : 0); return [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]; }));
+    let poly = '';
+    for (let k = 0; k < RING.length - 1; k++) {
+      for (let i = 0; i < RAYS; i++) {
+        const j = (i + 1) % RAYS, P = [V[k][i], V[k][j], V[k + 1][j], V[k + 1][i]];
+        const mx = P.reduce((s2, p) => s2 + p[0], 0) / 4, my = P.reduce((s2, p) => s2 + p[1], 0) / 4;
+        const out = Math.atan2(my - cy, mx - cx), sp = r(80, 260);
+        const dx = Math.cos(out) * sp, dy = Math.sin(out) * sp * .6 + r(.45, .8) * H;
+        const b = ((SHATTER + k * 70 + r(0, 90)) / 1000).toFixed(2), d = r(.75, 1.05).toFixed(2), rot = r(-55, 55).toFixed(0);
+        const ks = 'calcMode="spline" keyTimes="0;1" keySplines=".5 0 .9 .5" fill="freeze"';
+        poly += '<g><polygon points="' + P.map((p) => p[0].toFixed(0) + ',' + p[1].toFixed(0)).join(' ') + '" fill="#fff">'
+          + '<animateTransform attributeName="transform" type="rotate" from="0 ' + mx.toFixed(0) + ' ' + my.toFixed(0) + '" to="' + rot + ' ' + mx.toFixed(0) + ' ' + my.toFixed(0) + '" begin="' + b + 's" dur="' + d + 's" ' + ks + '/>'
+          + '<animate attributeName="opacity" from="1" to="0" begin="' + b + 's" dur="' + d + 's" ' + ks + '/></polygon>'
+          + '<animateTransform attributeName="transform" type="translate" from="0 0" to="' + dx.toFixed(0) + ' ' + dy.toFixed(0) + '" begin="' + b + 's" dur="' + d + 's" ' + ks + '/></g>';
+      }
+    }
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + poly + '</svg>';
+    root.style.setProperty('--gs-mask', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+    root.classList.add('gs1');
+    const end = () => { fx.remove(); root.classList.remove('gs1'); root.style.removeProperty('--gs-mask'); sweeping = false; };
     const vt = document.startViewTransition(() => { apply(); document.body.appendChild(fx); });
     vt.finished.then(end, end);
   }
 
-  function reelCut(next, apply) {
+  /* 화이트 베일(흰색): 섬광탄이 터져 화면이 하얗게 타 버리고 → 눈이 서서히 돌아오듯 흐릿하고 바랜 새 화면이 또렷해진다
+   * (옛 화면의 잔상이 반전된 채 잠깐 떠 있다 사라지고, 한 번 깜빡인 뒤 초점이 맞는다). */
+  function flashBang(apply) {
     const root = document.documentElement;
-    const fx = buildFx(next, '', null);
-    const CLS = ['rc1', 'rc-hide', 'rc2', 'rc-reel', 'rc-noir', 'rc-veil'];
-    const end = () => { fx.remove(); CLS.forEach((c) => root.classList.remove(c)); sweeping = false; };
-    root.classList.add('rc1', 'rc-' + next);
-    const vt = document.startViewTransition(() => { document.body.appendChild(fx); });
-    const hide = setTimeout(() => root.classList.add('rc-hide'), 2450);   // 조각이 거의 화면 밖으로 나간 뒤 옛 화면을 숨겨 바탕만 남긴다
-    vt.finished.then(() => {
-      clearTimeout(hide); root.classList.add('rc-hide'); root.classList.remove('rc1'); fx.remove();
-      root.classList.add('rc2');
-      const vt2 = document.startViewTransition(() => { root.classList.remove('rc-hide'); apply(); });
-      vt2.finished.then(end, end);
-    }, end);
+    const fx = fxLayer('<i class="fb-white"></i><i class="fb-star"></i><i class="fb-lid t"></i><i class="fb-lid b"></i>');
+    root.classList.add('fb1');
+    const end = () => { fx.remove(); root.classList.remove('fb1'); sweeping = false; };
+    const vt = document.startViewTransition(() => { apply(); document.body.appendChild(fx); });
+    vt.finished.then(end, end);
   }
 
   function switchTheme(next) {
@@ -1610,8 +1679,11 @@
     if (reduce) { apply(); return; }
     if (next === 'ios') { iosUnlock(apply); return; }
     sweeping = true;
-    const fam = (t) => t === 'reel' || t === 'noir' || t === 'veil';
-    if (fam(next) && document.startViewTransition) { if (fam(window.THEME.get().theme)) reelSweep(next, apply); else reelCut(next, apply); return; }
+    if (document.startViewTransition) {   // 킬빌 3종은 들어가는 테마마다 다른 연출
+      if (next === 'reel') { reelCut(apply); return; }
+      if (next === 'noir') { gunShatter(apply); return; }
+      if (next === 'veil') { flashBang(apply); return; }
+    }
     let cols = null;
     if (next === 'matrix') {
       // 매트릭스: 그라데이션 없이 레인 줄기가 지나간 칸만 새 화면으로 바뀐다 (SVG 마스크의 칸별 SMIL 애니메이션)
