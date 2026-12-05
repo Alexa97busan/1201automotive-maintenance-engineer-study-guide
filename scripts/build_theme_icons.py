@@ -10,7 +10,7 @@ python3 scripts/build_theme_icons.py   → assets/desk-icons/<세트>-<nn>.png
   new     올드맥: 1비트 흑백 32px 도트(디더링)
   matrix  매트릭스: 검은 판 + 흰 선(화면에서 형광색으로 곱해짐), 스캔라인, 글자비, 32px 도트
 아이콘 번호: 01 모의고사 07 단원·오답 09 화면설정 10 이론PDF 11 정리노트 12 다른 사이트(회로)
-            13 테마 14 글자크기 15 폴더 16 메모 17 계기판(주관식) 18 문제 검색
+            13 테마 14 글자크기 15 폴더 16 메모 17 계기판(주관식) 18 문제 검색 22 엔진 3D(V8 정면)
 렌더: 크롬 헤드리스로 SVG → 투명 PNG (CHROME 경로), 도트 세트는 PIL로 32px 양자화 후 64px 확대.
 """
 import math, os, random, subprocess, sys, tempfile
@@ -20,7 +20,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.environ.get('ICON_OUT') or os.path.join(ROOT, 'assets', 'desk-icons')
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 LIGHT = (-0.6, -0.8)  # 왼쪽 위
-NUMS = ['01', '07', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21']
+NUMS = ['01', '07', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22']
 
 # 역할별 색 (모든 세트 공통 이름)
 PAL = {
@@ -354,6 +354,37 @@ def icons(d):
     b += d.circ(22, 113, 6, '#2A2A2A' if T != 'new' else '#FFFFFF') + d.circ(54, 113, 6, '#2A2A2A' if T != 'new' else '#FFFFFF')
     b += d.rect(84, 8, 34, 34, fill='url(#pp)', rx=min(P['rx'], 6)) + d.path('M93,33 L109,17 M98,17 L109,17 L109,28', stroke=ink, w=d.sw + .5)
     I['21'] = b
+
+    # 22 엔진 3D: V8 정면 — 좌우 실린더 뱅크(냉각 핀) + 헤드 커버(볼트) + 가운데 흡기 다기관·스로틀 + 블록·오일팬 + 크랭크 풀리·벨트·발전기 + '3D' 배지
+    cover = {'win': '#FF0000', 'new': '#FFFFFF', 'matrix': '#3A3A3A'}.get(T, P['a1'])
+    pan = {'win': '#808080', 'new': '#FFFFFF', 'matrix': '#1C1C1C'}.get(T, P['a2'])
+    hi = '#FFFFFF' if T not in ('new',) else ink
+    px = T in PIXEL   # 32칸 도트 세트는 잔선(배기관·핀·볼트·배지)을 빼고 덩어리만
+    mt = '#FFFFFF' if T == 'new' else 'url(#mt)'
+    mr = '#FFFFFF' if T == 'new' else 'url(#mr)'
+    b = ''
+    for k in (() if px else (-1, 1)):   # 배기 매니폴드(뒤)
+        b += d.path(f'M{64+k*22},{70} q{k*16},2 {k*20},{20} l{-k*4},{6}', stroke=ink, w=d.sw + 4) + d.path(f'M{64+k*22},{70} q{k*16},2 {k*20},{20} l{-k*4},{6}', stroke='url(#mt)' if T not in ('new', 'matrix') else hi, w=d.sw)
+    for k in (-1, 1):
+        g = f'<g transform="rotate({k*32} 64 82)">'
+        g += d.rect(51, 34, 26, 40, fill=mt, rx=min(P['rx'], 3))
+        for y in (() if px else (44, 52, 60)): g += d.line(55, y, 73, y, ink, 1.8)
+        g += d.rect(46, 20, 36, 16, fill=cover, rx=min(P['rx'], 6))
+        if not px:
+            g += d.line(52, 28, 76, 28, hi, 1.6)
+            for x in (50, 78): g += d.circ(x, 24, 1.9, ink, ink, 0)
+        g += '</g>'
+        b += g
+    b += d.rect(49, 46, 30, 24, fill='url(#p2)', rx=min(P['rx'], 5))
+    for x in (() if px else (54, 64, 74)): b += d.line(x, 52, x, 66, ink, 1.6)
+    b += d.circ(64, 44, 9, mr) + d.circ(64, 44, 4, ink, ink, 0)
+    b += d.path('M30,68 L98,68 L91,100 L37,100 Z', fill=mt)
+    b += d.path('M40,100 L88,100 L84,116 L44,116 Z', fill=pan)
+    b += f'<path d="M54,81 L86,66 A8,8 0 0 1 96,78 L74,101" fill="none" stroke="{ink}" stroke-width="{d.sw+1.4}" stroke-linejoin="round"/>'
+    b += d.circ(91, 72, 8, mr) + d.circ(91, 72, 3, ink, ink, 0)
+    b += d.circ(64, 90, 14, mr) + d.circ(64, 90, 9, 'none', ink, 1.6) + d.circ(64, 90, 4, cover, ink, 1.6)
+    if not px: b += d.rect(90, 4, 34, 20, fill=ink if T != 'matrix' else '#2A2A2A', rx=min(P['rx'], 6), sw=2) + d.text(107, 19, '3D', 14, '#FFFFFF', anchor='middle')
+    I['22'] = b
     return I
 
 
@@ -363,25 +394,25 @@ def deco(d, n):
     if T == 'dear':
         spots = {'01': d.sparkle(108, 20, 9) + d.heart(16, 108, 6), '07': d.sparkle(112, 16, 8), '09': d.heart(112, 20, 7), '10': d.sparkle(20, 16, 9),
                  '11': d.heart(108, 106, 7), '12': d.sparkle(18, 20, 9), '13': d.sparkle(18, 104, 8), '14': d.heart(22, 14, 6), '15': d.sparkle(110, 20, 9),
-                 '16': d.heart(104, 104, 7), '17': d.sparkle(110, 18, 8), '18': d.sparkle(98, 22, 9) + d.heart(14, 108, 5), '19': d.sparkle(104, 18, 9) + d.heart(12, 106, 5), '20': d.sparkle(112, 14, 8) + d.heart(12, 112, 5), '21': d.heart(104, 104, 6)}
+                 '16': d.heart(104, 104, 7), '17': d.sparkle(110, 18, 8), '18': d.sparkle(98, 22, 9) + d.heart(14, 108, 5), '19': d.sparkle(104, 18, 9) + d.heart(12, 106, 5), '20': d.sparkle(112, 14, 8) + d.heart(12, 112, 5), '21': d.heart(104, 104, 6), '22': d.sparkle(16, 18, 9) + d.heart(112, 112, 6)}
         return spots.get(n, '')
     if T == 'coast':
         base = ''
         spots = {'01': d.starfish(16, 100, 11), '07': d.shell(108, 100, 11), '09': d.bubbles(12, 30), '10': d.starfish(110, 108, 9, -70),
                  '11': d.shell(14, 100, 10), '12': d.bubbles(112, 30), '13': d.starfish(104, 104, 10), '14': d.shell(106, 106, 9),
-                 '15': d.starfish(110, 18, 10), '16': d.shell(106, 104, 10), '17': d.starfish(108, 106, 10), '18': d.bubbles(102, 34) + d.shell(16, 104, 9), '19': d.starfish(14, 104, 10), '20': d.shell(112, 110, 9), '21': d.bubbles(100, 60)}
+                 '15': d.starfish(110, 18, 10), '16': d.shell(106, 104, 10), '17': d.starfish(108, 106, 10), '18': d.bubbles(102, 34) + d.shell(16, 104, 9), '19': d.starfish(14, 104, 10), '20': d.shell(112, 110, 9), '21': d.bubbles(100, 60), '22': d.starfish(16, 108, 10) + d.bubbles(14, 40)}
         return (base, spots.get(n, ''))
     if T == 'nature':
         spots = {'01': d.sprig(18, 112), '07': d.sprig(110, 112, 1, True) + d.ladybug(28, 18), '09': d.acorn(110, 28), '10': d.sprig(64, 116, .9),
                  '11': d.sprig(112, 112, 1, True), '12': d.sprig(16, 112), '13': d.ladybug(104, 108), '14': d.sprig(110, 116, .9, True),
                  '15': d.acorn(110, 20) + d.leaf(20, 24, 16, -150, d.P['a4']), '16': d.sprig(112, 30, .8, True), '17': d.sprig(18, 116, .9) + d.acorn(110, 108),
-                 '18': d.sprig(14, 112, .9) + d.ladybug(100, 20), '19': d.sprig(12, 110, .9) + d.acorn(104, 20), '20': d.ladybug(112, 16), '21': d.sprig(100, 112, .8)}
+                 '18': d.sprig(14, 112, .9) + d.ladybug(100, 20), '19': d.sprig(12, 110, .9) + d.acorn(104, 20), '20': d.ladybug(112, 16), '21': d.sprig(100, 112, .8), '22': d.sprig(16, 116, .9) + d.acorn(112, 108)}
         return spots.get(n, '')
     if T == 'reel':
         spots = {'01': d.tape(4, 96, 70, -18) + d.splat(108, 18, 7, 1), '07': d.splat(104, 104, 9, 2), '09': d.tape(0, 6, 60, -16),
                  '10': d.splat(18, 110, 7, 3), '11': d.splat(104, 112, 6, 4), '12': d.tape(64, 4, 64, 14), '13': d.splat(100, 18, 8, 5),
                  '14': d.tape(2, 4, 58, -14), '15': d.splat(28, 18, 7, 6), '16': d.tape(60, 106, 66, -10), '17': d.splat(110, 18, 7, 7),
-                 '18': d.splat(108, 22, 7, 8) + d.tape(2, 104, 64, -12), '19': d.tape(60, 2, 66, 12) + d.splat(14, 108, 7, 9), '20': d.splat(112, 110, 7, 8), '21': d.splat(104, 108, 6, 8)}
+                 '18': d.splat(108, 22, 7, 8) + d.tape(2, 104, 64, -12), '19': d.tape(60, 2, 66, 12) + d.splat(14, 108, 7, 9), '20': d.splat(112, 110, 7, 8), '21': d.splat(104, 108, 6, 8), '22': d.tape(0, 100, 62, -14) + d.splat(112, 106, 8, 11)}
         return spots.get(n, '')
     if T == 'matrix':
         rnd = random.Random(int(n))

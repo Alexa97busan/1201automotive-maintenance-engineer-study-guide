@@ -1881,3 +1881,80 @@ html[data-variant~="noir"]:not([data-variant~="veil"]) .dm-wg .wg-c-form input {
 .dm-wg .wg-g-ex b.ok { color: #1E9E4A; } .dm-wg .wg-g-ex b.no { color: #C8102E; }
 .dm-wg .wg-g-ex small { opacity: .6; }
 .dm-wg .wg-ch.ok { box-shadow: inset 0 0 0 2px #1E9E4A; } .dm-wg .wg-ch.no { box-shadow: inset 0 0 0 2px #C8102E; }
+.dm-wg .wg-g-pic { position: relative; min-width: 0; }
+.dm-wg.dm-wg-maxi .wg-g-pic { height: 58vh !important; }
+
+/* ---------- 새 위젯 3종 · 테마별 옷 (계산기 입력·결과, 용어 카드, 그림 액자) ---------- */
+/* 윈도95: 오목한 흰 입력칸·LCD 결과창·회색 카드 */
+html[data-theme="win"] .dm-wg .wg-c-form input { border: 2px solid; border-color: #808080 #FFFFFF #FFFFFF #808080; box-shadow: inset 1px 1px 0 #000; border-radius: 0; background: #FFFFFF; font-family: var(--font-pixel); }
+html[data-theme="win"] .dm-wg .wg-c-tab.on { box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #fff; background: repeating-conic-gradient(#FFFFFF 0 25%, #C0C0C0 0 50%) 0 0 / 2px 2px; }
+html[data-theme="win"] .dm-wg .wg-c-out { border: 2px solid; border-color: #808080 #FFFFFF #FFFFFF #808080; background: #9CB08A; color: #10200A; padding: 6px 8px; font-family: var(--font-pixel); }
+html[data-theme="win"] .dm-wg .wg-t-card { border-radius: 0; border: 2px solid; border-color: #FFFFFF #000000 #000000 #FFFFFF; background: #FFFFE1; box-shadow: inset -1px -1px 0 #808080; color: #000; }
+html[data-theme="win"] .dm-wg .wg-t-card.back { border-style: solid; background: #FFFFFF; border-color: #808080 #FFFFFF #FFFFFF #808080; }
+html[data-theme="win"] .dm-wg .wg-g-pic { border-radius: 0; border: 2px solid; border-color: #808080 #FFFFFF #FFFFFF #808080; box-shadow: inset 1px 1px 0 #000; }
+/* 올드맥: 1비트 선 + 굵은 그림자 */
+html[data-theme="mac"] .dm-wg .wg-c-form input { border: 2px solid #000; border-radius: 0; background: #fff; font-family: var(--font-pixel); }
+html[data-theme="mac"] .dm-wg .wg-c-tab.on { background: #000; color: #fff; box-shadow: none; }
+html[data-theme="mac"] .dm-wg .wg-c-out { border: 2px solid #000; border-top-style: solid; padding: 6px 8px; box-shadow: 2px 2px 0 #000; }
+html[data-theme="mac"] .dm-wg .wg-t-card { border-radius: 8px; border: 2px solid #000; background: #fff; box-shadow: 3px 3px 0 #000; }
+html[data-theme="mac"] .dm-wg .wg-t-card.back { background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px; border-style: solid; }
+html[data-theme="mac"] .dm-wg .wg-t-card.back .wg-t-face, html[data-theme="mac"] .dm-wg .wg-t-card.back .wg-t-hint { background: #fff; padding: 2px 6px; opacity: 1; }
+html[data-theme="mac"] .dm-wg .wg-g-pic { border-radius: 0; border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
+/* 매트릭스: 검은 칸·형광 커서·스캔라인 그림 */
+html[data-theme="matrix"] .dm-wg .wg-c-form input { border-radius: 0; border-color: rgba(0,255,65,.6); box-shadow: 0 0 6px rgba(0,255,65,.25) inset; font-family: var(--font-pixel); caret-color: #00FF41; }
+html[data-theme="matrix"] .dm-wg .wg-c-tab.on { background: #00FF41; color: #000; text-shadow: none; box-shadow: 0 0 8px #00FF41; }
+html[data-theme="matrix"] .dm-wg .wg-c-out { border-top-color: rgba(0,255,65,.5); } html[data-theme="matrix"] .dm-wg .wg-c-res::before { content: "> "; color: #00FF41; }
+html[data-theme="matrix"] .dm-wg .wg-t-card { border-radius: 0; border-color: rgba(0,255,65,.6); background: rgba(0,255,65,.05); box-shadow: inset 0 0 18px rgba(0,255,65,.12); }
+html[data-theme="matrix"] .dm-wg .wg-t-card.back { border-style: dashed; background: rgba(0,255,65,.1); }
+html[data-theme="matrix"] .dm-wg .wg-g-pic { border-radius: 0; border: 1px solid #00FF41; box-shadow: 0 0 10px rgba(0,255,65,.4); background: #000; position: relative; }
+html[data-theme="matrix"] .dm-wg .wg-g-pic img { filter: grayscale(1) contrast(1.2) brightness(.95) sepia(1) hue-rotate(70deg) saturate(3); }
+html[data-theme="matrix"] .dm-wg .wg-g-pic::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 1px, transparent 1px 3px); pointer-events: none; }
+/* 킬빌: 검은 띠 탭·노란 카드·필름 액자 */
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg .wg-c-tab.on { background: #0A0A0A; color: #F2C200; box-shadow: none; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg .wg-c-form input { border: 2px solid #0A0A0A; border-radius: 0; background: #FFF6D0; font-weight: 700; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg .wg-c-out { border-top: 3px solid #0A0A0A; } html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg .wg-c-res b { background: #0A0A0A; color: #F2C200; padding: 0 5px; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg .wg-t-card { border-radius: 0; border: 3px solid #0A0A0A; background: #FFF6D0; box-shadow: 0 2px 4px rgba(0,0,0,.14), 0 8px 16px rgba(0,0,0,.08); }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg .wg-t-card.back { background: #0A0A0A; color: #F2C200; border-style: solid; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg .wg-g-pic { border-radius: 0; border: 3px solid #0A0A0A; border-left-width: 12px; border-right-width: 12px; border-image: repeating-linear-gradient(180deg, #0A0A0A 0 6px, #FFF6D0 6px 10px, #0A0A0A 10px 14px) 0 12; }
+/* 누아르: 금 실선 액자·크림슨 결과 */
+html[data-variant~="noir"]:not([data-variant~="veil"]) .dm-wg .wg-c-form input { border-radius: 0; border-color: rgba(201,178,124,.6); font-family: Georgia, serif; }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .dm-wg .wg-c-tab.on { background: #C9B27C; color: #0B0B0D; box-shadow: none; }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .dm-wg .wg-c-res b { color: #C9B27C; }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .dm-wg .wg-t-card { border-radius: 0; border: 1px solid #C9B27C; box-shadow: 0 0 0 3px #0B0B0D, 0 0 0 4px rgba(201,178,124,.4); background: transparent; }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .dm-wg .wg-t-card .wg-t-face b { color: #C9B27C; font-weight: 400; letter-spacing: .08em; }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .dm-wg .wg-g-pic { border-radius: 0; box-shadow: 0 0 0 1px #C9B27C, 0 0 0 4px #0B0B0D, 0 0 0 5px rgba(201,178,124,.45); }
+/* 베일: 순백 · 가는 선 · 넓은 자간 */
+html[data-variant~="veil"] .dm-wg .wg-c-form input { border-radius: 0; border: 0; border-bottom: 1px solid #0A0A0A; background: transparent; font-family: Georgia, serif; }
+html[data-variant~="veil"] .dm-wg .wg-c-tab.on { background: #0A0A0A; color: #fff; box-shadow: none; }
+html[data-variant~="veil"] .dm-wg .wg-t-card { border-radius: 0; border: 1px solid #0A0A0A; background: #fff; }
+html[data-variant~="veil"] .dm-wg .wg-t-card .wg-t-face b { font-weight: 400; letter-spacing: .14em; }
+html[data-variant~="veil"] .dm-wg .wg-g-pic { border-radius: 0; border: 1px solid #0A0A0A; padding: 6px; background: #fff; }
+/* 숲: 크라프트 종이 카드·이끼 탭 */
+html[data-theme="nature"] .dm-wg .wg-c-tab.on { background: #6C963C; color: #F3EFD9; box-shadow: none; }
+html[data-theme="nature"] .dm-wg .wg-c-form input { border-color: rgba(243,239,217,.5); background: #F6EBD3; border-radius: 6px; }
+html[data-theme="nature"] .dm-wg .wg-c-res b { color: #CDE59A; }
+html[data-theme="nature"] .dm-wg .wg-t-card { border: 0; border-radius: 12px; color: #3B2A1A; background: linear-gradient(135deg, #F6EBD3, #DCC59A); box-shadow: 0 6px 14px rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.35); }
+html[data-theme="nature"] .dm-wg .wg-t-card.back { background: linear-gradient(135deg, #E7EFD6, #C3D5A2); border-style: none; }
+html[data-theme="nature"] .dm-wg .wg-g-pic { border-radius: 12px; border: 6px solid #8C6A43; box-shadow: inset 0 0 0 1px #3B2A1A, 0 6px 14px rgba(0,0,0,.35); }
+/* 바닷가: 하늘빛 유리 카드·바다색 탭 */
+html[data-theme="coast"] .dm-wg .wg-c-tab.on { background: #2D6FA8; color: #fff; box-shadow: none; }
+html[data-theme="coast"] .dm-wg .wg-c-form input { border-color: rgba(45,111,168,.4); border-radius: 8px; background: #fff; }
+html[data-theme="coast"] .dm-wg .wg-c-res b { color: #2D6FA8; }
+html[data-theme="coast"] .dm-wg .wg-t-card { border: 0; border-radius: 16px; background: linear-gradient(160deg, #FFFFFF, #E3F4F8); box-shadow: 0 6px 16px rgba(45,111,168,.2); }
+html[data-theme="coast"] .dm-wg .wg-t-card.back { background: linear-gradient(160deg, #2D6FA8, #5FA8D6); color: #fff; border-style: none; }
+html[data-theme="coast"] .dm-wg .wg-g-pic { border-radius: 14px; box-shadow: 0 0 0 4px #fff, 0 6px 16px rgba(45,111,168,.25); }
+/* 디어: 스티커 카드·하트 탭 */
+html[data-theme="dear"] .dm-wg .wg-c-tab.on { background: #EBA9BD; color: #26305C; box-shadow: none; }
+html[data-theme="dear"] .dm-wg .wg-c-form input { border: 2px solid #26305C; border-radius: 8px; background: #fff; }
+html[data-theme="dear"] .dm-wg .wg-c-out { border-top: 2px dashed #EBA9BD; } html[data-theme="dear"] .dm-wg .wg-c-res b { color: #D4497A; }
+html[data-theme="dear"] .dm-wg .wg-t-card { border: 2px solid #26305C; border-radius: 12px; background: #FFFFFF repeating-linear-gradient(180deg, transparent 0 21px, rgba(157,185,232,.45) 21px 22px); box-shadow: 3px 3px 0 #26305C; }
+html[data-theme="dear"] .dm-wg .wg-t-card.back { background: #FDEFF3; border-style: dashed; }
+html[data-theme="dear"] .dm-wg .wg-g-pic { border: 2px solid #26305C; border-radius: 10px; box-shadow: 3px 3px 0 #26305C; }
+/* iOS 6: 광택 세그먼트 탭·흰 그룹 칸 */
+html[data-theme="ios"] .dm-wg .wg-c-tab { border-radius: 0; background: linear-gradient(180deg, #FFFFFF 0%, #F0F0F0 50%, #E3E3E3 51%, #D6D6D6 100%); color: #4B4B4B; text-shadow: 0 1px 0 #fff; border: 1px solid #7B7B7B; }
+html[data-theme="ios"] .dm-wg .wg-c-tab.on { color: #fff; text-shadow: 0 -1px 0 rgba(0,0,0,.4); background: linear-gradient(180deg, #7FB3F2 0%, #3C87E8 50%, #2672DB 51%, #1F63C9 100%); box-shadow: inset 0 1px 3px rgba(0,0,0,.3); }
+html[data-theme="ios"] .dm-wg .wg-c-form input { border-radius: 7px; border: 1px solid #8A8A8A; box-shadow: inset 0 2px 3px rgba(0,0,0,.25); background: #fff; text-shadow: none; }
+html[data-theme="ios"] .dm-wg .wg-c-out { border-top: 0; margin-top: 10px; padding: 8px 10px; border-radius: 9px; background: linear-gradient(180deg, #FFFFFF, #F2F2F2); color: #000; text-shadow: 0 1px 0 #fff; border: 1px solid #999; }
+html[data-theme="ios"] .dm-wg .wg-t-card { border: 1px solid #999; border-radius: 10px; background: linear-gradient(180deg, #FFFFFF, #ECECEC); color: #000; text-shadow: 0 1px 0 #fff; box-shadow: 0 2px 4px rgba(0,0,0,.4); }
+html[data-theme="ios"] .dm-wg .wg-t-card.back { background: linear-gradient(180deg, #FFFBD4, #F5EBA5); border-style: solid; }
+html[data-theme="ios"] .dm-wg .wg-g-pic { border-radius: 10px; border: 1px solid #000; box-shadow: inset 0 0 0 3px #fff, 0 2px 6px rgba(0,0,0,.5); }

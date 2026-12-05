@@ -227,6 +227,16 @@ def carlab():
     return icon([(0, '#EC7070'), (.5, '#D83636'), (.51, '#C12020'), (1, '#A41414')], a, d)
 ICONS['21'] = carlab
 
+# 22 엔진 3D: 그래파이트 광택 판 + 은색 V8 + 빨간 헤드 커버 + 오른쪽 위 '3D'
+def engine():
+    from engine_art import v8
+    a = '<g filter="url(#soft)" transform="translate(4 18) scale(1.72)">' + v8(dict(line='#23262B', metal='url(#stl)', metalR='url(#stlR)', cover='url(#red)', plenum='url(#pln)', pan='#3A3F46', hub='#E0242B', sw=1.4)) + '</g>'
+    a += rr(158, 16, 58, 34, 8, '#E0242B', 'stroke="#7A0E12" stroke-width="1.5"') + txt(187, 42, '3D', 24, '#fff', 800)
+    d = (lg('stl', [(0, '#FAFBFC'), (.45, '#C3C9D0'), (1, '#7C848D')]) + rg('stlR', [(0, '#FFFFFF'), (.6, '#BCC3CA'), (1, '#6E757E')], .35, .3, .8)
+         + lg('red', [(0, '#FF6B6B'), (.5, '#E0242B'), (1, '#9C1015')]) + lg('pln', [(0, '#8C939C'), (1, '#4E555E')]))
+    return icon([(0, '#5D636B'), (.5, '#40454C'), (.51, '#34383E'), (1, '#24272B')], a, d)
+ICONS['22'] = engine
+
 # 15 폴더: 반투명 진회색 판 안에 작은 아이콘 3×3 (다른 아이콘 PNG를 그대로 씀 — 마지막에 만든다)
 def folder():
     a = '<rect width="232" height="232" fill="url(#lin)"/>'

@@ -470,7 +470,7 @@
   });
 
   /* ---------- 8. 그림 카드 (교재 그림 보고 이름 맞히기, 같은 단원 이름으로 보기 4개) ---------- */
-  const gwg = make('figs', '그림 카드', '<div class="wg-g-pic"><img alt="" decoding="async"></div><div class="wg-g-q">이 그림은 무엇일까요?</div><ol class="wg-g-ch"></ol><div class="wg-g-ex" hidden></div>'
+  const gwg = make('figs', '그림 카드', '<div class="wg-g-pic" style="height:150px;overflow:hidden"><img alt="" decoding="async" style="display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain"></div><div class="wg-g-q">이 그림은 무엇일까요?</div><ol class="wg-g-ch"></ol><div class="wg-g-ex" hidden></div>'
     + '<div class="wg-row"><span class="wg-g-sc"></span><button type="button" class="wg-btn" data-gact="next">다음 그림 ▶</button></div>');
   let FIGS = null, gCur = null, gRight = 0, gTot = 0;
   async function nextG() {

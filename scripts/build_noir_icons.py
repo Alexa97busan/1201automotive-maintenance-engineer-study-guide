@@ -303,6 +303,12 @@ def build(P):
     b += f'<circle cx="22" cy="113" r="6" fill="url(#mtR)" stroke="{P["outline"]}" stroke-width="1"/><circle cx="54" cy="113" r="6" fill="url(#mtR)" stroke="{P["outline"]}" stroke-width="1"/>'
     b += panel(P, 84, 8, 32, 32, rx=2, inset=3) + f'<path d="M92,32 L108,16 M97,16 L108,16 L108,27" fill="none" stroke="{L}" stroke-width="2.2" stroke-linecap="round"/>'
     I['21'] = b
+
+    # 22 엔진 3D: 옻칠 블록 + 금속(골드/은) V8 + 크림슨 헤드 커버 + 세리프 '3D' + 레이스 구분선
+    from engine_art import v8
+    b = '<g transform="translate(2 4) scale(.94)">' + v8(dict(line=P['outline'] if not P['outline'].startswith('url') else P['line'], metal='url(#mt)', metalR='url(#mtR)', cover='url(#acL)', plenum='url(#bd)', pan='url(#bd)', hub='url(#ac)', sw=1.1)) + '</g>'
+    b += text(108, 20, '3D', 15, P['line'], SERIF, 400, 0, 'middle', True) + lace(P, 94, 122, 26)
+    I['22'] = b
     return I
 
 
