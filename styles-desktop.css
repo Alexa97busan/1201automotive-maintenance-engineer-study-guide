@@ -2003,24 +2003,12 @@ html.rc2::view-transition-old(root), html.rc2::view-transition-new(root) { anima
 html.gs1::view-transition-old(root) { z-index: 2; -webkit-mask: var(--gs-mask) 0 0 / 100% 100% no-repeat; mask: var(--gs-mask) 0 0 / 100% 100% no-repeat; }
 html.gs1::view-transition-new(root) { z-index: 1; }
 @keyframes gsHold { from, to { opacity: 1; } }
-#theme-fx .gs-hole { position: absolute; width: 680px; height: 680px; margin: -340px 0 0 -340px; opacity: 0; animation: gsHoleIn 1ms steps(1) both, gsHoleOut 140ms ease-in both; }
-#theme-fx .gs-hole svg { width: 100%; height: 100%; overflow: visible; }
-#theme-fx .gs-hole .cr path { fill: none; stroke: rgba(255,255,255,.9); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1;
-  filter: drop-shadow(1px 1px 0 rgba(0,0,0,.55)) drop-shadow(0 0 1.5px rgba(255,255,255,.5)); animation: gsCrack 160ms cubic-bezier(.1,.8,.3,1) both; }   /* 지연(그 발의 시각+α)은 js 인라인 */
-#theme-fx .gs-hole .cr path.b { stroke-width: 1; stroke: rgba(255,255,255,.7); }
-#theme-fx .gs-hole .cr path.g { stroke-width: .9; stroke: rgba(235,245,255,.65); }
-#theme-fx .gs-hole .crush { fill: rgba(240,246,255,.62); stroke: rgba(255,255,255,.9); stroke-width: 1; filter: blur(.6px) drop-shadow(0 0 6px rgba(255,255,255,.55)); }
-#theme-fx .gs-hole .hole { fill: #020202; stroke: rgba(0,0,0,.6); stroke-width: 2; }
-@keyframes gsCrack { to { stroke-dashoffset: 0; } }
-@keyframes gsHoleIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes gsHoleOut { from { opacity: 1; } to { opacity: 0; } }
+#theme-fx .gs-gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 #theme-fx .gs-bang { position: absolute; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; opacity: 0; mix-blend-mode: screen;
   background: radial-gradient(circle, #FFFFFF 0 4%, #FFF1C2 9%, rgba(255,180,60,.75) 20%, rgba(255,120,20,.25) 38%, transparent 62%); animation: gsBang 190ms ease-out both; }
 @keyframes gsBang { 0% { opacity: 1; transform: scale(.3); } 35% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.4); } }
 #theme-fx .gs-kick { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255,244,214,.5), rgba(255,220,160,.22) 60%, rgba(0,0,0,.25)); opacity: 0; animation: gsKickFlash 160ms linear both; }
 @keyframes gsKickFlash { 0% { opacity: 1; } 25% { opacity: .5; } 100% { opacity: 0; } }
-#theme-fx .gs-edges { position: absolute; left: 0; top: 0; overflow: visible; }
-#theme-fx .gs-edges polygon[pathLength] { stroke: rgba(255,255,255,.75); stroke-width: 1.1; stroke-linejoin: round; fill-opacity: 0; filter: drop-shadow(0 0 1px rgba(0,0,0,.7)); }
 #theme-fx .gs-flash { position: absolute; inset: 0; background: #F4F8FF; opacity: 0; animation: gsFlash 420ms ease-out var(--gs-shatter) both; }
 @keyframes gsFlash { 0% { opacity: .45; } 100% { opacity: 0; } }
 

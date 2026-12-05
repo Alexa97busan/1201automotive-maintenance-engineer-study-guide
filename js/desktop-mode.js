@@ -1599,17 +1599,19 @@
     setTimeout(go, 3500);   // 미리보기가 늦으면 바탕만 깔고 진행
   }
 
-  /* 신부 누아르(검정): 리볼버 6발을 한 발씩 크게 쏜다(발마다 화면이 크게 튀고 진동) → 금이 유리 전체로 번지며
-   * 실제 유리처럼 크고 작은 조각(보로노이, 맞은 곳 근처일수록 잘게)으로 깨져 중력으로 떨어지며 검은 데스크탑이 드러난다.
-   * 조각 = 옛 화면 사진(old)의 SVG 마스크(SMIL), 조각 가장자리 반사광·금 간 자국·유리 가루는 효과 층(#theme-fx). */
+  /* 신부 누아르(검정): 화면 앞에 진짜 3D 유리판(WebGL)을 깔고 리볼버 6발을 한 발씩 쏜다.
+   * 유리는 보로노이 조각면으로 미리 나눠 두고(맞는 자리마다 동심원×방사 배치 → 거미줄 금), 총알이 박히면 그 조각면들이
+   * 몇 도씩 기울어 빛(소프트박스 반사·프레넬·하이라이트)을 서로 다르게 받는다 → 금은 그림이 아니라 면과 면의 빛 차이·모서리 굴절로 보인다.
+   * 맞을 때 유리 파편이 튀고, 마지막에 조각들이 3D로 뒤집히며(두께 모서리가 보이고 번쩍임) 중력으로 떨어진다.
+   * 조각에 실린 옛 화면은 같은 조각 모양의 SVG 마스크(SMIL)로 같은 궤적을 따라 떨어진다. 진동은 FEEDBACK.shots */
   function gunShatter(apply) {
     const root = document.documentElement;
     const W = window.innerWidth, H = window.innerHeight, M = Math.min(W, H), D = Math.hypot(W, H);
-    const r = (a, b) => a + Math.random() * (b - a), f1 = (v) => v.toFixed(1), f0 = (v) => v.toFixed(0);
+    const r = (a, b) => a + Math.random() * (b - a), f0 = (v) => v.toFixed(0);
     const SHOTS = 6, GAP = 470, T0 = 220;
-    const SHATTER = T0 + (SHOTS - 1) * GAP + 420, FALL = 1500, TOT = SHATTER + FALL;
+    const SHATTER = T0 + (SHOTS - 1) * GAP + 420, FALL = 1600, TOT = SHATTER + FALL;
     const hits = [];
-    for (let i = 0; i < SHOTS; i++) {   // 서로 떨어진 자리에 맞게
+    for (let i = 0; i < SHOTS; i++) {
       let best = null, bd = -1;
       for (let k = 0; k < 24; k++) {
         const c = { x: r(.13, .87) * W, y: r(.14, .84) * H };
@@ -1618,48 +1620,24 @@
       }
       best.t = T0 + i * GAP; hits.push(best);
     }
-    // 진동: 발마다 크게 한 번, 깨질 때 우르르
     if (window.FEEDBACK && window.FEEDBACK.shots) window.FEEDBACK.shots(hits.map((h) => h.t), SHATTER);
 
-    /* 총알 자국: 부서진 구멍 + 하얗게 으스러진 테 + 갈라지는 방사 금(꺾인 선) + 고리 금. 금은 쏘는 순간 바깥으로 뻗어 나간다 */
-    let html = '';
-    hits.forEach((h) => {
-      const S = 340, C = S, n = 13 + ((Math.random() * 6) | 0), ang = [];
-      for (let k = 0; k < n; k++) ang.push((k / n) * Math.PI * 2 + r(-.18, .18));
-      const len = ang.map(() => r(.2, .5) * M + r(0, 120));
-      let cr = '', hi = '';
-      const ray = (a, L) => {
-        let x = C, y = C, d = 'M' + C + ' ' + C, aa = a;
-        const seg = 5 + ((Math.random() * 4) | 0);
-        for (let q = 1; q <= seg; q++) { aa += r(-.16, .16); const l = (L / seg) * r(.7, 1.3); x += Math.cos(aa) * l; y += Math.sin(aa) * l; d += 'L' + f1(x) + ' ' + f1(y); }
-        return d;
-      };
-      ang.forEach((a, k) => {
-        const d = ray(a, len[k]), dl = Math.round(h.t + r(0, 60));
-        cr += '<path pathLength="1" style="animation-delay:' + dl + 'ms" d="' + d + '"/>';
-        if (Math.random() < .55) cr += '<path pathLength="1" class="b" style="animation-delay:' + (+dl + 40) + 'ms" d="' + ray(a + r(-.5, .5), len[k] * r(.25, .5)) + '"/>';
-      });
-      [r(26, 40), r(60, 95), r(120, 175)].forEach((R, ring) => {   // 고리 금: 이웃한 방사 금 사이를 군데군데 잇는다
+    /* ---- 조각 나누기: 맞는 자리마다 동심원(링)×방사(레이) 씨앗 + 나머지는 듬성듬성 ---- */
+    const seeds = [];   // [x, y, hitIndex, ring]
+    const RINGS = [15, 30, 52, 84, 128, 190, 270];
+    hits.forEach((h, hi) => {
+      seeds.push([h.x, h.y, hi, -1]);
+      const n = 12 + ((Math.random() * 4) | 0), a0 = r(0, 6.28);
+      RINGS.forEach((R, ri) => {
         for (let k = 0; k < n; k++) {
-          if (Math.random() > (ring ? .55 : .85)) continue;
-          const a1 = ang[k], a2 = ang[(k + 1) % n] + (k === n - 1 ? Math.PI * 2 : 0), R1 = R * r(.85, 1.15), R2 = R * r(.85, 1.15), am = (a1 + a2) / 2, Rm = (R1 + R2) / 2 * r(.9, 1.06);
-          cr += '<path pathLength="1" class="g" style="animation-delay:' + (h.t + 70 + ring * 50) + 'ms" d="M' + f1(C + Math.cos(a1) * R1) + ' ' + f1(C + Math.sin(a1) * R1) + 'Q' + f1(C + Math.cos(am) * Rm) + ' ' + f1(C + Math.sin(am) * Rm) + ' ' + f1(C + Math.cos(a2) * R2) + ' ' + f1(C + Math.sin(a2) * R2) + '"/>';
+          if (ri > 3 && Math.random() < .25) continue;
+          const a = a0 + ((k + .5 + r(-.22, .22)) / n) * Math.PI * 2, rr = R * r(.85, 1.15) * (M / 900 + .35);
+          seeds.push([h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, hi, ri]);
         }
       });
-      let crush = '', hole = '';   // 으스러진 테·구멍: 들쭉날쭉한 다각형
-      for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2, R = r(15, 30); crush += (k ? 'L' : 'M') + f1(C + Math.cos(a) * R) + ' ' + f1(C + Math.sin(a) * R); }
-      for (let k = 0; k < 11; k++) { const a = (k / 11) * Math.PI * 2, R = r(5, 9); hole += (k ? 'L' : 'M') + f1(C + Math.cos(a) * R) + ' ' + f1(C + Math.sin(a) * R); }
-      const pos = 'left:' + f0(h.x) + 'px;top:' + f0(h.y) + 'px;';
-      html += '<i class="gs-hole" style="' + pos + 'animation-delay:' + h.t + 'ms,' + SHATTER + 'ms"><svg viewBox="0 0 ' + S * 2 + ' ' + S * 2 + '">'
-        + '<path class="crush" d="' + crush + 'Z"/><g class="cr">' + cr + '</g><path class="hole" d="' + hole + 'Z"/></svg></i>'
-        + '<i class="gs-bang" style="' + pos + 'animation-delay:' + h.t + 'ms"></i><i class="gs-kick" style="animation-delay:' + h.t + 'ms"></i>';
     });
-
-    /* 유리 조각: 보로노이(맞은 자리 근처는 잘게, 멀수록 크게) */
-    const seeds = [];
-    hits.forEach((h) => { for (let k = 0; k < 24; k++) { const a = r(0, Math.PI * 2), d = Math.pow(Math.random(), 1.7) * M * .42 + 8; seeds.push([h.x + Math.cos(a) * d, h.y + Math.sin(a) * d]); } });
-    for (let k = 0; k < 34; k++) seeds.push([r(-.02, 1.02) * W, r(-.02, 1.02) * H]);
-    const clip = (P, a, b, c) => {   // a*x+b*y <= c 쪽만 남긴다
+    for (let k = 0; k < 30; k++) seeds.push([r(-.02, 1.02) * W, r(-.02, 1.02) * H, -1, 9]);
+    const clip = (P, a, b, c) => {
       const out = [];
       for (let i = 0; i < P.length; i++) {
         const p = P[i], q = P[(i + 1) % P.length], vp = a * p[0] + b * p[1] - c, vq = a * q[0] + b * q[1] - c;
@@ -1670,51 +1648,161 @@
     };
     const cells = [];
     seeds.forEach((sd, i) => {
-      let P = [[-2, -2], [W + 2, -2], [W + 2, H + 2], [-2, H + 2]];
-      for (let j = 0; j < seeds.length && P.length; j++) {
-        if (j === i) continue;
+      const order = seeds.map((o, j) => [j, (o[0] - sd[0]) ** 2 + (o[1] - sd[1]) ** 2]).filter((o) => o[0] !== i).sort((a, b) => a[1] - b[1]);
+      let P = [[-2, -2], [W + 2, -2], [W + 2, H + 2], [-2, H + 2]], maxR = 1e9;
+      for (const [j, d2] of order) {
+        if (d2 > 4 * maxR * maxR) break;
         const o = seeds[j], a = o[0] - sd[0], b = o[1] - sd[1];
         P = clip(P, a, b, (o[0] * o[0] + o[1] * o[1] - sd[0] * sd[0] - sd[1] * sd[1]) / 2);
+        if (P.length < 3) break;
+        maxR = Math.sqrt(P.reduce((m, p) => Math.max(m, (p[0] - sd[0]) ** 2 + (p[1] - sd[1]) ** 2), 0));
       }
-      if (P.length > 2) cells.push(P);
+      if (P.length < 3) return;
+      const cx = P.reduce((s2, p) => s2 + p[0], 0) / P.length, cy = P.reduce((s2, p) => s2 + p[1], 0) / P.length;
+      const hi = sd[2], ring = sd[3], h = hits[hi];
+      let nd = 1e9, nh = hits[0]; hits.forEach((q) => { const d = Math.hypot(q.x - cx, q.y - cy); if (d < nd) { nd = d; nh = q; } });
+      const loc = P.map((p) => [p[0] - cx, p[1] - cy]);
+      const tri = loc.map((A, k) => {   // 부채꼴 삼각형마다: 중심→모서리 거리, 바깥 법선
+        const B = loc[(k + 1) % loc.length], ex = B[0] - A[0], ey = B[1] - A[1], L = Math.hypot(ex, ey) || 1;
+        let nx = ey / L, ny = -ex / L; const dd = A[0] * nx + A[1] * ny; if (dd < 0) { nx = -nx; ny = -ny; }
+        return [Math.abs(dd), nx, ny];
+      });
+      const out = Math.atan2(cy - nh.y, cx - nh.x), push = r(30, 140) * (1 - Math.min(1, nd / D));
+      cells.push({
+        P, loc, tri, cx, cy,
+        crackT: hi >= 0 ? h.t + Math.max(0, ring) * 14 : SHATTER - 170 + (nd / D) * 160,
+        th0: hi >= 0 ? (ring <= 0 ? r(.09, .2) : r(.025, .075) * (ring > 4 ? .6 : 1)) : r(.01, .03), ps0: r(0, 6.28),
+        frost: ring === 0 ? .8 : ring === 1 ? .3 : 0, hole: ring === -1 ? 1 : 0,
+        b: SHATTER + (nd / D) * 380 + r(0, 120), d: r(850, 1250),
+        dx: Math.cos(out) * push + r(-30, 30), dy: Math.sin(out) * push * .5 + r(.75, 1.15) * H + 80,
+        rot: r(-75, 75), spin: r(1.6, 4.2) * (Math.random() < .5 ? -1 : 1), psd: r(-2, 2),
+      });
     });
-    let mask = '', edge = '';
+
+    /* SMIL keySplines ".45 0 .95 .6" 와 같은 곡선(유리 마스크와 3D 조각이 같은 궤적) */
+    const bz = (x1, y1, x2, y2) => (x) => {
+      let lo = 0, hi = 1, t = x;
+      for (let k = 0; k < 22; k++) { t = (lo + hi) / 2; const xx = 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t; if (xx < x) lo = t; else hi = t; }
+      return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t;
+    };
+    const ease = bz(.45, 0, .95, .6);
+
+    let mask = '';
     const ks = 'calcMode="spline" keyTimes="0;1" keySplines=".45 0 .95 .6" fill="freeze"';
-    cells.forEach((P) => {
-      const mx = P.reduce((s2, p) => s2 + p[0], 0) / P.length, my = P.reduce((s2, p) => s2 + p[1], 0) / P.length;
-      let nh = hits[0], nd = 1e9; hits.forEach((h) => { const d = Math.hypot(h.x - mx, h.y - my); if (d < nd) { nd = d; nh = h; } });
-      const out = Math.atan2(my - nh.y, mx - nh.x), push = r(30, 140) * (1 - Math.min(1, nd / D));
-      const dx = Math.cos(out) * push + r(-30, 30), dy = Math.sin(out) * push * .5 + r(.75, 1.15) * H + 80;
-      const b = ((SHATTER + (nd / D) * 380 + r(0, 120)) / 1000).toFixed(3), d = r(.85, 1.25).toFixed(2), rot = f0(r(-75, 75));
-      const pts = P.map((p) => f0(p[0]) + ',' + f0(p[1])).join(' ');
-      const tr = '<animateTransform attributeName="transform" type="translate" from="0 0" to="' + f0(dx) + ' ' + f0(dy) + '" begin="' + b + 's" dur="' + d + 's" ' + ks + '/>';
-      const ro = '<animateTransform attributeName="transform" type="rotate" from="0 ' + f0(mx) + ' ' + f0(my) + '" to="' + rot + ' ' + f0(mx) + ' ' + f0(my) + '" begin="' + b + 's" dur="' + d + 's" ' + ks + '/>';
-      const fade = '<animate attributeName="opacity" values="1;1;0" keyTimes="0;.75;1" begin="' + b + 's" dur="' + d + 's" fill="freeze"/>';
-      mask += '<g>' + tr + '<polygon points="' + pts + '" fill="#fff">' + ro + fade + '</polygon></g>';
-      // 가장자리 반사광: 깨지기 직전 금이 유리 전체로 쫙 번지고(선이 그려짐), 떨어질 때 조각마다 빛이 스친다
-      const sh = Math.random() < .5 ? 'url(#gsA)' : 'url(#gsB)';
-      edge += '<g>' + tr + '<polygon pathLength="1" points="' + pts + '" fill="' + sh + '" stroke-dasharray="1" stroke-dashoffset="1">' + ro + fade
-        + '<animate attributeName="stroke-dashoffset" from="1" to="0" begin="' + ((SHATTER - 170 + (nd / D) * 160) / 1000).toFixed(3) + 's" dur="0.16s" fill="freeze"/>'
-        + '<animate attributeName="fill-opacity" from="0" to="1" begin="' + b + 's" dur="0.25s" fill="freeze"/></polygon></g>';
+    cells.forEach((c) => {
+      const b = (c.b / 1000).toFixed(3), d = (c.d / 1000).toFixed(3);
+      mask += '<g><animateTransform attributeName="transform" type="translate" from="0 0" to="' + f0(c.dx) + ' ' + f0(c.dy) + '" begin="' + b + 's" dur="' + d + 's" ' + ks + '/>'
+        + '<polygon points="' + c.P.map((p) => f0(p[0]) + ',' + f0(p[1])).join(' ') + '" fill="#fff">'
+        + '<animateTransform attributeName="transform" type="rotate" from="0 ' + f0(c.cx) + ' ' + f0(c.cy) + '" to="' + c.rot.toFixed(1) + ' ' + f0(c.cx) + ' ' + f0(c.cy) + '" begin="' + b + 's" dur="' + d + 's" ' + ks + '/>'
+        + '<animate attributeName="opacity" values="1;1;0" keyTimes="0;.75;1" begin="' + b + 's" dur="' + d + 's" fill="freeze"/></polygon></g>';
     });
-    let dust = '';   // 유리 가루: 맞은 자리에서 튀며 떨어지는 작은 반짝이
-    for (let k = 0; k < 70; k++) {
-      const h = hits[k % SHOTS], x = h.x + r(-60, 60), y = h.y + r(-60, 60), s2 = r(2, 6), b = ((SHATTER + r(0, 200)) / 1000).toFixed(3);
-      dust += '<polygon points="' + f0(x) + ',' + f0(y) + ' ' + f1(x + s2) + ',' + f1(y + s2 * .4) + ' ' + f1(x + s2 * .3) + ',' + f1(y + s2) + '" fill="rgba(255,255,255,.85)" opacity="0">'
-        + '<set attributeName="opacity" to="1" begin="' + b + 's"/>'
-        + '<animateTransform attributeName="transform" type="translate" from="0 0" to="' + f0(r(-180, 180)) + ' ' + f0(r(.5, 1) * H) + '" begin="' + b + 's" dur="' + r(.7, 1.2).toFixed(2) + 's" ' + ks + '/></polygon>';
-    }
+    // 소수점 조각 좌표는 마스크와 맞추려고 정수로 반올림해 둔다
+    cells.forEach((c) => { c.cx = Math.round(c.cx); c.cy = Math.round(c.cy); c.dx = Math.round(c.dx); c.dy = Math.round(c.dy); c.rot = +c.rot.toFixed(1); });
     const svgM = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + mask + '</svg>';
-    html += '<svg class="gs-edges" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><defs>'
-      + '<linearGradient id="gsA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#cfe6ff" stop-opacity=".12"/></linearGradient>'
-      + '<linearGradient id="gsB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".6" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-      + '</defs>' + edge + dust + '</svg><i class="gs-flash"></i>';
+
+    /* 총 맞을 때 튀는 파편(마스크 없이 유리로만) */
+    const bits = [];
+    const addBits = (x, y, t, n, up) => { for (let k = 0; k < n; k++) { const a = r(0, 6.28), v = r(150, 650), s2 = r(2, 8); bits.push({ x, y, t, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - (up ? r(100, 380) : 0), w: r(-14, 14), s: s2, life: r(600, 1100), loc: [[-s2, -s2 * .4], [s2 * .7, -s2 * .6], [s2 * .2, s2]], th: r(0, 3), sp: r(-18, 18), ps: r(0, 6.28) }); } };
+    hits.forEach((h) => addBits(h.x, h.y, h.t, 16, true));
+    hits.forEach((h) => addBits(h.x, h.y, SHATTER, 12, false));
+
+    let html = '<canvas class="gs-gl"></canvas>';
+    hits.forEach((h) => { const pos = 'left:' + f0(h.x) + 'px;top:' + f0(h.y) + 'px;'; html += '<i class="gs-bang" style="' + pos + 'animation-delay:' + h.t + 'ms"></i><i class="gs-kick" style="animation-delay:' + h.t + 'ms"></i>'; });
+    html += '<i class="gs-flash"></i>';
     const fx = fxLayer(html);
     fx.style.setProperty('--gs-shatter', SHATTER + 'ms');
-    // 발마다 화면 전체(옛 화면 + 금 간 자국)가 크게 튀었다 가라앉는다
+
+    /* ---- WebGL 유리 ---- */
+    const cv = fx.querySelector('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true });
+    let draw = null;
+    if (gl) {
+      const sh = (type, src) => { const s2 = gl.createShader(type); gl.shaderSource(s2, src); gl.compileShader(s2); return s2; };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, `attribute vec2 aP;attribute vec2 aE;attribute vec2 aEN;attribute vec3 aN;attribute vec4 aM;uniform vec2 uR;
+        varying vec2 vE;varying vec2 vEN;varying vec3 vN;varying vec4 vM;
+        void main(){vE=aE;vEN=aEN;vN=aN;vM=aM;gl_Position=vec4(aP.x/uR.x*2.-1.,1.-aP.y/uR.y*2.,0.,1.);}`));
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 vE;varying vec2 vEN;varying vec3 vN;varying vec4 vM;uniform vec3 uL;
+        float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+        float box(vec2 R,vec2 c,vec2 s,float f){vec2 d=abs(R-c)-s;return (1.-smoothstep(0.,f,d.x))*(1.-smoothstep(0.,f,d.y));}
+        vec3 env(vec3 R){
+          vec3 c=vec3(.78,.86,.95)*smoothstep(-.3,.9,R.y)*.35;
+          c+=vec3(1.)*box(R.xy,vec2(-.2,.24),vec2(.11,.07),.05)*3.2;
+          c+=vec3(1.,.93,.82)*box(R.xy,vec2(.3,.06),vec2(.035,.17),.03)*2.4;
+          c+=vec3(.85,.92,1.)*box(R.xy,vec2(.05,-.32),vec2(.4,.02),.04)*1.3;
+          return c;}
+        void main(){
+          vec3 n=normalize(vN);vec3 V=vec3(0.,0.,1.);vec3 R=reflect(-V,n);
+          float F=.05+.95*pow(1.-clamp(n.z,0.,1.),5.);
+          vec3 Hh=normalize(uL+V);float sp=pow(max(dot(n,Hh),0.),500.)*4.;
+          vec3 pc=env(R)*F+vec3(sp)+vec3(.55,.75,.7)*.012;float A=.012+sp*.2;
+          float tl=length(n.xy);float e=vE.x*vE.y;
+          float lit=.3+.7*max(0.,dot(normalize(vec2(vEN.x,-vEN.y)),normalize(uL.xy)));
+          float cr=vM.y;float rw=1.+9.*tl;
+          float core=(1.-smoothstep(.2,1.2,e))*.9;float band=(1.-smoothstep(rw*.5,rw+1.,e))*min(1.,tl*3.);
+          float ea=cr*max(core,band*.75);
+          vec3 ec=mix(vec3(.5,.72,.64),vec3(1.,1.,.98),lit*.85)*(.45+.75*lit);
+          pc=pc*(1.-ea)+ec*ea;A=A*(1.-ea)+ea;
+          float dk=cr*smoothstep(1.,1.8,e)*(1.-smoothstep(1.8,3.6,e))*.4*(1.-band);
+          pc*=1.-dk;A=A+dk*(1.-A);
+          float fr=vM.z*(.5+.5*hs(floor(gl_FragCoord.xy*.7)));fr*=.8;
+          pc=pc*(1.-fr)+vec3(.93,.96,1.)*fr;A=A*(1.-fr)+fr;
+          float ho=vM.w*.96;pc*=1.-ho;A=A*(1.-ho)+ho;
+          gl_FragColor=vec4(pc,clamp(A,0.,1.))*vM.x;}`));
+      gl.linkProgram(pr);
+      if (gl.getProgramParameter(pr, gl.LINK_STATUS)) {
+        gl.useProgram(pr);
+        const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        const ST = 13 * 4, at = (nm, sz, off) => { const l = gl.getAttribLocation(pr, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, ST, off * 4); };
+        at('aP', 2, 0); at('aE', 2, 2); at('aEN', 2, 4); at('aN', 3, 6); at('aM', 4, 9);
+        gl.uniform2f(gl.getUniformLocation(pr, 'uR'), W, H);
+        const L = [-.45, .55, .7], ll = Math.hypot(...L); gl.uniform3f(gl.getUniformLocation(pr, 'uL'), L[0] / ll, L[1] / ll, L[2] / ll);
+        gl.viewport(0, 0, cv.width, cv.height); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        let nv = 0; cells.forEach((c) => { nv += c.loc.length * 3; }); nv += bits.length * 9;
+        const A = new Float32Array(nv * 13);
+        draw = (t) => {
+          let o = 0;
+          const put = (x, y, wc, h, enx, eny, n, m) => { A[o++] = x; A[o++] = y; A[o++] = wc; A[o++] = h; A[o++] = enx; A[o++] = eny; A[o++] = n[0]; A[o++] = n[1]; A[o++] = n[2]; A[o++] = m[0]; A[o++] = m[1]; A[o++] = m[2]; A[o++] = m[3]; };
+          const piece = (loc, tri, cx, cy, ang, n, m) => {
+            const cs = Math.cos(ang), sn = Math.sin(ang);
+            for (let k = 0; k < loc.length; k++) {
+              const a2 = loc[k], b2 = loc[(k + 1) % loc.length], tr = tri[k];
+              const enx = tr[1] * cs - tr[2] * sn, eny = tr[1] * sn + tr[2] * cs;
+              put(cx, cy, 1, tr[0], enx, eny, n, m);
+              put(cx + a2[0] * cs - a2[1] * sn, cy + a2[0] * sn + a2[1] * cs, 0, tr[0], enx, eny, n, m);
+              put(cx + b2[0] * cs - b2[1] * sn, cy + b2[0] * sn + b2[1] * cs, 0, tr[0], enx, eny, n, m);
+            }
+          };
+          const nrm = (th, ps) => { const s2 = Math.sin(th); return [s2 * Math.cos(ps), s2 * Math.sin(ps), Math.abs(Math.cos(th))]; };
+          cells.forEach((c) => {
+            const cracked = t >= c.crackT, dt = t - c.crackT;
+            let th = cracked ? c.th0 * (1 + .7 * Math.exp(-dt / 70) * Math.sin(dt / 9)) : 0, ps = c.ps0, x = c.cx, y = c.cy, ang = 0, al = 1;
+            if (t > c.b) {
+              const q = Math.min(1, (t - c.b) / c.d), e = ease(q);
+              x += c.dx * e; y += c.dy * e; ang = c.rot * e * Math.PI / 180; th += c.spin * e; ps += c.psd * e;
+              al = q < .75 ? 1 : 1 - (q - .75) / .25;
+            }
+            piece(c.loc, c.tri, x, y, ang, nrm(th, ps), [al, cracked ? 1 : 0, cracked ? c.frost : 0, cracked ? c.hole : 0]);
+          });
+          bits.forEach((p) => {
+            const dt = (t - p.t) / 1000, life = p.life / 1000;
+            if (dt < 0 || dt > life) { piece(p.loc, [[0, 1, 0], [0, 1, 0], [0, 1, 0]], -99, -99, 0, [0, 0, 1], [0, 0, 0, 0]); return; }
+            const x = p.x + p.vx * dt, y = p.y + p.vy * dt + 900 * dt * dt;
+            const tri = p.loc.map((a2, k) => { const b2 = p.loc[(k + 1) % 3], ex = b2[0] - a2[0], ey = b2[1] - a2[1], l = Math.hypot(ex, ey); let nx = ey / l, ny = -ex / l; const dd = a2[0] * nx + a2[1] * ny; if (dd < 0) { nx = -nx; ny = -ny; } return [Math.abs(dd), nx, ny]; });
+            piece(p.loc, tri, x, y, p.w * dt, nrm(p.th + p.sp * dt, p.ps), [1 - Math.pow(dt / life, 3), 1, 0, 0]);
+          });
+          gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.bufferData(gl.ARRAY_BUFFER, A, gl.DYNAMIC_DRAW);
+          gl.drawArrays(gl.TRIANGLES, 0, nv);
+        };
+      }
+    }
+
+    // 발마다 화면 전체(옛 화면 + 유리)가 크게 튀었다 가라앉는다
     let kf = '0%{transform:none}';
     hits.forEach((h) => {
-      const p = (h.t / TOT) * 100, sx = r(-1, 1) > 0 ? 1 : -1;
+      const p = (h.t / TOT) * 100, sx = Math.random() < .5 ? 1 : -1;
       kf += p.toFixed(2) + '%{transform:none}' + (p + .5).toFixed(2) + '%{transform:translate(' + sx * f0(r(14, 22)) + 'px,' + f0(r(-16, -9)) + 'px) rotate(' + (sx * r(.4, .8)).toFixed(2) + 'deg) scale(1.012)}'
         + (p + 1.8).toFixed(2) + '%{transform:translate(' + (-sx * 7) + 'px,5px) rotate(' + (-sx * .25).toFixed(2) + 'deg)}' + (p + 3.4).toFixed(2) + '%{transform:translate(' + sx * 2 + 'px,-1px)}' + (p + 5.5).toFixed(2) + '%{transform:none}';
     });
@@ -1728,8 +1816,12 @@
     document.head.appendChild(st);
     root.style.setProperty('--gs-mask', 'url("data:image/svg+xml,' + encodeURIComponent(svgM) + '")');
     root.classList.add('gs1');
-    const end = () => { fx.remove(); st.remove(); root.classList.remove('gs1'); root.style.removeProperty('--gs-mask'); sweeping = false; };
+    let raf = 0, t0 = 0;
+    const loop = (now) => { if (!t0) t0 = now; const t = now - t0; if (draw) draw(t); if (t < TOT + 200) raf = requestAnimationFrame(loop); };
+    if (draw) draw(0);
+    const end = () => { cancelAnimationFrame(raf); fx.remove(); st.remove(); root.classList.remove('gs1'); root.style.removeProperty('--gs-mask'); sweeping = false; };
     const vt = document.startViewTransition(() => { apply(); document.body.appendChild(fx); });
+    vt.ready.then(() => { raf = requestAnimationFrame(loop); }, () => {});
     vt.finished.then(end, end);
   }
 
