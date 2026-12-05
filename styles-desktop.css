@@ -1211,7 +1211,37 @@ html[data-theme="ios"].dm-phone .dm-dock .dm-icon { top: 16px; }
 
 /* ================= 위젯 (js/widgets.js): 시계·날씨, 공식 한 줄, 한 문제 카드 — 테마마다 다른 옷 ================= */
 .dm-widgets { position: absolute; inset: 0 0 44px 0; z-index: 10; pointer-events: none; }   /* 아이콘(z auto) 위, 창(z 21~) 아래 */
-html.dm-wg-off:not(.dm-phone) .dm-widgets { display: none; }
+html.dm-wg-off:not(.dm-phone) .dm-widgets > .dm-wg { display: none; }
+/* 위젯 사이드바 — 맥 알림 센터처럼 오른쪽에서 밀려 나옴 */
+html.dm-side-open:not(.dm-phone) .dm-widgets { z-index: 9000; }
+.dm-side { position: absolute; top: 8px; right: 8px; bottom: 8px; width: 330px; z-index: 5; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 12px; overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 18px; background: rgba(28, 30, 36, .62); color: #F2F2F5; -webkit-backdrop-filter: blur(28px) saturate(1.6); backdrop-filter: blur(28px) saturate(1.6);
+  box-shadow: 0 0 0 .5px rgba(255,255,255,.18) inset, 0 20px 50px rgba(0,0,0,.35); font: 13px/1.4 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  pointer-events: none; opacity: 0; transform: translateX(calc(100% + 16px)); transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .2s; -webkit-user-select: none; user-select: none; }
+html.dm-side-open .dm-side { pointer-events: auto; opacity: 1; transform: none; }
+html.dm-phone .dm-side { display: none; }
+@media (prefers-reduced-motion: reduce) { .dm-side { transition: none; } }
+.dm-side-h { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+.dm-side-h b { font-size: 16px; }
+.dm-side-x { width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
+.dm-side-all, .dm-side-list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 11px; background: rgba(255,255,255,.08); }
+.dm-side-all span, .dm-side-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-side-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dm-side-list li.off .dm-side-n { opacity: .5; }
+.dm-side-seg { display: inline-flex; border-radius: 7px; background: rgba(0,0,0,.25); padding: 2px; }
+.dm-side-seg button { border: 0; border-radius: 5px; padding: 2px 7px; background: transparent; color: inherit; font: inherit; font-size: 11px; cursor: pointer; opacity: .75; }
+.dm-side-seg button[aria-pressed="true"] { background: rgba(255,255,255,.85); color: #111; opacity: 1; }
+.dm-side-seg button:disabled { opacity: .3; cursor: default; }
+.dm-side-sw { position: relative; flex: none; width: 36px; height: 21px; border: 0; border-radius: 11px; background: rgba(255,255,255,.22); cursor: pointer; transition: background .2s; }
+.dm-side-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .2s; }
+.dm-side-sw[aria-checked="true"] { background: #34C759; }
+.dm-side-sw[aria-checked="true"]::after { transform: translateX(15px); }
+.dm-side-wgs { display: flex; flex-direction: column; gap: 10px; }
+.dm-side .dm-wg { position: relative; left: auto !important; top: auto !important; width: auto !important; height: auto !important; margin: 0; }
+.dm-side .dm-wg-rz, .dm-side [data-wact="max"] { display: none; }
+.dm-side .dm-wg-h { cursor: default; }
+.dm-side-empty { margin: 0; padding: 14px 6px; text-align: center; font-size: 12px; opacity: .55; border: 1px dashed rgba(255,255,255,.25); border-radius: 11px; }
+.dm-side.has-wgs .dm-side-empty { display: none; }
 /* 폰 화면: 작업표시줄 "위젯" 단추로 위에서 내려오는 판. 위젯은 한 줄로 쌓이고 판 안에서 위아래로 스크롤 */
 html.dm-phone .dm-widgets { position: fixed; inset: 0 0 44px 0; z-index: 99999; display: block; pointer-events: none; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   padding: 28px 12px 24px; box-sizing: border-box; background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);

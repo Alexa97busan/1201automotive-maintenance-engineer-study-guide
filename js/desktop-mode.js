@@ -1965,6 +1965,7 @@
       { label: '종류순으로 정렬', run: () => sortIcons('kind') },
       { label: (gridOn() ? '✓ ' : '　') + '격자에 맞추기', run: toggleGrid },
       { label: (window.DESK_WIDGETS && window.DESK_WIDGETS.isOn() ? '✓ ' : '　') + '위젯 보이기', run: () => window.DESK_WIDGETS && window.DESK_WIDGETS.toggle() },
+      { label: '위젯 사이드바 열기', run: () => window.DESK_WIDGETS && window.DESK_WIDGETS.side && window.DESK_WIDGETS.side(true) },
       { label: '위젯 자리 처음대로', run: () => window.DESK_WIDGETS && window.DESK_WIDGETS.reset() },
     ].concat(window.DESK_WIDGETS && window.DESK_WIDGETS.list ? window.DESK_WIDGETS.list().map((w) => ({ label: (w.on ? '✓ ' : '　') + '위젯: ' + w.title, run: () => window.DESK_WIDGETS.setOne(w.id, !w.on) })) : []).concat(wpList));
   });

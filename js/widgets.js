@@ -376,9 +376,9 @@
     if (ENG) { rpmEl.max = on ? ENG.lim - 50 : ENG.lim; tach(); }
     dwg.hidden = !on;
     if (on && !isPhone()) {   // 저장된 자리 없으면 엔진 창 왼쪽(모자라면 오른쪽)에
-      const p = st.pos.dyno, w = dwg.offsetWidth || 500;
-      let x = p ? p[0] : ewg.offsetLeft - w - GAP; if (!p && x < 0) x = Math.min(ewg.offsetLeft + ewg.offsetWidth + GAP, window.innerWidth - w - 4);
-      dwg.style.left = Math.max(0, Math.min(x, window.innerWidth - 80)) + 'px'; dwg.style.top = Math.max(0, Math.min(p ? p[1] : ewg.offsetTop, window.innerHeight - 90)) + 'px';
+      const p = st.pos.dyno, w = dwg.offsetWidth || 500, er = ewg.getBoundingClientRect();
+      let x = p ? p[0] : er.left - w - GAP; if (!p && x < 0) x = Math.min(er.right + GAP, window.innerWidth - w - 4);
+      dwg.style.left = Math.max(0, Math.min(x, window.innerWidth - 80)) + 'px'; dwg.style.top = Math.max(0, Math.min(p ? p[1] : Math.max(8, er.top), window.innerHeight - 90)) + 'px';
       layer.appendChild(dwg); dwg.classList.add('dm-wg-flash'); setTimeout(() => dwg.classList.remove('dm-wg-flash'), 700);
     }
     if (on) drawDyno();
@@ -411,6 +411,9 @@
   function place() {
     let y = M, cx = window.innerWidth - W - M;   // 오른쪽에 쌓다가 화면 아래를 넘으면 왼쪽 줄로
     all.forEach((el) => {
+      const inSide = !isPhone() && !!(st.side || {})[el.dataset.wg];
+      if (inSide) { if (el.parentNode !== sideWgs) sideWgs.appendChild(el); el.hidden = !!(st.hide || {})[el.dataset.wg]; return; }
+      if (el.parentNode !== layer) layer.appendChild(el);
       el.hidden = !!(st.hide || {})[el.dataset.wg] && !isPhone();
       if (el.hidden) return;
       const p = st.pos[el.dataset.wg];
@@ -432,16 +435,18 @@
     if (barBtn) { barBtn.setAttribute('aria-pressed', String(v)); barBtn.classList.toggle('on', v); }
     if (v) { layer.scrollTop = 0; if (!cur) nextQ(); }
   };
-  if (barBtn) barBtn.addEventListener('click', () => { if (isPhone()) { sheet(); return; } st.on = !st.on; save(); apply(); });
+  if (barBtn) barBtn.addEventListener('click', (e) => { e.stopPropagation(); if (isPhone()) { sheet(); return; } sideOpen(); });
   function apply() {
     document.documentElement.classList.toggle('dm-wg-off', !st.on);
-    if (barBtn && !isPhone()) { barBtn.setAttribute('aria-pressed', String(st.on)); barBtn.classList.toggle('on', st.on); }
-    if (st.on) requestAnimationFrame(place);
+    if (barBtn && !isPhone()) { const o = document.documentElement.classList.contains('dm-side-open'); barBtn.setAttribute('aria-pressed', String(o)); barBtn.classList.toggle('on', o); }
+    renderSide();
+    requestAnimationFrame(place);
   }
   layer.addEventListener('pointerdown', (e) => {
     const wg = e.target.closest('.dm-wg');
     if (!wg) return;
     e.stopPropagation();
+    if (wg.closest('.dm-side')) return;   // 사이드바 안 위젯은 제자리
     const rz = e.target.closest('.dm-wg-rz');
     if (wg.classList.contains('dm-wg-maxi') && !e.target.closest('button')) return;
     if (!isPhone() && e.button === 0 && rz) {   // 네 모서리·네 변을 끌어 크기 조절(왼쪽·위쪽은 자리도 함께 옮김)
@@ -494,6 +499,7 @@
   layer.addEventListener('dblclick', (e) => {
     if (!e.target.closest('.dm-wg')) return;
     e.stopPropagation();
+    if (e.target.closest('.dm-side')) return;
     if (!isPhone() && e.target.closest('.dm-wg-h') && !e.target.closest('button')) { maxi(e.target.closest('.dm-wg')); return; }
     const rz = e.target.closest('.dm-wg-rz'), wg = e.target.closest('.dm-wg');
     if (rz && st.size) { delete st.size[wg.dataset.wg]; save(); sizeOne(wg); place(); }
@@ -509,27 +515,67 @@
       else maxi(wg);
       return;
     }
-    if (b.classList.contains('dm-wg-x')) { if (isPhone()) sheet(false); else { const id = b.closest('.dm-wg').dataset.wg; st.hide = Object.assign(st.hide || {}, { [id]: true }); if (all.every((w) => st.hide[w.dataset.wg])) st.on = false; save(); apply(); } return; }
+    if (b.classList.contains('dm-wg-x')) { if (isPhone()) sheet(false); else { const id = b.closest('.dm-wg').dataset.wg; st.hide = Object.assign(st.hide || {}, { [id]: true }); save(); apply(); } return; }
     if (b.dataset.act === 'fnext') { fi++; showF(); }
     else if (b.dataset.act === 'fprev') { fi--; showF(); }
     else if (b.dataset.act === 'qnext') nextQ();
     else if (b.classList.contains('wg-ch')) pick(Number(b.dataset.i));
   });
   window.addEventListener('resize', () => {
-    if (!isPhone()) { document.documentElement.classList.remove('dm-wg-sheet'); if (barBtn) { barBtn.setAttribute('aria-pressed', String(st.on)); barBtn.classList.toggle('on', st.on); } }
-    if (st.on) place();
+    if (!isPhone()) document.documentElement.classList.remove('dm-wg-sheet'); else sideOpen(false);
+    place();
   });
   layer.addEventListener('click', (e) => { if (isPhone() && e.target === layer) sheet(false); });   // 판 바깥 빈 곳을 누르면 닫힘
 
+  /* ---------- 위젯 사이드바 (맥 알림 센터처럼 오른쪽에서) ---------- */
+  const side = document.createElement('aside');
+  side.className = 'dm-side'; side.setAttribute('aria-label', '위젯 사이드바');
+  side.innerHTML = '<header class="dm-side-h"><b>위젯</b><button type="button" class="dm-side-x" aria-label="사이드바 닫기" title="닫기 (Esc)">×</button></header>'
+    + '<label class="dm-side-all"><span>바탕화면 위젯 보이기</span><button type="button" class="dm-side-sw" role="switch" data-sact="all"></button></label>'
+    + '<ul class="dm-side-list"></ul><div class="dm-side-wgs"></div><p class="dm-side-empty">사이드바에 둔 위젯이 여기에 보여요</p>';
+  layer.appendChild(side);
+  const sideWgs = side.querySelector('.dm-side-wgs');
+  function renderSide() {
+    const sw = side.querySelector('[data-sact="all"]'); sw.setAttribute('aria-checked', String(st.on));
+    side.querySelector('.dm-side-list').innerHTML = all.map((w) => {
+      const id = w.dataset.wg, on = !(st.hide || {})[id], inS = !!(st.side || {})[id];
+      return '<li data-id="' + id + '"' + (on ? '' : ' class="off"') + '><span class="dm-side-n">' + esc(w.querySelector('.dm-wg-t').textContent) + '</span>'
+        + '<span class="dm-side-seg" role="group" aria-label="놓을 곳"><button type="button" data-where="desk" aria-pressed="' + !inS + '"' + (on ? '' : ' disabled') + ' title="바탕화면에 놓기">바탕화면</button><button type="button" data-where="side" aria-pressed="' + inS + '"' + (on ? '' : ' disabled') + ' title="바탕화면에 놓지 않고 사이드바에만">사이드바</button></span>'
+        + '<button type="button" class="dm-side-sw" role="switch" aria-checked="' + on + '" aria-label="' + esc(w.querySelector('.dm-wg-t').textContent) + ' 켜기/끄기"></button></li>';
+    }).join('');
+    side.classList.toggle('has-wgs', all.some((w) => (st.side || {})[w.dataset.wg] && !(st.hide || {})[w.dataset.wg]));
+  }
+  function sideOpen(v) {
+    const r = document.documentElement, o = v === undefined ? !r.classList.contains('dm-side-open') : v;
+    r.classList.toggle('dm-side-open', o);
+    if (barBtn && !isPhone()) { barBtn.setAttribute('aria-pressed', String(o)); barBtn.classList.toggle('on', o); }
+    if (o) { renderSide(); place(); }
+  }
+  ['pointerdown', 'click', 'dblclick', 'contextmenu'].forEach((t) => side.addEventListener(t, (e) => { if (!e.target.closest('.dm-wg')) e.stopPropagation(); }));
+  side.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || e.target.closest('.dm-wg')) return;
+    if (b.classList.contains('dm-side-x')) { sideOpen(false); return; }
+    if (b.dataset.sact === 'all') { st.on = !st.on; save(); apply(); return; }
+    const li = b.closest('li'); if (!li) return;
+    const id = li.dataset.id;
+    if (b.classList.contains('dm-side-sw')) { const on = !!(st.hide || {})[id]; st.hide = Object.assign(st.hide || {}, { [id]: !on }); if (on && !(st.side || {})[id]) st.on = true; }
+    else if (b.dataset.where) st.side = Object.assign(st.side || {}, { [id]: b.dataset.where === 'side' });
+    save(); apply();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.documentElement.classList.contains('dm-side-open')) sideOpen(false); });
+  document.addEventListener('pointerdown', (e) => { if (document.documentElement.classList.contains('dm-side-open') && !e.target.closest('.dm-side') && !e.target.closest('#dmWidgets') && !e.target.closest('.dm-wg')) sideOpen(false); });
+
   window.DESK_WIDGETS = {
+    side: sideOpen,
     isOn: () => st.on,
     toggle() { st.on = !st.on; save(); apply(); },
-    reset() { st.pos = {}; st.size = {}; st.hide = {}; st.on = true; save(); sizeEng(); apply(); },
+    reset() { st.pos = {}; st.size = {}; st.hide = {}; st.side = {}; st.on = true; save(); sizeEng(); apply(); },
     list: () => all.map((w) => ({ id: w.dataset.wg, title: w.querySelector('.dm-wg-t').textContent, on: !(st.hide || {})[w.dataset.wg] })),
     setOne(id, on) { st.hide = Object.assign(st.hide || {}, { [id]: !on }); if (on) st.on = true; save(); apply(); },
     show(id) {   // 바탕화면 아이콘(엔진 3D 등)으로 위젯 하나를 켜고 맨 앞으로
       if (isPhone()) { sheet(true); const el = all.find((w) => w.dataset.wg === id); if (el) el.scrollIntoView({ block: 'start' }); return; }
       st.hide = Object.assign(st.hide || {}, { [id]: false }); st.on = true; save(); apply();
+      if ((st.side || {})[id]) sideOpen(true);
       const el = all.find((w) => w.dataset.wg === id); if (el) { layer.appendChild(el); el.classList.add('dm-wg-flash'); setTimeout(() => el.classList.remove('dm-wg-flash'), 700); }
     }
   };
