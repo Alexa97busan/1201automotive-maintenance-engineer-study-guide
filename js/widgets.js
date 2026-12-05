@@ -530,7 +530,7 @@
   /* ---------- 위젯 사이드바 (맥 알림 센터처럼 오른쪽에서) ---------- */
   const side = document.createElement('aside');
   side.className = 'dm-side'; side.setAttribute('aria-label', '위젯 사이드바');
-  side.innerHTML = '<header class="dm-side-h"><b>위젯</b><button type="button" class="dm-side-x" aria-label="사이드바 닫기" title="닫기 (Esc)">×</button></header>'
+  side.innerHTML = '<header class="dm-side-h"><b>위젯</b><small class="dm-side-sub" aria-hidden="true"></small><button type="button" class="dm-side-x" aria-label="사이드바 닫기" title="닫기 (Esc)">×</button></header>'
     + '<label class="dm-side-all"><span>바탕화면 위젯 보이기</span><button type="button" class="dm-side-sw" role="switch" data-sact="all"></button></label>'
     + '<ul class="dm-side-list"></ul><div class="dm-side-wgs"></div><p class="dm-side-empty">사이드바에 둔 위젯이 여기에 보여요</p>';
   layer.appendChild(side);
