@@ -1565,6 +1565,22 @@
    * → 두 조각이 위·아래로 갈라져 떨어져 나가고, 그 뒤에 새 테마 바탕이 드러난다 → 아이콘·창이 새 테마로 살짝 떠오른다.
    * 1단계는 테마를 아직 바꾸지 않은 채(옛 화면) View Transition 을 걸어, 옛 화면 사진(old)=위 조각, 지금 화면(new, 아직 옛 테마)=아래 조각으로 쓴다.
    * 조각 사이로 보이는 바탕(::view-transition 배경)은 새 테마 바탕이다. 모양·시간은 styles-desktop.css 의 html.rc1 규칙. */
+  /* 킬빌 테마 3종(복수극·누아르·베일)끼리 바꿀 때: 칼날이 대각선으로 화면을 쓸고 지나가며 그 뒤로 새 테마가 바로 이어 드러난다.
+   * 옛 화면은 살짝 밀려나며 어두워지고, 새 화면은 조금 큰 데서 제자리로 내려앉는다. 칼날 선과 새 화면 마스크 경계는 같은 곡선으로 움직인다(styles-desktop.css html.rs1). */
+  function reelSweep(next, apply) {
+    const root = document.documentElement;
+    const W = window.innerWidth, H = window.innerHeight, a = 142 * Math.PI / 180;
+    const fx = document.createElement('div');
+    fx.id = 'theme-fx'; fx.setAttribute('aria-hidden', 'true');
+    fx.style.setProperty('--lg', (Math.abs(W * Math.sin(a)) + Math.abs(H * Math.cos(a))).toFixed(0) + 'px');   // 142° 그라데이션 선 길이
+    fx.innerHTML = '<div class="ts-axis"><div class="rs-front"><i class="rs-trail"></i><i class="rs-glow"></i><i class="rs-blade"></i></div></div>';
+    const CLS = ['rs1', 'rs-reel', 'rs-noir', 'rs-veil'];
+    const end = () => { fx.remove(); CLS.forEach((c) => root.classList.remove(c)); sweeping = false; };
+    root.classList.add('rs1', 'rs-' + next);
+    const vt = document.startViewTransition(() => { apply(); document.body.appendChild(fx); });
+    vt.finished.then(end, end);
+  }
+
   function reelCut(next, apply) {
     const root = document.documentElement;
     const fx = buildFx(next, '', null);
@@ -1594,7 +1610,8 @@
     if (reduce) { apply(); return; }
     if (next === 'ios') { iosUnlock(apply); return; }
     sweeping = true;
-    if ((next === 'reel' || next === 'noir' || next === 'veil') && document.startViewTransition) { reelCut(next, apply); return; }
+    const fam = (t) => t === 'reel' || t === 'noir' || t === 'veil';
+    if (fam(next) && document.startViewTransition) { if (fam(window.THEME.get().theme)) reelSweep(next, apply); else reelCut(next, apply); return; }
     let cols = null;
     if (next === 'matrix') {
       // 매트릭스: 그라데이션 없이 레인 줄기가 지나간 칸만 새 화면으로 바뀐다 (SVG 마스크의 칸별 SMIL 애니메이션)
