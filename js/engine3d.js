@@ -700,7 +700,7 @@ export function mount(view, ui) {
     if (!paused) {
       // 실제 회전수: 슬라이더는 스로틀(목표). 엔진 관성대로 오르고(가벼운 엔진일수록 빠름) 엔진 브레이크로 내려감.
       // 레드존에서 스로틀을 끝까지 열면 리미터에 닿아 연료 차단 → 회전이 떨어졌다 다시 오르며 튕긴다
-      const idle = E.idle || 700, top = E.lim || 7000, k = E.inertia || 4;
+      const idle = E.idle || 700, top = E.lim || 7000, k = (E.inertia || 4) * 0.5;   // 승용차 공회전→레드 약 1초, 바이크 약 0.4초
       const aim = lim ? idle : thr + (thr >= (E.red || top) ? 900 : 0);
       real += (aim - real) * Math.min(1, (aim > real ? k : lim ? 3.2 : 1.6) * dt);
       real += (Math.random() - 0.5) * idle * 0.006 * Math.min(1, idle * 1.6 / real);   // 공회전 떨림
