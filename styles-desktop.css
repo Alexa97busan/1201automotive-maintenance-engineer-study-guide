@@ -2003,7 +2003,9 @@ html.rc2::view-transition-old(root), html.rc2::view-transition-new(root) { anima
 html.gs1::view-transition-old(root) { z-index: 2; -webkit-mask: var(--gs-mask) 0 0 / 100% 100% no-repeat; mask: var(--gs-mask) 0 0 / 100% 100% no-repeat; }
 html.gs1::view-transition-new(root) { z-index: 1; }
 @keyframes gsHold { from, to { opacity: 1; } }
-#theme-fx .gs-gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#theme-fx .gs-gl, #theme-fx .gs-cr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#theme-fx .gs-cr { animation: gsCrOut 140ms linear var(--gs-shatter) both; }
+@keyframes gsCrOut { from { opacity: 1; } to { opacity: 0; } }
 /* 1인칭 리볼버(js 가 매 프레임 transform) + 총구 화염 + 맞은 자리 불꽃 */
 #theme-fx .gs-gun { position: absolute; z-index: 5; will-change: transform; filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); }
 #theme-fx .gs-gun img { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -2018,10 +2020,10 @@ html.gs1::view-transition-new(root) { z-index: 1; }
 #theme-fx .gs-spark { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; opacity: 0; mix-blend-mode: screen;
   background: radial-gradient(circle, #FFFFFF 0 8%, rgba(220,235,255,.8) 18%, transparent 60%); animation: gsBang 140ms ease-out both; }
 @keyframes gsBang { 0% { opacity: 1; transform: scale(.3); } 35% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.4); } }
-#theme-fx .gs-kick { position: absolute; inset: 0; background: radial-gradient(circle at 70% 70%, rgba(255,232,190,.3), rgba(255,210,150,.1) 60%, rgba(0,0,0,.18)); opacity: 0; animation: gsKickFlash 160ms linear both; }
+#theme-fx .gs-kick { position: absolute; inset: 0; background: radial-gradient(circle at 70% 70%, rgba(255,232,190,.16), rgba(255,210,150,.05) 60%, rgba(0,0,0,.14)); opacity: 0; animation: gsKickFlash 90ms linear both; }
 @keyframes gsKickFlash { 0% { opacity: 1; } 25% { opacity: .5; } 100% { opacity: 0; } }
 #theme-fx .gs-flash { position: absolute; inset: 0; background: #F4F8FF; opacity: 0; animation: gsFlash 420ms ease-out var(--gs-shatter) both; }
-@keyframes gsFlash { 0% { opacity: .45; } 100% { opacity: 0; } }
+@keyframes gsFlash { 0% { opacity: .3; } 100% { opacity: 0; } }
 
 /* ③ 화이트 베일(흰색): 섬광 → 하얗게 탄 화면 → 반전된 잔상이 떠 있다 사라지며 흐릿한 새 화면에 초점이 맞는다 */
 html.fb1::view-transition-old(root) { z-index: 2; animation: fbOld 3000ms ease-out both; }

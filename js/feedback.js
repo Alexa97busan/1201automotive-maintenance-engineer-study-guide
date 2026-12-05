@@ -229,7 +229,7 @@
     const h = Math.max(.5, num('hap', 100) / 100);
     if (navigator.vibrate) {
       const pat = [0]; let t = 0;
-      times.forEach((at) => { pat.push(Math.max(0, at - t), Math.round(110 * h)); t = at + Math.round(110 * h); });
+      times.forEach((at, i) => { const gap = i + 1 < times.length ? times[i + 1] - at : 1e9, d = Math.round(Math.min(110 * h, gap - 30)); pat.push(Math.max(0, at - t), d); t = at + d; });
       if (shatter) pat.push(Math.max(0, shatter - t), Math.round(70 * h), 40, Math.round(50 * h), 40, Math.round(30 * h));
       try { navigator.vibrate(pat); } catch (e) { /* 무시 */ }
     } else if (isIOS) iosTick();

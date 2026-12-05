@@ -1608,8 +1608,8 @@
     const root = document.documentElement;
     const W = window.innerWidth, H = window.innerHeight, M = Math.min(W, H), D = Math.hypot(W, H);
     const r = (a, b) => a + Math.random() * (b - a), f0 = (v) => v.toFixed(0);
-    const SHOTS = 6, GAP = 520, T0 = 700;
-    const SHATTER = T0 + (SHOTS - 1) * GAP + 420, FALL = 1600, TOT = SHATTER + FALL;
+    const SHOTS = 6, GAP = 125, T0 = 650;   // 카우보이 패닝: 공이치기를 손바닥으로 쳐 타타타타 연사
+    const SHATTER = T0 + (SHOTS - 1) * GAP + 720, FALL = 1600, TOT = SHATTER + FALL;
     const hits = [];
     for (let i = 0; i < SHOTS; i++) {
       let best = null, bd = -1;
@@ -1618,7 +1618,7 @@
         const d = hits.reduce((m, h) => Math.min(m, Math.hypot(h.x - c.x, h.y - c.y)), 1e9);
         if (d > bd) { bd = d; best = c; }
       }
-      best.t = T0 + i * GAP; hits.push(best);
+      best.t = T0 + i * GAP; best.n = 12 + ((Math.random() * 5) | 0); best.a0 = r(0, 6.28); hits.push(best);
     }
     if (window.FEEDBACK && window.FEEDBACK.shots) window.FEEDBACK.shots(hits.map((h) => h.t), SHATTER);
 
@@ -1645,7 +1645,7 @@
     const RINGS = [9, 24, 46, 80, 128, 195, 280], NR = [], RAYLEN = [];
     hits.forEach((h, hi) => {
       seeds.push([h.x, h.y, hi, -1, 0]);
-      const n = 11 + ((Math.random() * 4) | 0), a0 = r(0, 6.28), sc = M / 900 + .3;
+      const n = h.n, a0 = h.a0, sc = M / 900 + .3;   // 금 그림의 방사 금과 같은 각도로 나눠 떨어지는 조각이 금을 따라가게
       NR.push(n); RAYLEN.push(Array.from({ length: n }, () => (Math.random() < .7 ? 7 : 2 + ((Math.random() * 5) | 0))));   // 방사 금은 대부분 끝까지 길게
       RINGS.forEach((R, ri) => {
         for (let k = 0; k < n; k++) {
@@ -1754,13 +1754,68 @@
     cells.forEach((c) => { c.cx = Math.round(c.cx); c.cy = Math.round(c.cy); c.dx = Math.round(c.dx); c.dy = Math.round(c.dy); c.rot = +c.rot.toFixed(1); });
     const svgM = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + mask + '</svg>';
 
+    /* ---- 금 그림(참고 사진처럼): 검은 총알구멍 + 부서진 테두리 + 화면 끝까지 뻗는 방사 금 + 안쪽 거미줄 동심 금 ---- */
+    const cracks = [], marks = [];
+    const mkRay = (x, y, a, len) => {
+      const pts = [[x, y]]; let d = 0, hd = a;
+      while (d < len) {
+        const s2 = r(10, 30); hd += r(-.05, .05); hd += (a - hd) * .3;
+        x += Math.cos(hd) * s2; y += Math.sin(hd) * s2; d += s2; pts.push([x, y]);
+        if (x < -40 || x > W + 40 || y < -40 || y > H + 40) break;
+      }
+      return pts;
+    };
+    const addCrack = (pts, t, w, dur) => {
+      const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      const len = cum[cum.length - 1]; cracks.push({ pts, cum, len, t, w, spd: len / dur, done: 0 });
+    };
+    const atR = (pts, h, R) => {
+      for (let i = 1; i < pts.length; i++) {
+        const d1 = Math.hypot(pts[i][0] - h.x, pts[i][1] - h.y);
+        if (d1 >= R) { const d0 = Math.hypot(pts[i - 1][0] - h.x, pts[i - 1][1] - h.y), u = (R - d0) / ((d1 - d0) || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * u, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * u]; }
+      }
+      return null;
+    };
+    hits.forEach((h) => {
+      const sc = M / 900 + .3, hr = r(7, 10) * sc, rays = [];
+      for (let k = 0; k < h.n; k++) {
+        const a = h.a0 + ((k + r(-.1, .1)) / h.n) * Math.PI * 2, long = Math.random() < .45;
+        const pts = mkRay(h.x + Math.cos(a) * hr * .8, h.y + Math.sin(a) * hr * .8, a, long ? D * r(.35, .9) : r(60, 220) * sc);
+        rays.push(pts); addCrack(pts, h.t, long ? 1.7 : 1.15, r(90, 170));
+        if (pts.length > 6 && Math.random() < .45) {   // 가지 금
+          const i0 = 3 + ((Math.random() * (pts.length - 5)) | 0), sg = Math.random() < .5 ? -1 : 1;
+          addCrack(mkRay(pts[i0][0], pts[i0][1], a + sg * r(.25, .6), r(40, 200) * sc), h.t + 40 + i0 * 6, .8, r(70, 140));
+        }
+      }
+      const RR = [r(15, 20), r(30, 40), r(52, 70), r(90, 125), r(150, 210)].map((v) => v * sc), PR = [.95, .85, .6, .35, .15];
+      RR.forEach((R, ri) => {
+        for (let k = 0; k < h.n; k++) {
+          if (Math.random() > PR[ri]) continue;
+          const p1 = atR(rays[k], h, R * r(.88, 1.12)), p2 = atR(rays[(k + 1) % h.n], h, R * r(.88, 1.12));
+          if (!p1 || !p2) continue;
+          const mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2, ma = Math.atan2(my - h.y, mx - h.x), bw = R * r(-.06, .12);
+          addCrack([p1, [mx + Math.cos(ma) * bw + r(-2, 2), my + Math.sin(ma) * bw + r(-2, 2)], p2], h.t + 25 + ri * 22, ri < 2 ? 1.1 : .9, r(30, 60));
+        }
+      });
+      // 구멍 둘레: 조각마다 살짝 다른 반사(밝거나 어둡게) + 잘게 부서진 유리 + 들쭉날쭉한 검은 구멍
+      const tint = [];
+      for (let k = 0; k < h.n; k++) {
+        const R2 = RR[1 + ((Math.random() * 2) | 0)], q = [atR(rays[k], h, hr), atR(rays[k], h, R2), atR(rays[(k + 1) % h.n], h, R2), atR(rays[(k + 1) % h.n], h, hr)];
+        if (q.every(Boolean)) tint.push([q, Math.random() < .6 ? 'rgba(255,255,255,' + r(.04, .16).toFixed(3) + ')' : 'rgba(0,0,0,' + r(.06, .2).toFixed(3) + ')']);
+      }
+      const micro = Array.from({ length: 34 }, () => { const a = r(0, 6.28), d0 = r(hr, hr * 3.2), l = r(3, 12) * sc, b = a + r(-1.2, 1.2); return [h.x + Math.cos(a) * d0, h.y + Math.sin(a) * d0, Math.cos(b) * l, Math.sin(b) * l]; });
+      const flakes = Array.from({ length: 10 }, () => { const a = r(0, 6.28), d0 = r(hr * 1.1, hr * 2.6), s2 = r(2, 5) * sc; return [h.x + Math.cos(a) * d0, h.y + Math.sin(a) * d0, s2, r(0, 6.28)]; });
+      const hole = Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * Math.PI * 2 + r(-.12, .12), rr = hr * r(.55, 1.15); return [h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr]; });
+      marks.push({ h, hr, sc, tint, micro, flakes, hole, done: false });
+    });
+
     /* 총 맞을 때 튀는 파편(마스크 없이 유리로만) */
     const bits = [];
     const addBits = (x, y, t, n, up) => { for (let k = 0; k < n; k++) { const a = r(0, 6.28), v = r(150, 650), s2 = r(2, 8); bits.push({ x, y, t, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - (up ? r(100, 380) : 0), w: r(-14, 14), s: s2, life: r(600, 1100), loc: [[-s2, -s2 * .4], [s2 * .7, -s2 * .6], [s2 * .2, s2]], th: r(0, 3), sp: r(-18, 18), ps: r(0, 6.28) }); } };
     hits.forEach((h) => addBits(h.x, h.y, h.t, 16, true));
     hits.forEach((h) => addBits(h.x, h.y, SHATTER, 12, false));
 
-    let html = '<canvas class="gs-gl"></canvas>';
+    let html = '<canvas class="gs-gl"></canvas><canvas class="gs-cr"></canvas>';
     hits.forEach((h, i) => {
       const pz = poses[i], m = rotP(GM, pz.t, pz.th), a = rotP(GR, pz.t, pz.th), b = rotP(GF, pz.t, pz.th), ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
       html += '<i class="gs-spark" style="left:' + f0(h.x) + 'px;top:' + f0(h.y) + 'px;animation-delay:' + h.t + 'ms"></i>'
@@ -1847,7 +1902,7 @@
               al = q < .75 ? 1 : 1 - (q - .75) / .25;
             }
             const fall = t > c.b;
-            piece(c.loc, c.tri, x, y, ang, nrm(th, ps), [al, fall ? 1 : (cracked ? .3 : 0), cracked ? c.frost : 0, cracked ? c.hole : 0], (e) => (fall || t >= c.rev[e] ? 1 : 0));
+            piece(c.loc, c.tri, x, y, ang, nrm(th, ps), [al, fall ? 1 : 0, 0, 0], () => (fall ? 1 : 0));   // 깨지기 전 금은 2D 금 그림(.gs-cr)이 맡는다
           });
           bits.forEach((p) => {
             const dt = (t - p.t) / 1000, life = p.life / 1000;
@@ -1863,13 +1918,57 @@
       }
     }
 
-    // 발마다 화면 전체(옛 화면 + 유리)가 크게 튀었다 가라앉는다
+    /* 금 그림: 새로 뻗은 부분만 이어 그린다(번짐 → 그림자 → 흰 심) */
+    const cc = fx.querySelector('.gs-cr'), cx2 = cc.getContext('2d');
+    cc.width = Math.round(W * dpr); cc.height = Math.round(H * dpr); cx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx2.lineCap = 'round'; cx2.lineJoin = 'round';
+    const seg = (c, from, to) => {   // from~to 길이 구간을 한 경로로
+      const P = []; let i = 1;
+      while (i < c.pts.length && c.cum[i] <= from) i++;
+      if (i >= c.pts.length) return P;
+      const lp = (k, d) => { const u = (d - c.cum[k - 1]) / ((c.cum[k] - c.cum[k - 1]) || 1); return [c.pts[k - 1][0] + (c.pts[k][0] - c.pts[k - 1][0]) * u, c.pts[k - 1][1] + (c.pts[k][1] - c.pts[k - 1][1]) * u]; };
+      P.push(lp(i, from));
+      while (i < c.pts.length && c.cum[i] < to) { P.push(c.pts[i]); i++; }
+      if (i < c.pts.length) P.push(lp(i, to));
+      return P;
+    };
+    const stroke = (P, w, col, ox, oy) => { cx2.beginPath(); cx2.moveTo(P[0][0] + ox, P[0][1] + oy); for (let k = 1; k < P.length; k++) cx2.lineTo(P[k][0] + ox, P[k][1] + oy); cx2.lineWidth = w; cx2.strokeStyle = col; cx2.stroke(); };
+    const poly = (q, col) => { cx2.beginPath(); cx2.moveTo(q[0][0], q[0][1]); q.slice(1).forEach((p) => cx2.lineTo(p[0], p[1])); cx2.closePath(); cx2.fillStyle = col; cx2.fill(); };
+    const drawCracks = (t) => {
+      marks.forEach((m) => {
+        if (m.done || t < m.h.t) return; m.done = true;
+        const { h, hr, sc } = m;
+        m.tint.forEach(([q, col]) => poly(q, col));
+        const g = cx2.createRadialGradient(h.x, h.y, hr * .5, h.x, h.y, hr * 3.4);
+        g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(.45, 'rgba(235,242,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        cx2.fillStyle = g; cx2.beginPath(); cx2.arc(h.x, h.y, hr * 3.4, 0, 6.29); cx2.fill();
+        m.micro.forEach((q) => { stroke([[q[0], q[1]], [q[0] + q[2], q[1] + q[3]]], .9, 'rgba(0,0,0,.35)', .6, .6); stroke([[q[0], q[1]], [q[0] + q[2], q[1] + q[3]]], .7, 'rgba(255,255,255,.85)', 0, 0); });
+        m.flakes.forEach((q) => { const p = [0, 2.1, 4.2].map((o) => [q[0] + Math.cos(q[3] + o) * q[2], q[1] + Math.sin(q[3] + o) * q[2] * r(.5, 1)]); poly(p, 'rgba(255,255,255,' + r(.35, .8).toFixed(2) + ')'); });
+        poly(m.hole, '#050506');
+        cx2.beginPath(); m.hole.forEach((p, k) => (k ? cx2.lineTo(p[0], p[1]) : cx2.moveTo(p[0], p[1]))); cx2.closePath(); cx2.lineWidth = 1.1 * Math.min(1.4, sc); cx2.strokeStyle = 'rgba(255,255,255,.75)'; cx2.stroke();
+      });
+      cracks.forEach((c) => {
+        if (t < c.t || c.done >= c.len) return;
+        const to = Math.min(c.len, (t - c.t) * c.spd), P = seg(c, c.done, to);
+        if (P.length > 1) {
+          const w = c.w * Math.max(.4, 1 - ((c.done + to) / 2 / Math.max(c.len, 1)) * .7);
+          stroke(P, w + 2.6, 'rgba(255,255,255,.07)', 0, 0);
+          stroke(P, w + .8, 'rgba(0,0,0,.42)', .9, .9);
+          stroke(P, w, 'rgba(255,255,255,.95)', 0, 0);
+        }
+        c.done = to;
+      });
+    };
+
+    // 발마다 화면 전체(옛 화면 + 유리)가 튄다: 패닝 연사라 짧고 빠르게 연달아
+    const pc = (ms) => ((ms / TOT) * 100).toFixed(2);
     let kf = '0%{transform:none}';
     hits.forEach((h) => {
-      const p = (h.t / TOT) * 100, sx = Math.random() < .5 ? 1 : -1;
-      kf += p.toFixed(2) + '%{transform:none}' + (p + .5).toFixed(2) + '%{transform:translate(' + sx * f0(r(14, 22)) + 'px,' + f0(r(-16, -9)) + 'px) rotate(' + (sx * r(.4, .8)).toFixed(2) + 'deg) scale(1.012)}'
-        + (p + 1.8).toFixed(2) + '%{transform:translate(' + (-sx * 7) + 'px,5px) rotate(' + (-sx * .25).toFixed(2) + 'deg)}' + (p + 3.4).toFixed(2) + '%{transform:translate(' + sx * 2 + 'px,-1px)}' + (p + 5.5).toFixed(2) + '%{transform:none}';
+      const sx = Math.random() < .5 ? 1 : -1;
+      kf += pc(h.t) + '%{transform:none}' + pc(h.t + 14) + '%{transform:translate(' + sx * f0(r(9, 15)) + 'px,' + f0(r(-11, -6)) + 'px) rotate(' + (sx * r(.25, .5)).toFixed(2) + 'deg) scale(1.008)}'
+        + pc(h.t + 60) + '%{transform:translate(' + (-sx * 5) + 'px,4px) rotate(' + (-sx * .15).toFixed(2) + 'deg)}' + pc(h.t + 105) + '%{transform:translate(' + sx * 2 + 'px,-1px)}';
     });
+    kf += pc(hits[SHOTS - 1].t + 220) + '%{transform:none}';
     const ps = (SHATTER / TOT) * 100;
     kf += ps.toFixed(2) + '%{transform:none}' + (ps + .8).toFixed(2) + '%{transform:translate(0,10px) scale(1.01)}' + (ps + 3).toFixed(2) + '%,100%{transform:none}';
     const st = document.createElement('style'); st.id = 'gs-style';
@@ -1886,16 +1985,16 @@
     const gunAt = (t) => {
       // 들어 올리기 → 표적마다 옮겨 조준 → 반동 → 마지막 발 뒤 내리기
       let A = rest, B = poses[0], u = cl((t - 380) / (T0 - 80 - 380));
-      for (let i = 1; i < SHOTS; i++) if (t >= hits[i - 1].t + 170) { A = poses[i - 1]; B = poses[i]; u = cl((t - hits[i - 1].t - 170) / (GAP - 170 - 70)); }
+      for (let i = 1; i < SHOTS; i++) if (t >= hits[i - 1].t + 22) { A = poses[i - 1]; B = poses[i]; u = cl((t - hits[i - 1].t - 22) / (GAP - 22 - 14)); }
       const e = io(u), tx = A.t[0] + (B.t[0] - A.t[0]) * e, ty = A.t[1] + (B.t[1] - A.t[1]) * e;
       let th = A.th + (B.th - A.th) * e, kx = 0, ky = 0, fired = false;
-      hits.forEach((h) => { const d = t - h.t; if (d >= 0 && d < 700) { const k = d < 35 ? d / 35 : Math.exp(-(d - 35) / 95); th += .2 * k; kx += 16 * k; ky -= 12 * k; if (d < 200) fired = true; } });
-      const up = (1 - io(cl(t / 380))) * H * .7 + io(cl((t - hits[SHOTS - 1].t - 330) / 420)) * H * .8;
+      hits.forEach((h) => { const d = t - h.t; if (d >= 0 && d < 320) { const k = d < 16 ? d / 16 : Math.exp(-(d - 16) / 50); th += .15 * k; kx += 12 * k; ky -= 9 * k; if (d < 62) fired = true; } });
+      const up = (1 - io(cl(t / 380))) * H * .7 + io(cl((t - hits[SHOTS - 1].t - 380) / 420)) * H * .8;
       gun.style.transform = 'translate(' + (tx + kx).toFixed(1) + 'px,' + (ty + ky + up).toFixed(1) + 'px) rotate(' + th.toFixed(4) + 'rad)';
       gun.classList.toggle('fired', fired);
     };
     gunAt(0);
-    const loop = (now) => { if (!t0) t0 = now; const t = now - t0; if (draw) draw(t); gunAt(t); if (t < TOT + 200) raf = requestAnimationFrame(loop); };
+    const loop = (now) => { if (!t0) t0 = now; const t = now - t0; if (draw) draw(t); drawCracks(t); gunAt(t); if (t < TOT + 200) raf = requestAnimationFrame(loop); };
     if (draw) draw(0);
     const end = () => { cancelAnimationFrame(raf); fx.remove(); st.remove(); root.classList.remove('gs1'); root.style.removeProperty('--gs-mask'); sweeping = false; };
     const vt = document.startViewTransition(() => { apply(); document.body.appendChild(fx); });
