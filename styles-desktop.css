@@ -2004,8 +2004,19 @@ html.gs1::view-transition-old(root) { z-index: 2; -webkit-mask: var(--gs-mask) 0
 html.gs1::view-transition-new(root) { z-index: 1; }
 @keyframes gsHold { from, to { opacity: 1; } }
 #theme-fx .gs-gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-#theme-fx .gs-bang { position: absolute; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; opacity: 0; mix-blend-mode: screen;
-  background: radial-gradient(circle, #FFFFFF 0 4%, #FFF1C2 9%, rgba(255,180,60,.75) 20%, rgba(255,120,20,.25) 38%, transparent 62%); animation: gsBang 190ms ease-out both; }
+/* 1인칭 리볼버(js 가 매 프레임 transform) + 총구 화염 + 맞은 자리 불꽃 */
+#theme-fx .gs-gun { position: absolute; z-index: 5; will-change: transform; filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); }
+#theme-fx .gs-gun img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#theme-fx .gs-gun img.f, #theme-fx .gs-gun.fired img.c { opacity: 0; }
+#theme-fx .gs-gun.fired img.f { opacity: 1; }
+#theme-fx .gs-mz { position: absolute; z-index: 6; width: 0; height: 0; opacity: 0; animation: gsMz 110ms steps(1) both; }
+#theme-fx .gs-mz b { position: absolute; left: -40px; top: -70px; width: 300px; height: 140px; mix-blend-mode: screen; border-radius: 50%;
+  background: radial-gradient(ellipse 28% 30% at 14% 50%, #FFFFFF 0 30%, #FFF2C0 55%, transparent 100%), radial-gradient(ellipse 55% 42% at 30% 50%, rgba(255,214,110,.95), rgba(255,140,30,.55) 45%, transparent 75%),
+    conic-gradient(from 60deg at 12% 50%, transparent 0 20deg, rgba(255,190,80,.7) 28deg, transparent 36deg 64deg, rgba(255,200,90,.65) 72deg, transparent 80deg); animation: gsMzB 110ms ease-out both; animation-delay: inherit; }
+@keyframes gsMz { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes gsMzB { 0% { transform: scale(.55); opacity: 1; } 45% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+#theme-fx .gs-spark { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(circle, #FFFFFF 0 8%, rgba(220,235,255,.8) 18%, transparent 60%); animation: gsBang 140ms ease-out both; }
 @keyframes gsBang { 0% { opacity: 1; transform: scale(.3); } 35% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.4); } }
 #theme-fx .gs-kick { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255,244,214,.5), rgba(255,220,160,.22) 60%, rgba(0,0,0,.25)); opacity: 0; animation: gsKickFlash 160ms linear both; }
 @keyframes gsKickFlash { 0% { opacity: 1; } 25% { opacity: .5; } 100% { opacity: 0; } }

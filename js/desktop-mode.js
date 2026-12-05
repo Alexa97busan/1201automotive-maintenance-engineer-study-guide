@@ -1608,19 +1608,37 @@
     const root = document.documentElement;
     const W = window.innerWidth, H = window.innerHeight, M = Math.min(W, H), D = Math.hypot(W, H);
     const r = (a, b) => a + Math.random() * (b - a), f0 = (v) => v.toFixed(0);
-    const SHOTS = 6, GAP = 470, T0 = 220;
+    const SHOTS = 6, GAP = 520, T0 = 700;
     const SHATTER = T0 + (SHOTS - 1) * GAP + 420, FALL = 1600, TOT = SHATTER + FALL;
     const hits = [];
     for (let i = 0; i < SHOTS; i++) {
       let best = null, bd = -1;
       for (let k = 0; k < 24; k++) {
-        const c = { x: r(.13, .87) * W, y: r(.14, .84) * H };
+        const c = { x: r(.12, .8) * W, y: r(.14, .8) * H };
         const d = hits.reduce((m, h) => Math.min(m, Math.hypot(h.x - c.x, h.y - c.y)), 1e9);
         if (d > bd) { bd = d; best = c; }
       }
       best.t = T0 + i * GAP; hits.push(best);
     }
     if (window.FEEDBACK && window.FEEDBACK.shots) window.FEEDBACK.shots(hits.map((h) => h.t), SHATTER);
+
+    /* ---- 1인칭 리볼버(Blender 렌더 scripts/blender_revolver.py, 1600×1000 장면 좌표) ----
+     * 손잡이를 축으로 옮기고 돌려 가늠자→가늠쇠 선이 표적을 지나게 조준 → 쏘면 공이치기 내려간 그림 + 총구가 튀는 반동 */
+    const RV = { crop: [1133, 477, 1600, 1000], rear: [1438.5, 500.9], front: [1170.7, 498.4], muzzle: [1164.1, 556.1], grip: [1507.7, 976.2], aim: [800, 500] };
+    const gk = Math.max(Math.min(W / 1600, H / 1000), Math.min(W, H) / 1000 * .9), gox = W - 1600 * gk, goy = H - 1000 * gk;
+    const toS = (q) => [gox + q[0] * gk, goy + q[1] * gk];
+    const GP = toS(RV.grip), GR = toS(RV.rear), GF = toS(RV.front), GM = toS(RV.muzzle), GA = toS(RV.aim), G0 = toS(RV.crop);
+    const rotP = (q, t, th) => { const c2 = Math.cos(th), s2 = Math.sin(th), x = q[0] - GP[0], y = q[1] - GP[1]; return [GP[0] + t[0] + x * c2 - y * s2, GP[1] + t[1] + x * s2 + y * c2]; };
+    const aimPose = (T) => {
+      const t = [(T.x - GA[0]) * .72, (T.y - GA[1]) * .5];
+      const f = (th) => { const a = rotP(GR, t, th), b = rotP(GF, t, th); return (b[0] - a[0]) * (T.y - a[1]) - (b[1] - a[1]) * (T.x - a[0]); };
+      let lo = -.7, hi = .7, flo = f(lo);
+      if (flo * f(hi) > 0) { let best = 0, bv = 1e18; for (let q = -.7; q <= .7; q += .02) { const v = Math.abs(f(q)); if (v < bv) { bv = v; best = q; } } return { t, th: best }; }
+      for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, fm = f(m); if (fm * flo > 0) { lo = m; flo = fm; } else hi = m; }
+      return { t, th: (lo + hi) / 2 };
+    };
+    const poses = hits.map((h) => aimPose(h));
+    const rest = { t: [0, 0], th: 0 };
 
     /* ---- 조각 나누기: 맞는 자리마다 동심원(링)×방사(레이) 씨앗 + 나머지는 듬성듬성 ---- */
     const seeds = [];   // [x, y, hitIndex, ring, ray]
@@ -1743,7 +1761,15 @@
     hits.forEach((h) => addBits(h.x, h.y, SHATTER, 12, false));
 
     let html = '<canvas class="gs-gl"></canvas>';
-    hits.forEach((h) => { const pos = 'left:' + f0(h.x) + 'px;top:' + f0(h.y) + 'px;'; html += '<i class="gs-bang" style="' + pos + 'animation-delay:' + h.t + 'ms"></i><i class="gs-kick" style="animation-delay:' + h.t + 'ms"></i>'; });
+    hits.forEach((h, i) => {
+      const pz = poses[i], m = rotP(GM, pz.t, pz.th), a = rotP(GR, pz.t, pz.th), b = rotP(GF, pz.t, pz.th), ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+      html += '<i class="gs-spark" style="left:' + f0(h.x) + 'px;top:' + f0(h.y) + 'px;animation-delay:' + h.t + 'ms"></i>'
+        + '<i class="gs-mz" style="left:' + f0(m[0]) + 'px;top:' + f0(m[1]) + 'px;transform:rotate(' + ang.toFixed(1) + 'deg);animation-delay:' + h.t + 'ms"><b></b></i>'
+        + '<i class="gs-kick" style="animation-delay:' + h.t + 'ms"></i>';
+    });
+    const gw = (RV.crop[2] - RV.crop[0]) * gk, gh = (RV.crop[3] - RV.crop[1]) * gk;
+    html += '<div class="gs-gun" style="left:' + f0(G0[0]) + 'px;top:' + f0(G0[1]) + 'px;width:' + f0(gw) + 'px;height:' + f0(gh) + 'px;transform-origin:' + f0(GP[0] - G0[0]) + 'px ' + f0(GP[1] - G0[1]) + 'px">'
+      + '<img class="c" src="assets/reel/revolver-cocked.webp?v=1" alt=""><img class="f" src="assets/reel/revolver-fired.webp?v=1" alt=""></div>';
     html += '<i class="gs-flash"></i>';
     const fx = fxLayer(html);
     fx.style.setProperty('--gs-shatter', SHATTER + 'ms');
@@ -1855,7 +1881,21 @@
     root.style.setProperty('--gs-mask', 'url("data:image/svg+xml,' + encodeURIComponent(svgM) + '")');
     root.classList.add('gs1');
     let raf = 0, t0 = 0;
-    const loop = (now) => { if (!t0) t0 = now; const t = now - t0; if (draw) draw(t); if (t < TOT + 200) raf = requestAnimationFrame(loop); };
+    const gun = fx.querySelector('.gs-gun');
+    const io = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), cl = (x) => Math.max(0, Math.min(1, x));
+    const gunAt = (t) => {
+      // 들어 올리기 → 표적마다 옮겨 조준 → 반동 → 마지막 발 뒤 내리기
+      let A = rest, B = poses[0], u = cl((t - 380) / (T0 - 80 - 380));
+      for (let i = 1; i < SHOTS; i++) if (t >= hits[i - 1].t + 170) { A = poses[i - 1]; B = poses[i]; u = cl((t - hits[i - 1].t - 170) / (GAP - 170 - 70)); }
+      const e = io(u), tx = A.t[0] + (B.t[0] - A.t[0]) * e, ty = A.t[1] + (B.t[1] - A.t[1]) * e;
+      let th = A.th + (B.th - A.th) * e, kx = 0, ky = 0, fired = false;
+      hits.forEach((h) => { const d = t - h.t; if (d >= 0 && d < 700) { const k = d < 35 ? d / 35 : Math.exp(-(d - 35) / 95); th += .2 * k; kx += 16 * k; ky -= 12 * k; if (d < 200) fired = true; } });
+      const up = (1 - io(cl(t / 380))) * H * .7 + io(cl((t - hits[SHOTS - 1].t - 330) / 420)) * H * .8;
+      gun.style.transform = 'translate(' + (tx + kx).toFixed(1) + 'px,' + (ty + ky + up).toFixed(1) + 'px) rotate(' + th.toFixed(4) + 'rad)';
+      gun.classList.toggle('fired', fired);
+    };
+    gunAt(0);
+    const loop = (now) => { if (!t0) t0 = now; const t = now - t0; if (draw) draw(t); gunAt(t); if (t < TOT + 200) raf = requestAnimationFrame(loop); };
     if (draw) draw(0);
     const end = () => { cancelAnimationFrame(raf); fx.remove(); st.remove(); root.classList.remove('gs1'); root.style.removeProperty('--gs-mask'); sweeping = false; };
     const vt = document.startViewTransition(() => { apply(); document.body.appendChild(fx); });
