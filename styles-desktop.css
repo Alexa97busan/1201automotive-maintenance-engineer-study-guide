@@ -2009,16 +2009,16 @@ html.gs1::view-transition-new(root) { z-index: 1; }
 #theme-fx .gs-gun img { position: absolute; inset: 0; width: 100%; height: 100%; }
 #theme-fx .gs-gun img.f, #theme-fx .gs-gun.fired img.c { opacity: 0; }
 #theme-fx .gs-gun.fired img.f { opacity: 1; }
-#theme-fx .gs-mz { position: absolute; z-index: 6; width: 0; height: 0; opacity: 0; animation: gsMz 110ms steps(1) both; }
+#theme-fx .gs-mz { position: absolute; z-index: 6; width: 0; height: 0; opacity: 0; animation: gsMz 110ms linear both; }
 #theme-fx .gs-mz b { position: absolute; left: -40px; top: -70px; width: 300px; height: 140px; mix-blend-mode: screen; border-radius: 50%;
   background: radial-gradient(ellipse 28% 30% at 14% 50%, #FFFFFF 0 30%, #FFF2C0 55%, transparent 100%), radial-gradient(ellipse 55% 42% at 30% 50%, rgba(255,214,110,.95), rgba(255,140,30,.55) 45%, transparent 75%),
     conic-gradient(from 60deg at 12% 50%, transparent 0 20deg, rgba(255,190,80,.7) 28deg, transparent 36deg 64deg, rgba(255,200,90,.65) 72deg, transparent 80deg); animation: gsMzB 110ms ease-out both; animation-delay: inherit; }
-@keyframes gsMz { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes gsMz { 0% { opacity: 0; } 1%, 70% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes gsMzB { 0% { transform: scale(.55); opacity: 1; } 45% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
 #theme-fx .gs-spark { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; opacity: 0; mix-blend-mode: screen;
   background: radial-gradient(circle, #FFFFFF 0 8%, rgba(220,235,255,.8) 18%, transparent 60%); animation: gsBang 140ms ease-out both; }
 @keyframes gsBang { 0% { opacity: 1; transform: scale(.3); } 35% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.4); } }
-#theme-fx .gs-kick { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255,244,214,.5), rgba(255,220,160,.22) 60%, rgba(0,0,0,.25)); opacity: 0; animation: gsKickFlash 160ms linear both; }
+#theme-fx .gs-kick { position: absolute; inset: 0; background: radial-gradient(circle at 70% 70%, rgba(255,232,190,.3), rgba(255,210,150,.1) 60%, rgba(0,0,0,.18)); opacity: 0; animation: gsKickFlash 160ms linear both; }
 @keyframes gsKickFlash { 0% { opacity: 1; } 25% { opacity: .5; } 100% { opacity: 0; } }
 #theme-fx .gs-flash { position: absolute; inset: 0; background: #F4F8FF; opacity: 0; animation: gsFlash 420ms ease-out var(--gs-shatter) both; }
 @keyframes gsFlash { 0% { opacity: .45; } 100% { opacity: 0; } }

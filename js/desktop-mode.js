@@ -1625,12 +1625,12 @@
     /* ---- 1인칭 리볼버(Blender 렌더 scripts/blender_revolver.py, 1600×1000 장면 좌표) ----
      * 손잡이를 축으로 옮기고 돌려 가늠자→가늠쇠 선이 표적을 지나게 조준 → 쏘면 공이치기 내려간 그림 + 총구가 튀는 반동 */
     const RV = { crop: [1133, 477, 1600, 1000], rear: [1438.5, 500.9], front: [1170.7, 498.4], muzzle: [1164.1, 556.1], grip: [1507.7, 976.2], aim: [800, 500] };
-    const gk = Math.max(Math.min(W / 1600, H / 1000), Math.min(W, H) / 1000 * .9), gox = W - 1600 * gk, goy = H - 1000 * gk;
+    const gk = Math.max(Math.min(W / 1600, H / 1000), Math.min(W, H) / 1000 * .9) * 1.45, gox = W - 1600 * gk + 40 * gk, goy = H - 1000 * gk + 60 * gk;
     const toS = (q) => [gox + q[0] * gk, goy + q[1] * gk];
     const GP = toS(RV.grip), GR = toS(RV.rear), GF = toS(RV.front), GM = toS(RV.muzzle), GA = toS(RV.aim), G0 = toS(RV.crop);
     const rotP = (q, t, th) => { const c2 = Math.cos(th), s2 = Math.sin(th), x = q[0] - GP[0], y = q[1] - GP[1]; return [GP[0] + t[0] + x * c2 - y * s2, GP[1] + t[1] + x * s2 + y * c2]; };
     const aimPose = (T) => {
-      const t = [(T.x - GA[0]) * .72, (T.y - GA[1]) * .5];
+      const dy = T.y - GA[1], t = [(T.x - GA[0]) * .62, dy < 0 ? dy * .45 : dy * .12];
       const f = (th) => { const a = rotP(GR, t, th), b = rotP(GF, t, th); return (b[0] - a[0]) * (T.y - a[1]) - (b[1] - a[1]) * (T.x - a[0]); };
       let lo = -.7, hi = .7, flo = f(lo);
       if (flo * f(hi) > 0) { let best = 0, bv = 1e18; for (let q = -.7; q <= .7; q += .02) { const v = Math.abs(f(q)); if (v < bv) { bv = v; best = q; } } return { t, th: best }; }
