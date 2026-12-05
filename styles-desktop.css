@@ -1601,7 +1601,6 @@ html .dm-wg.dm-wg-engine .wg-btn[data-act="esnd"][aria-pressed="true"] { backgro
 .dm-side::after { content: ""; flex: none; margin-top: auto; }
 .dm-side-list li { transition: transform .18s ease, background .18s ease; }
 .dm-side-list li:hover { transform: translateX(-2px); }
-@media (prefers-reduced-motion: reduce) { 
 /* ---------- 윈도95: 회색 입체 창 · 남색 제목 막대 · 체크 상자 · 상태 표시줄 ---------- */
 html[data-theme="win"] .dm-side { border-radius: 0; background: #C0C0C0; color: #000; padding: 3px 3px 0; gap: 6px; font-family: var(--font-pixel); font-size: 12px;
   border: 2px solid; border-color: #FFFFFF #000000 #000000 #FFFFFF; box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #DFDFDF, 6px 6px 0 rgba(0,0,0,.35); -webkit-backdrop-filter: none; backdrop-filter: none; }
