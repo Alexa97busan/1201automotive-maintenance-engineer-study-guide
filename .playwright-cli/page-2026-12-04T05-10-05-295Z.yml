@@ -1,0 +1,18 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic:
+      - button "모의고사" [ref=e3]
+      - button "단원·오답" [ref=e6]
+      - button "문제 검색" [ref=e9]
+      - button "계산기" [ref=e12]
+      - button "정리노트" [ref=e15]
+      - button "이론·PDF" [ref=e18]
+      - button "another COM ↗" [ref=e21]
+      - button "주관식 풀기 ↗" [ref=e24]
+      - button "정비 기출 노트 ↗" [ref=e27]
+      - button "화면 설정" [ref=e30]
+      - button "테마 바꾸기" [ref=e33]
+      - button "글자 크기" [ref=e36]
+  - toolbar "작업표시줄" [ref=e39]:
+    - button "시작" [ref=e40] [cursor=pointer]
+    - generic [ref=e41]: 오후 02:10:05

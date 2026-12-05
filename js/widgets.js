@@ -165,7 +165,11 @@
   /* ---------- 4. 엔진 3D (three.js, 처음 보일 때 불러옴) ---------- */
   const ewg = make('engine', '엔진 3D', '<div class="wg-e-tabs">' + ['I2', 'I3', 'I4', 'VT', 'I5', 'I6', 'BM6', 'I8', 'V2', 'V4', 'DV4', 'DV4R', 'V4T', 'V4N', 'VR6', 'V6', 'MB6', 'AU6', 'LX6', 'V8', 'V10', 'V12', 'B4', 'B6', 'W12', 'W16', 'R2'].map((n) => { const T = { V4: ['V4', '포르쉐 919식 90° V4 · DOHC · 터보 · MGU-K'], V4T: ['60°V4', '포드 타우누스식 60° V4 · 밸런스 샤프트'], V4N: ['협각V4', '란치아 풀비아식 협각 V4'], VR6: ['VR6', '폭스바겐식 협각 V6'], B4: ['수평4', '수평대향(박서) 4기통'], B6: ['수평6', '포르쉐 911식 수평대향 6기통'], W12: ['W12', '폭스바겐 W12 (VR6 × 2)'], W16: ['W16', '부가티 W16 (VR8 × 2)'], R2: ['로터리', '마쓰다 13B 2로터 방켈'], VT: ['VTEC', '혼다 B16B 직렬4 DOHC VTEC (시빅 타입R EK9)'], BM6: ['BMW6', 'BMW B58 직렬6 (BMW는 양산 V6 없음)'], MB6: ['벤츠V6', '메르세데스-벤츠 M276 60° V6'], AU6: ['아우디V6', '아우디 EA839 3.0 TFSI 90° V6'], LX6: ['렉서스V6', '렉서스 2GR-FSE 60° V6'], I2: ['I2', '피아트 트윈에어식 병렬 2기통'], I8: ['I8', '직렬 8기통'], DV4: ['두카티V4', '두카티 파니갈레 V4 1,103cc'], DV4R: ['V4R', '두카티 파니갈레 V4R 998cc'] }[n] || [n, '']; return '<button type="button" class="wg-btn wg-e-tab' + (n === 'V8' ? ' on' : '') + '" data-eng="' + n + '" aria-pressed="' + (n === 'V8') + '"' + (T[1] ? ' title="' + T[1] + '"' : '') + '>' + T[0] + '</button>'; }).join('') + '</div>'
     + '<div class="wg-e-view"><span class="wg-e-hint">끌어서 돌리기 · 휠로 확대</span></div>'
-    + '<div class="wg-e-info"></div><div class="wg-e-order"></div><div class="wg-e-leg"></div><p class="wg-e-note"></p>'
+    + '<div class="wg-e-info"></div><div class="wg-e-order"></div><div class="wg-e-leg"></div><p class="wg-e-note"></p><details class="wg-e-more"><summary>더보기 · 스로틀을 끝까지 열어도 최대 마력이 안 나오는 이유</summary>'
+    + '<p>이 위젯의 엔진은 차에 연결되지 않은 채 중립으로 공회전하는 엔진과 같아요.</p><ol>'
+    + '<li><b>버티는 짐이 없어요.</b> 출력은 엔진이 바퀴 같은 무게를 이겨낼 때 나와요. 짐이 없으면 회전이 올라가는 동안만 힘을 쓰고, 목표 회전수에 닿으면 그 회전을 유지할 만큼만 연료를 써요. 실제 차도 주차한 채 가속 페달을 밟으면 최대 마력이 나오지 않아요. 최대 마력은 다이노(차대 동력계)에서 짐을 걸고 재야 나와요.</li>'
+    + '<li><b>최대 마력은 정해진 회전수에서만 나와요.</b> 예를 들어 B16B는 8,200rpm에서 182마력이에요. 그보다 낮거나 높으면 출력이 줄어들어요.</li>'
+    + '<li><b>위젯은 이렇게 계산해요.</b><ul><li>회전이 올라가는 동안: 그 회전수에서 낼 수 있는 최대치(풀 출력)</li><li>목표 회전수에 도달한 뒤: 스로틀 개도에 따라 최대치의 6~56%</li><li>리미터에 닿으면: 연료가 끊겨 0마력</li></ul>그래서 스로틀을 끝까지 열면 오르는 순간에는 최대 마력 근처까지 갔다가, 리미터에 닿으면 0과 그 사이를 오가요.</li></ol></details>'
     + '<div class="wg-e-gauge"><svg class="wg-e-tacho" viewBox="0 0 120 120" role="img" aria-label="회전계"></svg><div class="wg-e-gi"><b class="wg-e-gr">0</b><span>r/min</span><span class="wg-e-hp"><b class="wg-e-hpn">0</b> 마력 <i class="wg-e-hpm"></i></span><small class="wg-e-cmp"></small><em class="wg-e-tl"></em></div></div>'
     + '<div class="wg-row wg-e-ctl"><label title="스로틀: 목표 회전수">스로틀 <input type="range" class="wg-e-rpm" min="650" max="6800" step="50" value="650" aria-label="엔진 회전수"></label><span class="wg-e-rv">650</span>'
     + '<button type="button" class="wg-btn" data-act="epause" aria-label="멈춤/재생">❚❚</button><button type="button" class="wg-btn" data-act="estep" aria-label="30도 돌리기">▶|</button></div>'
@@ -240,7 +244,7 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261205g1', document.baseURI).href).then((m) => {
+    import(new URL('js/engine3d.js?v=20261205g3', document.baseURI).href).then((m) => {
       window.__ENGS = m.ENGS;
       eng = m.mount(engView, { info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note'), onRpm });
       rpmFor((ewg.querySelector('.wg-e-tab.on') || {}).dataset ? ewg.querySelector('.wg-e-tab.on').dataset.eng : 'V8');

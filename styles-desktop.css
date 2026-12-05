@@ -1513,3 +1513,9 @@ html[data-theme="matrix"] .dm-wg-m { color: var(--matrix-phosphor, #00FF41); }
 .dm-wg-engine .wg-e-gi { flex: 1; overflow-wrap: anywhere; }
 .dm-wg-engine .wg-e-hp { white-space: normal; }
 .dm-wg-engine .wg-e-hpm { display: block; font-size: 10px; }
+
+.dm-wg-engine .wg-e-more { margin: 6px 0 0; font-size: 11px; line-height: 1.45; }
+.dm-wg-engine .wg-e-more summary { cursor: pointer; font-weight: 700; opacity: .9; }
+.dm-wg-engine .wg-e-more p, .dm-wg-engine .wg-e-more ol { margin: 4px 0 0; opacity: .82; -webkit-user-select: text; user-select: text; }
+.dm-wg-engine .wg-e-more ol, .dm-wg-engine .wg-e-more ul { padding-left: 16px; }
+.dm-wg-engine .wg-e-more li { margin: 3px 0; }
