@@ -405,8 +405,102 @@
   ewg.querySelector('.wg-e-cut').addEventListener('input', (e) => { ewg.querySelector('.wg-e-cv').textContent = e.target.value; if (eng) eng.setCut(Number(e.target.value)); });
   rpmEl.addEventListener('input', tach);
 
+  /* ---------- 6. 정비 계산기 (배기량·압축비·차속·옴의 법칙·출력) ---------- */
+  const CALC = {
+    disp: { t: '배기량', f: [['d', '실린더 지름(보어)', 'mm', 86], ['l', '행정(스트로크)', 'mm', 86], ['n', '실린더 수', '개', 4]],
+      run: (v) => { const one = Math.PI / 4 * v.d * v.d * v.l / 1000; return ['총배기량 <b>' + fx(one * v.n, 0) + ' cc</b>', '1실린더 ' + fx(one, 1) + ' cc', 'V = π/4 × D² × L × N'] } },
+    comp: { t: '압축비', f: [['vs', '행정 체적(1실린더)', 'cc', 500], ['vc', '연소실 체적', 'cc', 50]],
+      run: (v) => [ '압축비 ε = <b>' + fx(1 + v.vs / v.vc, 2) + ' : 1</b>', '오토 이론 열효율 ' + fx((1 - Math.pow(1 / (1 + v.vs / v.vc), 0.4)) * 100, 1) + ' % (k=1.4)', 'ε = (Vs + Vc) / Vc = 1 + Vs / Vc'] },
+    speed: { t: '차속', f: [['rpm', '엔진 회전수', 'rpm', 3000], ['tm', '변속비', '', 1], ['tf', '종감속비', '', 4.1], ['w', '타이어 폭', 'mm', 205], ['a', '편평비', '%', 55], ['r', '림 지름', '인치', 16]],
+      run: (v) => { const D = v.r * 25.4 + 2 * v.w * v.a / 100, kmh = Math.PI * D / 1000 * v.rpm * 60 / (v.tm * v.tf * 1000); return ['차속 <b>' + fx(kmh, 1) + ' km/h</b>', '타이어 지름 ' + fx(D, 0) + ' mm · 총감속비 ' + fx(v.tm * v.tf, 2) + ' · 바퀴 ' + fx(v.rpm / (v.tm * v.tf), 0) + ' rpm', 'V = π·D·N·60 / (변속비 × 종감속비 × 1000)'] } },
+    ohm: { t: '옴의 법칙', f: [['V', '전압 V', 'V', 12], ['I', '전류 I', 'A', ''], ['R', '저항 R', 'Ω', 4]], opt: true,
+      run: (v) => { let { V, I, R } = v; const k = ['V', 'I', 'R'].filter((x) => isFinite(v[x])).length; if (k < 2) return ['두 칸을 채우면 나머지를 구해요', '', 'V = I × R · P = V × I'];
+        if (!isFinite(V)) V = I * R; else if (!isFinite(I)) I = V / R; else if (!isFinite(R)) R = V / I;
+        return ['V <b>' + fx(V, 2) + ' V</b> · I <b>' + fx(I, 3) + ' A</b> · R <b>' + fx(R, 2) + ' Ω</b>', '소비 전력 P = ' + fx(V * I, 2) + ' W', 'V = I × R · P = V × I = I²R'] } },
+    res: { t: '합성저항', f: [['r1', 'R1', 'Ω', 4], ['r2', 'R2', 'Ω', 8], ['r3', 'R3 (없으면 비움)', 'Ω', '']], opt: true,
+      run: (v) => { const rs = [v.r1, v.r2, v.r3].filter((x) => isFinite(x) && x > 0); if (rs.length < 2) return ['저항을 두 개 이상 넣어 주세요', '', '']; return ['직렬 <b>' + fx(rs.reduce((a, b) => a + b, 0), 2) + ' Ω</b> · 병렬 <b>' + fx(1 / rs.reduce((a, b) => a + 1 / b, 0), 3) + ' Ω</b>', rs.length === 2 ? '병렬 두 개 = R1·R2 / (R1 + R2)' : '', '직렬 R = R1 + R2 + … · 병렬 1/R = 1/R1 + 1/R2 + …'] } },
+    pow: { t: '출력', f: [['tq', '토크', 'kgf·m', 25], ['rpm', '회전수', 'rpm', 4000]],
+      run: (v) => [ '출력 <b>' + fx(v.tq * v.rpm / 716, 1) + ' PS</b> · ' + fx(v.tq * 9.8 * v.rpm / 9549, 1) + ' kW', '토크 ' + fx(v.tq * 9.8, 1) + ' N·m', 'PS = T(kgf·m) × N / 716 · kW = T(N·m) × N / 9549'] }
+  };
+  function fx(v, d) { return isFinite(v) ? Number(v).toLocaleString('ko-KR', { maximumFractionDigits: d, minimumFractionDigits: 0 }) : '–'; }
+  const cwg = make('calc', '정비 계산기', '<div class="wg-c-tabs">' + Object.keys(CALC).map((k, i) => '<button type="button" class="wg-btn wg-c-tab' + (i ? '' : ' on') + '" data-ct="' + k + '" aria-pressed="' + !i + '">' + CALC[k].t + '</button>').join('') + '</div><div class="wg-c-form"></div><div class="wg-c-out" aria-live="polite"></div>');
+  let ct = 'disp';
+  function calcForm() {
+    const c = CALC[ct];
+    cwg.querySelector('.wg-c-form').innerHTML = c.f.map((f) => '<label><span>' + f[1] + (f[2] ? ' (' + f[2] + ')' : '') + '</span><input type="number" inputmode="decimal" step="any" data-k="' + f[0] + '" value="' + f[3] + '"><i>' + f[2] + '</i></label>').join('');
+    calcRun();
+  }
+  function calcRun() {
+    const v = {}; cwg.querySelectorAll('.wg-c-form input').forEach((i) => { v[i.dataset.k] = i.value === '' ? NaN : Number(i.value); });
+    let o; try { o = CALC[ct].run(v); } catch (e) { o = ['값을 확인해 주세요', '', '']; }
+    cwg.querySelector('.wg-c-out').innerHTML = '<div class="wg-c-res">' + o[0] + '</div>' + (o[1] ? '<div class="wg-c-sub">' + o[1] + '</div>' : '') + (o[2] ? '<div class="wg-c-eq">' + o[2] + '</div>' : '');
+  }
+  cwg.addEventListener('input', (e) => { if (e.target.matches('.wg-c-form input')) calcRun(); });
+  cwg.addEventListener('click', (e) => { const b = e.target.closest('[data-ct]'); if (!b) return; ct = b.dataset.ct; cwg.querySelectorAll('.wg-c-tab').forEach((t) => { t.classList.toggle('on', t === b); t.setAttribute('aria-pressed', String(t === b)); }); calcForm(); });
+  calcForm();
+
+  /* ---------- 7. 용어 카드 (summary.json 용어집, 눌러서 뒤집기 · 외운 카드는 건너뜀) ---------- */
+  const TKEY = 'study-desk-terms-v1';
+  const twg = make('terms', '용어 카드', '<button type="button" class="wg-t-card" aria-live="polite"><span class="wg-t-face">불러오는 중…</span><small class="wg-t-hint">눌러서 뒤집기</small></button>'
+    + '<div class="wg-row"><span class="wg-t-n"></span><button type="button" class="wg-btn" data-tact="prev" aria-label="이전 용어">◀</button><button type="button" class="wg-btn" data-tact="know" title="외웠어요 — 다음부터 건너뜀">✓ 외움</button><button type="button" class="wg-btn" data-tact="shuf" title="섞기">섞기</button><button type="button" class="wg-btn" data-tact="next" aria-label="다음 용어">▶</button></div>');
+  let TERMS = [], tOrd = [], ti = 0, tBack = false, tKnown = {};
+  try { tKnown = JSON.parse(localStorage.getItem(TKEY)) || {}; } catch (e) { tKnown = {}; }
+  const tDeck = () => { const d = tOrd.filter((i) => !tKnown[TERMS[i].term]); return d.length ? d : tOrd; };
+  function showT() {
+    const d = tDeck(); if (!d.length) return;
+    ti = (ti + d.length) % d.length; const t = TERMS[d[ti]];
+    const face = twg.querySelector('.wg-t-face');
+    face.innerHTML = tBack ? esc(t.definition) : '<b>' + esc(t.term) + '</b>';
+    twg.querySelector('.wg-t-card').classList.toggle('back', tBack);
+    twg.querySelector('.wg-t-hint').textContent = tBack ? (t.section_ids || []).map((x) => '§' + x).join(' · ') + '  · 다시 누르면 앞면' : '눌러서 뜻 보기';
+    const k = Object.keys(tKnown).length;
+    twg.querySelector('.wg-t-n').textContent = (ti + 1) + ' / ' + d.length + (k ? ' · 외움 ' + k : '');
+    twg.querySelector('[data-tact="know"]').textContent = tKnown[t.term] ? '↺ 다시' : '✓ 외움';
+  }
+  fetch('data/summary.json').then((r) => r.json()).then((j) => { TERMS = j.glossary || []; tOrd = TERMS.map((_, i) => i); ti = dayNo % Math.max(1, TERMS.length); showT(); }).catch(() => { twg.querySelector('.wg-t-face').textContent = '용어를 불러오지 못했어요'; });
+  twg.addEventListener('click', (e) => {
+    if (!TERMS.length) return;
+    if (e.target.closest('.wg-t-card')) { tBack = !tBack; showT(); return; }
+    const b = e.target.closest('[data-tact]'); if (!b) return;
+    const a = b.dataset.tact, t = TERMS[tDeck()[ti]];
+    if (a === 'next') ti++; else if (a === 'prev') ti--;
+    else if (a === 'shuf') { for (let i = tOrd.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [tOrd[i], tOrd[j]] = [tOrd[j], tOrd[i]]; } ti = 0; }
+    else if (a === 'know') { if (tKnown[t.term]) delete tKnown[t.term]; else tKnown[t.term] = 1; try { localStorage.setItem(TKEY, JSON.stringify(tKnown)); } catch (er) { /* 저장 불가 */ } }
+    tBack = false; showT();
+  });
+
+  /* ---------- 8. 그림 카드 (교재 그림 보고 이름 맞히기, 같은 단원 이름으로 보기 4개) ---------- */
+  const gwg = make('figs', '그림 카드', '<div class="wg-g-pic"><img alt="" decoding="async"></div><div class="wg-g-q">이 그림은 무엇일까요?</div><ol class="wg-g-ch"></ol><div class="wg-g-ex" hidden></div>'
+    + '<div class="wg-row"><span class="wg-g-sc"></span><button type="button" class="wg-btn" data-gact="next">다음 그림 ▶</button></div>');
+  let FIGS = null, gCur = null, gRight = 0, gTot = 0;
+  async function nextG() {
+    if (!FIGS) { try { FIGS = await (await fetch('data/figcards.json')).json(); } catch (e) { FIGS = []; } }
+    if (!FIGS.length) { gwg.querySelector('.wg-g-q').textContent = '그림을 불러오지 못했어요'; return; }
+    gCur = FIGS[Math.floor(Math.random() * FIGS.length)];
+    const ch = gCur.sec.split('-')[0], same = FIGS.filter((f) => f.name !== gCur.name && f.sec.split('-')[0] === ch), other = FIGS.filter((f) => f.name !== gCur.name);
+    const pool = (same.length >= 3 ? same : other).slice(), opts = [gCur.name];
+    while (opts.length < 4 && pool.length) { const f = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; if (!opts.includes(f.name)) opts.push(f.name); }
+    opts.sort(() => Math.random() - 0.5);
+    const img = gwg.querySelector('.wg-g-pic img'); img.src = gCur.img; img.alt = '교재 그림 — ' + gCur.title;
+    gwg.querySelector('.wg-g-q').textContent = '이 그림은 무엇일까요? · ' + gCur.title;
+    gwg.querySelector('.wg-g-ch').innerHTML = opts.map((o) => '<li><button type="button" class="wg-ch" data-gn="' + esc(o) + '">' + esc(o) + '</button></li>').join('');
+    gwg.querySelector('.wg-g-ex').hidden = true;
+  }
+  gwg.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.gact === 'next') { nextG(); return; }
+    if (b.dataset.gn !== undefined && gCur && gwg.querySelector('.wg-g-ex').hidden) {
+      const ok = b.dataset.gn === gCur.name; gTot++; if (ok) gRight++;
+      gwg.querySelectorAll('.wg-g-ch button').forEach((x) => { x.disabled = true; if (x.dataset.gn === gCur.name) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
+      const ex = gwg.querySelector('.wg-g-ex'); ex.hidden = false; ex.innerHTML = (ok ? '<b class="ok">정답!</b> ' : '<b class="no">아쉬워요.</b> ') + esc(gCur.cap) + ' <small>§' + esc(gCur.sec) + '</small>';
+      gwg.querySelector('.wg-g-sc').textContent = gRight + ' / ' + gTot + ' 맞힘';
+    }
+  });
+  gwg.querySelector('.wg-g-pic').addEventListener('click', () => { const i = gwg.querySelector('.wg-g-pic img'); if (i.src) window.open(i.src, '_blank', 'noopener'); });
+  nextG();
+
   /* ---------- 배치·끌기·숨기기 ---------- */
-  const all = [clock, fwg, qwg, ewg];
+  const all = [clock, fwg, qwg, ewg, cwg, twg, gwg];
   sizeEng();
   function place() {
     let y = M, cx = window.innerWidth - W - M;   // 오른쪽에 쌓다가 화면 아래를 넘으면 왼쪽 줄로

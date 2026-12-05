@@ -1850,3 +1850,38 @@ html[data-theme="ios"] .dm-side-seg button:disabled { opacity: .55; }
 html[data-theme="ios"] .dm-side-empty { margin: 12px 10px 0; border-radius: 9px; border: 1px dashed rgba(255,255,255,.35); opacity: .75; }
 html[data-theme="ios"] .dm-side-wgs { margin: 12px 10px 0; }
 html[data-theme="ios"] .dm-side::after { content: ""; height: 5px; width: 40px; margin: auto auto 2px; border-radius: 3px; background: rgba(255,255,255,.35); box-shadow: inset 0 1px 1px rgba(0,0,0,.5); }
+
+/* ================= 새 위젯: 정비 계산기 · 용어 카드 · 그림 카드 (색은 각 테마 위젯 색을 따름) ================= */
+.dm-wg .wg-c-tabs { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 8px; }
+.dm-wg .wg-c-tab { padding: 2px 7px; font-size: 11px; }
+.dm-wg .wg-c-tab.on { font-weight: 700; box-shadow: inset 0 0 0 2px currentColor; }
+.dm-wg .wg-c-form { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; }
+.dm-wg .wg-c-form label { display: flex; flex-direction: column; gap: 1px; font-size: 10.5px; min-width: 0; }
+.dm-wg .wg-c-form label span { opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-wg .wg-c-form label i { display: none; }
+.dm-wg .wg-c-form input { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 3px 5px; border: 1px solid currentColor; border-radius: 4px; background: rgba(255,255,255,.75); color: #111; -webkit-user-select: text; user-select: text; }
+.dm-wg .wg-c-out { margin-top: 9px; padding-top: 7px; border-top: 1px dashed currentColor; -webkit-user-select: text; user-select: text; }
+.dm-wg .wg-c-res { font-size: 14px; } .dm-wg .wg-c-res b { font-size: 17px; }
+.dm-wg .wg-c-sub { font-size: 11.5px; opacity: .85; margin-top: 2px; }
+.dm-wg .wg-c-eq { font-size: 10.5px; opacity: .6; margin-top: 4px; font-family: ui-monospace, Menlo, monospace; }
+html[data-theme="matrix"] .dm-wg .wg-c-form input { background: #000; color: #00FF41; }
+html[data-variant~="noir"]:not([data-variant~="veil"]) .dm-wg .wg-c-form input { background: #16161A; color: #EDE3CC; }
+
+.dm-wg .wg-t-card { all: unset; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; width: 100%; min-height: 104px; padding: 12px; cursor: pointer; text-align: center; word-break: keep-all;
+  border: 1.5px solid currentColor; border-radius: 10px; background: rgba(128,128,128,.08); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.dm-wg .wg-t-card:hover { transform: translateY(-2px); }
+.dm-wg .wg-t-card.back { animation: wgFlip .35s ease; background: rgba(128,128,128,.16); border-style: dashed; }
+@keyframes wgFlip { 0% { transform: rotateY(90deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dm-wg .wg-t-card.back { animation: none; } }
+.dm-wg .wg-t-face { font-size: 13px; line-height: 1.5; } .dm-wg .wg-t-face b { font-size: 19px; }
+.dm-wg .wg-t-hint { font-size: 10.5px; opacity: .6; }
+.dm-wg-terms .wg-row .wg-btn { padding: 3px 7px; }
+
+.dm-wg .wg-g-pic { display: flex; justify-content: center; align-items: center; height: 150px; border-radius: 8px; background: #FFFFFF; overflow: hidden; cursor: zoom-in; }
+.dm-wg .wg-g-pic img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.dm-wg .wg-g-q { margin: 7px 0 5px; font-size: 12px; font-weight: 700; }
+.dm-wg .wg-g-ch { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.dm-wg .wg-g-ex { margin-top: 7px; font-size: 12px; line-height: 1.5; -webkit-user-select: text; user-select: text; }
+.dm-wg .wg-g-ex b.ok { color: #1E9E4A; } .dm-wg .wg-g-ex b.no { color: #C8102E; }
+.dm-wg .wg-g-ex small { opacity: .6; }
+.dm-wg .wg-ch.ok { box-shadow: inset 0 0 0 2px #1E9E4A; } .dm-wg .wg-ch.no { box-shadow: inset 0 0 0 2px #C8102E; }
