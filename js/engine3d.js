@@ -146,6 +146,8 @@ export function mount(view, ui) {
   const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 99), CL = [clip], flash = new THREE.Color();
   renderer.localClippingEnabled = true;
   const setClip = () => { clip.constant = cut > 0 ? zExt - cut / 100 * zExt * 1.6 : 99; };
+  // 출력 곡선(최대 출력 회전수=1): 토크는 그 75% 회전에서 최고, 넘으면 완만히 감소
+  const hpCurve = (x) => x <= 1 ? Math.max(0, x * x * (3 - 2 * x)) : Math.max(0, 1 - 1.5 * (x - 1) * (x - 1));
   let dyno = 0, dRun = null, hpNow = 0, vt = false, spd = 0.04, lim = false, thr = 650, real = 650, theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
 
   function dispose(o) {
@@ -830,7 +832,7 @@ export function mount(view, ui) {
     // VTEC 전환(약간의 히스테리시스) · 지금 내는 출력: 최대 출력 곡선 × 스로틀(가속 중엔 풀 스로틀)
     if (E.vtec) vt = dyno ? real >= E.vtec : vt ? real > E.vtec - 300 : real >= E.vtec && thr > E.vtec;
     else vt = false;
-    const pk = E.hpAt || 6000, wot = (E.hp || 150) * Math.max(0, (real / pk) * Math.exp(1 - real / pk)) * (E.vtec ? (vt ? 1 : 0.82) : 1);
+    const pk = E.hpAt || 6000, wot = (E.hp || 150) * hpCurve(real / pk) * (E.vtec ? (vt ? 1 : 0.82) : 1);
     const idleR = E.idle || 700, pedal = Math.max(0, Math.min(1, (thr - idleR) / ((E.lim || 7000) - idleR)));
     const use = dyno ? 1 : lim ? 0 : real < thr - 150 ? 1 : 0.06 + 0.5 * pedal;
     hpNow = dRun ? wot : hpNow + ((wot * use) - hpNow) * Math.min(1, 6 * dt);
