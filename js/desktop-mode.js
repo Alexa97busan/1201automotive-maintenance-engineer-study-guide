@@ -39,7 +39,7 @@
   const clockEl = document.getElementById('dmClock');
 
   /* 픽셀 아이콘 번호 (노트 사이트의 1비트 아이콘 세트). 새로 세트는 올드맥, 매트릭스 세트는 매트릭스 테마에서 보인다. */
-  const PX = { exam: '01', practice: '07', search: '18', calc: '20', 'https://alexa97busan.github.io/GreenAicarmechanic1020/': '19', 'https://alexa97busan.github.io/2025caraptest0901/': '21', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', 'https://alexa97busan.github.io/dr_cockpit_web/web/hub.html': '17', settings: '09', themenext: '13', fontsize: '14' };
+  const PX = { engine3d: '22', exam: '01', practice: '07', search: '18', calc: '20', 'https://alexa97busan.github.io/GreenAicarmechanic1020/': '19', 'https://alexa97busan.github.io/2025caraptest0901/': '21', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', 'https://alexa97busan.github.io/dr_cockpit_web/web/hub.html': '17', settings: '09', themenext: '13', fontsize: '14' };
   const MEMO_KEY = 'study-desk-memos-v1';
 
   /* 앱·설정 항목 (시작 메뉴에도 쓴다). 폴더는 사용자가 만든 것이라 따로 저장한다. */
@@ -51,6 +51,7 @@
     list.push({ kind: 'settings', key: 'settings', label: '화면 설정', sub: '모드, 테마, 색' });
     list.push({ kind: 'themenext', key: 'themenext', label: '테마 바꾸기', sub: '누를 때마다 다음 테마' });
     list.push({ kind: 'fontsize', key: 'fontsize', label: '글자 크기', sub: '80~130%' });
+    list.push({ kind: 'widget', key: 'engine3d', wg: 'engine', label: '엔진 3D', sub: '엔진 3D 위젯 열기' });
     return list;
   }
   const ITEMS = items();
@@ -1360,6 +1361,7 @@
   function open(it) {
     if (it.kind === 'ext') { window.open(it.href, '_blank', 'noopener,noreferrer'); return; }
     if (it.kind === 'themenext') { nextTheme(); return; }
+    if (it.kind === 'widget') { if (window.DESK_WIDGETS) window.DESK_WIDGETS.show(it.wg); return; }
     if (wins.has(it.key)) { focus(it.key); return; }
     if (it.kind === 'settings') { createWin(it.key, it.label, { node: settingsPanel() }); if (window.THEME) syncPanels(window.THEME.get()); return; }
     if (it.kind === 'memo') { createWin(it.key, it.label, { node: memoPanel(it.id), w: 460, h: 380 }); return; }
@@ -1964,7 +1966,7 @@
       { label: (gridOn() ? '✓ ' : '　') + '격자에 맞추기', run: toggleGrid },
       { label: (window.DESK_WIDGETS && window.DESK_WIDGETS.isOn() ? '✓ ' : '　') + '위젯 보이기', run: () => window.DESK_WIDGETS && window.DESK_WIDGETS.toggle() },
       { label: '위젯 자리 처음대로', run: () => window.DESK_WIDGETS && window.DESK_WIDGETS.reset() },
-    ].concat(wpList));
+    ].concat(window.DESK_WIDGETS && window.DESK_WIDGETS.list ? window.DESK_WIDGETS.list().map((w) => ({ label: (w.on ? '✓ ' : '　') + '위젯: ' + w.title, run: () => window.DESK_WIDGETS.setOne(w.id, !w.on) })) : []).concat(wpList));
   });
 
   running.addEventListener('click', (e) => {

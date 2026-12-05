@@ -21,7 +21,8 @@
     const el = document.createElement('section');
     el.className = 'dm-wg dm-wg-' + id;
     el.dataset.wg = id;
-    el.innerHTML = '<header class="dm-wg-h"><span class="dm-wg-t">' + title + '</span><button type="button" class="dm-wg-x" aria-label="위젯 숨기기" title="위젯 숨기기">×</button></header><div class="dm-wg-b">' + body + '</div>';
+    el.innerHTML = '<header class="dm-wg-h"><span class="dm-wg-t">' + title + '</span><button type="button" class="dm-wg-x" aria-label="이 위젯 끄기" title="이 위젯 끄기 (바탕화면 우클릭 메뉴에서 다시 켬)">×</button></header><div class="dm-wg-b">' + body + '</div>';
+    el.insertAdjacentHTML('beforeend', ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => '<span class="dm-wg-rz dm-wg-rz-' + d + '" data-d="' + d + '" aria-hidden="true" title="끌어서 크기 조절 · 두 번 눌러 원래 크기"></span>').join(''));
     layer.appendChild(el);
     return el;
   }
@@ -168,11 +169,16 @@
     + '<div class="wg-e-gauge"><svg class="wg-e-tacho" viewBox="0 0 120 120" role="img" aria-label="회전계"></svg><div class="wg-e-gi"><b class="wg-e-gr">0</b><span>r/min</span><small class="wg-e-cmp"></small><em class="wg-e-tl"></em></div></div>'
     + '<div class="wg-row wg-e-ctl"><label title="스로틀: 목표 회전수">스로틀 <input type="range" class="wg-e-rpm" min="650" max="6800" step="50" value="650" aria-label="엔진 회전수"></label><span class="wg-e-rv">650</span>'
     + '<button type="button" class="wg-btn" data-act="epause" aria-label="멈춤/재생">❚❚</button><button type="button" class="wg-btn" data-act="estep" aria-label="30도 돌리기">▶|</button></div>'
-    + '<div class="wg-row wg-e-ctl"><label title="화면 속 엔진이 실제 회전 속도의 몇 %로 도는지">속도 <input type="range" class="wg-e-spd" min="0" max="100" step="1" value="30" aria-label="화면 속도 비율"></label><span class="wg-e-rv wg-e-sv">4%</span></div>'
+    + '<div class="wg-row wg-e-ctl"><label title="화면 속 엔진이 실제 회전 속도의 몇 %로 도는지">속도 <input type="range" class="wg-e-spd" min="0" max="100" step="1" value="100" aria-label="화면 속도 비율"></label><span class="wg-e-rv wg-e-sv">100%</span></div>'
     + '<div class="wg-row wg-e-ctl"><label>단면 <input type="range" class="wg-e-cut" min="0" max="100" step="1" value="0" aria-label="단면 깊이"></label><span class="wg-e-rv wg-e-cv">0</span><button type="button" class="wg-btn wg-e-shell" data-act="esnd" aria-pressed="false" title="엔진 소리 켜기/끄기 (설정의 소리 크기를 따름)">소리</button><button type="button" class="wg-btn wg-e-shell" data-act="eshell" aria-pressed="false" title="실린더 블록·크랭크케이스 외피를 반투명으로 보기">외피</button></div>');
-  ewg.insertAdjacentHTML('beforeend', '<span class="dm-wg-grip" title="끌어서 크기 조절 · 두 번 눌러 원래 크기" aria-hidden="true"></span>');
-  const sizeEng = () => { const z = (st.size || {}).engine; ewg.style.width = z ? z[0] + 'px' : ''; ewg.querySelector('.wg-e-view').style.height = z ? z[1] + 'px' : ''; };
-  sizeEng();
+  // 저장된 크기: 엔진은 [너비, 3D 화면 높이], 나머지는 [너비, 위젯 높이]
+  const sizeOne = (el) => {
+    const z = (st.size || {})[el.dataset.wg];
+    el.style.width = z ? z[0] + 'px' : '';
+    if (el === ewg) ewg.querySelector('.wg-e-view').style.height = z ? z[1] + 'px' : '';
+    else { el.style.height = z ? z[1] + 'px' : ''; el.classList.toggle('dm-wg-sized', !!z); }
+  };
+  const sizeEng = () => document.querySelectorAll('.dm-widgets .dm-wg').forEach(sizeOne);
   let eng = null, engLoading = false;
   let ENG = null;
   const rpmEl = ewg.querySelector('.wg-e-rpm');
@@ -233,7 +239,7 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261205d1', document.baseURI).href).then((m) => {
+    import(new URL('js/engine3d.js?v=20261205e1', document.baseURI).href).then((m) => {
       window.__ENGS = m.ENGS;
       eng = m.mount(engView, { info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note'), onRpm });
       rpmFor((ewg.querySelector('.wg-e-tab.on') || {}).dataset ? ewg.querySelector('.wg-e-tab.on').dataset.eng : 'V8');
@@ -254,9 +260,12 @@
 
   /* ---------- 배치·끌기·숨기기 ---------- */
   const all = [clock, fwg, qwg, ewg];
+  sizeEng();
   function place() {
     let y = M, cx = window.innerWidth - W - M;   // 오른쪽에 쌓다가 화면 아래를 넘으면 왼쪽 줄로
     all.forEach((el) => {
+      el.hidden = !!(st.hide || {})[el.dataset.wg] && !isPhone();
+      if (el.hidden) return;
       const p = st.pos[el.dataset.wg];
       if (!p && y > M && y + el.offsetHeight > window.innerHeight - 60) { y = M; cx -= W + GAP; }
       const x = p ? p[0] : cx + W - el.offsetWidth;   // 넓힌 위젯도 오른쪽 끝을 맞춘다
@@ -285,18 +294,30 @@
     const wg = e.target.closest('.dm-wg');
     if (!wg) return;
     e.stopPropagation();
-    if (!isPhone() && e.button === 0 && e.target.closest('.dm-wg-grip')) {   // 오른쪽 아래 모서리를 끌어 크기 조절
+    const rz = e.target.closest('.dm-wg-rz');
+    if (!isPhone() && e.button === 0 && rz) {   // 네 모서리·네 변을 끌어 크기 조절(왼쪽·위쪽은 자리도 함께 옮김)
       e.preventDefault();
-      const v = wg.querySelector('.wg-e-view'), w0 = wg.offsetWidth, h0 = v.offsetHeight, x0 = e.clientX, y0 = e.clientY;
-      wg.classList.add('drag');
+      const d = rz.dataset.d, isE = wg === ewg, v = isE ? wg.querySelector('.wg-e-view') : null;
+      const x0 = e.clientX, y0 = e.clientY, L0 = wg.offsetLeft, T0 = wg.offsetTop, w0 = wg.offsetWidth, h0 = wg.offsetHeight, vh0 = v ? v.offsetHeight : 0;
+      const minW = 220, minH = isE ? 150 : 90;
+      wg.classList.add('drag'); layer.appendChild(wg);
       const mv = (ev) => {
-        wg.style.width = Math.max(W, Math.min(window.innerWidth - wg.offsetLeft - 8, 760, w0 + ev.clientX - x0)) + 'px';
-        v.style.height = Math.max(150, Math.min(window.innerHeight - 200, 620, h0 + ev.clientY - y0)) + 'px';
+        const dx = ev.clientX - x0, dy = ev.clientY - y0;
+        if (d.includes('e')) wg.style.width = Math.max(minW, Math.min(window.innerWidth - L0 - 4, 900, w0 + dx)) + 'px';
+        if (d.includes('w')) { const w = Math.max(minW, Math.min(900, w0 - dx, L0 + w0)); wg.style.width = w + 'px'; wg.style.left = (L0 + w0 - w) + 'px'; }
+        let dh = 0;
+        if (d.includes('s')) dh = dy;
+        if (d.includes('n')) dh = -Math.min(dy, T0);
+        if (d.includes('n') || d.includes('s')) {
+          if (isE) { const vh = Math.max(minH, Math.min(window.innerHeight - 160, 760, vh0 + dh)); v.style.height = vh + 'px'; if (d.includes('n')) wg.style.top = (T0 - (vh - vh0)) + 'px'; }
+          else { const h = Math.max(minH, Math.min(window.innerHeight - 8, h0 + dh)); wg.style.height = h + 'px'; wg.classList.add('dm-wg-sized'); if (d.includes('n')) wg.style.top = (T0 - (h - h0)) + 'px'; }
+        }
       };
       const up = () => {
         window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
         wg.classList.remove('drag');
-        st.size = Object.assign(st.size || {}, { [wg.dataset.wg]: [wg.offsetWidth, v.offsetHeight] }); save();
+        st.size = Object.assign(st.size || {}, { [wg.dataset.wg]: [wg.offsetWidth, isE ? v.offsetHeight : wg.offsetHeight] });
+        st.pos[wg.dataset.wg] = [wg.offsetLeft, wg.offsetTop]; save();
       };
       window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
       return;
@@ -318,14 +339,15 @@
   layer.addEventListener('dblclick', (e) => {
     if (!e.target.closest('.dm-wg')) return;
     e.stopPropagation();
-    if (e.target.closest('.dm-wg-grip') && st.size) { delete st.size.engine; save(); sizeEng(); }
+    const rz = e.target.closest('.dm-wg-rz'), wg = e.target.closest('.dm-wg');
+    if (rz && st.size) { delete st.size[wg.dataset.wg]; save(); sizeOne(wg); place(); }
   });
   layer.addEventListener('click', (e) => {
     if (!e.target.closest('.dm-wg')) return;
     e.stopPropagation();
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.classList.contains('dm-wg-x')) { if (isPhone()) sheet(false); else { st.on = false; save(); apply(); } return; }
+    if (b.classList.contains('dm-wg-x')) { if (isPhone()) sheet(false); else { const id = b.closest('.dm-wg').dataset.wg; st.hide = Object.assign(st.hide || {}, { [id]: true }); if (all.every((w) => st.hide[w.dataset.wg])) st.on = false; save(); apply(); } return; }
     if (b.dataset.act === 'fnext') { fi++; showF(); }
     else if (b.dataset.act === 'fprev') { fi--; showF(); }
     else if (b.dataset.act === 'qnext') nextQ();
@@ -340,7 +362,14 @@
   window.DESK_WIDGETS = {
     isOn: () => st.on,
     toggle() { st.on = !st.on; save(); apply(); },
-    reset() { st.pos = {}; st.size = {}; st.on = true; save(); sizeEng(); apply(); }
+    reset() { st.pos = {}; st.size = {}; st.hide = {}; st.on = true; save(); sizeEng(); apply(); },
+    list: () => all.map((w) => ({ id: w.dataset.wg, title: w.querySelector('.dm-wg-t').textContent, on: !(st.hide || {})[w.dataset.wg] })),
+    setOne(id, on) { st.hide = Object.assign(st.hide || {}, { [id]: !on }); if (on) st.on = true; save(); apply(); },
+    show(id) {   // 바탕화면 아이콘(엔진 3D 등)으로 위젯 하나를 켜고 맨 앞으로
+      if (isPhone()) { sheet(true); const el = all.find((w) => w.dataset.wg === id); if (el) el.scrollIntoView({ block: 'start' }); return; }
+      st.hide = Object.assign(st.hide || {}, { [id]: false }); st.on = true; save(); apply();
+      const el = all.find((w) => w.dataset.wg === id); if (el) { layer.appendChild(el); el.classList.add('dm-wg-flash'); setTimeout(() => el.classList.remove('dm-wg-flash'), 700); }
+    }
   };
 
   tickClock(); setInterval(tickClock, 15000);
