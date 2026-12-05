@@ -66,6 +66,50 @@ let R = 0.55, L = 1.75, DECK = R + L + 0.3 + 0.45;
 const BORE = 0.95, PH = 0.6, GAP = 1.05;   // BORE 0.95 = 81 mm 로 보고, E.stroke(mm)가 있으면 실제 비율로 R·L 을 정함
 
 // 공유 크랭크핀 엔진: 실린더 i 의 압축 상사점 = 뱅크각(a) − 핀 위상(δ) (mod 360). 점화순서대로 가장 가까운 다음 상사점을 고른다
+// 밸브 구동 방식: OHV(푸시로드) · SOHC · DOHC · DESMO(데스모드로믹) · PORT(로터리, 밸브 없음)
+const VTT = { I2: 'SOHC', I3: 'DOHC', I4: 'DOHC', VT: 'DOHC', I5: 'DOHC', I6: 'DOHC', BM6: 'DOHC', I8: 'OHV', V2: 'DESMO', V4: 'DOHC', DV4: 'DESMO', DV4R: 'DESMO',
+  V4T: 'OHV', V4N: 'DOHC', VR6: 'DOHC', V6: 'DOHC', MB6: 'DOHC', AU6: 'DOHC', LX6: 'DOHC', V8: 'OHV', V10: 'DOHC', V12: 'DOHC', B4: 'DOHC', B6: 'DOHC', W12: 'DOHC', W16: 'DOHC', R2: 'PORT' };
+const VTXT = {
+  OHV: 'OHV(푸시로드) — 캠축 1개가 블록 안(V 골짜기·옆)에 있고, 푸시로드가 헤드 위 로커암을 밀어 밸브를 엶 · 엔진이 낮고 단순하지만 고회전엔 불리',
+  SOHC: 'SOHC — 헤드에 캠축 1개, 로커암으로 흡·배기 밸브를 함께 엶',
+  DOHC: 'DOHC — 헤드(뱅크)마다 흡기 캠축·배기 캠축 2개가 밸브를 직접 눌러 엶 · 4밸브·고회전에 유리',
+  DESMO: '데스모드로믹 DOHC — 캠이 밸브를 열 때도 닫을 때도 로커로 직접 움직임(밸브 스프링 없음) · 초고회전에서도 밸브가 안 뜸 · 두카티',
+  PORT: '밸브 없음(포트식) — 로터가 하우징의 흡·배기 구멍을 직접 지나가며 여닫음'
+};
+const VTX = { I2: ' · 피아트 트윈에어는 흡기를 캠 대신 유압(멀티에어)으로 열어 SOHC', VR6: ' · 두 뱅크가 헤드 1개를 같이 써서 캠축 2개가 모든 밸브를 구동', V4N: ' · 헤드 1개에 캠축 2개', V8: ' · GM 스몰블록(LS)식', I8: ' · 뷰익 직렬8식', V4T: ' · 포드 타우누스(쾰른 V4)식' };
+// 소리 특색: pipe 머플러 공명 Hz · hdr 헤더 울림 Hz · tau 공명 길이(ms) · gas 분출 잡음 · rough 폭발 흔들림 · turbo 터보 휘슬 · whine 기어/모터 윙 · tick 직분사 인젝터 째깍
+// · bright 고음 개방(Hz) · induct 흡기음 · pops 감속 팝 · delay 실린더별 배기 도착 지연(°, 부등장 헤더) · idleBrap 공회전 브랍 · txt 설명
+const SND = {
+  I2: { pipe: 68, hdr: 430, tau: 26, gas: 0.55, rough: 0.22, turbo: 0.5, txt: '360° 병렬 2기통이라 폭발이 드문드문 "투다다다" 털털거리는 저음 + 작은 터보 휘슬' },
+  I3: { pipe: 92, hdr: 520, rough: 0.12, txt: '240° 간격 3기통 — V6의 반쪽 같은 "부르릉" 비트, 살짝 엇박 느낌' },
+  I4: { pipe: 110, hdr: 600, txt: '180° 등간격 — 고르고 무난한 "웅—", 고회전에서 얇게 윙윙' },
+  VT: { pipe: 120, hdr: 760, bright: 500, induct: 1.4, txt: '자연흡기 고회전 직4 — VTEC 전환(약 5,800rpm) 순간 흡기음이 "캬앙" 하고 날카로워짐, 9,000rpm 가까이 울부짖음' },
+  I5: { pipe: 84, hdr: 560, turbo: 0.55, txt: '144° 간격 홀수 기통 — V10 반쪽 같은 독특한 "워블" 울림(아우디 콰트로 랠리카·RS3)' },
+  I6: { pipe: 100, hdr: 620, gas: 0.4, txt: '120° 등간격·완전 균형 — 매끈한 "실크" 같은 소리, 고회전에서 기계적인 하울' },
+  BM6: { pipe: 95, hdr: 580, turbo: 0.5, tick: 0.35, gas: 0.4, txt: 'BMW B58 — 매끈한 직6 + 트윈스크롤 터보 "쉬익", 직분사 인젝터 째깍거림' },
+  I8: { pipe: 58, hdr: 360, gas: 0.3, tau: 30, txt: '90°마다 폭발하는 8기통 — 아주 부드럽고 낮은 "흥—" 허밍(1930~50년대 고급차)' },
+  V2: { pipe: 64, hdr: 470, rough: 0.18, gas: 0.6, txt: '90° L트윈 270°/450° 불균등 폭발 — "따당— 따당—" 감자 감자 리듬(두카티 트윈)' },
+  V4: { pipe: 100, hdr: 900, turbo: 0.85, whine: 1, txt: '레이스 V4 터보 — 거친 배기음 위로 터보 휘슬과 MGU-K 전기 모터 "위잉"' },
+  DV4: { pipe: 118, hdr: 950, rough: 0.08, txt: '트윈 펄스(90·200·90·340°) — 두 번씩 붙어 터지는 MotoGP식 "브라앙" 짖는 소리' },
+  DV4R: { pipe: 125, hdr: 1050, rough: 0.08, bright: 400, txt: '트윈 펄스 + 16,500rpm 초고회전 비명, 저회전에서 건식 클러치 "찰랑찰랑"' },
+  V4T: { pipe: 66, hdr: 400, rough: 0.3, gas: 0.6, txt: '60° V4 불균등 점화 — 털털거리는 낮은 소리, 밸런스 샤프트로도 남는 거친 맛' },
+  V4N: { pipe: 92, hdr: 640, rough: 0.15, txt: '협각 V4 — 가볍고 거친 "부르르르" 랠리 소리(란치아 풀비아)' },
+  VR6: { pipe: 84, hdr: 620, gas: 0.5, txt: '협각 15°에 배기 다기관 하나 — VR6 특유의 쉰 듯 굵은 "하울"' },
+  V6: { pipe: 95, hdr: 560, txt: '120° 등간격 V6 — 부드럽지만 V8보다 가볍고 높은 소리' },
+  MB6: { pipe: 90, hdr: 560, gas: 0.35, tick: 0.25, txt: '벤츠 M276 자연흡기 — 낮게 깔린 고르고 점잖은 소리, 직분사 째깍' },
+  AU6: { pipe: 84, hdr: 600, turbo: 0.7, pops: 1.8, tick: 0.25, txt: '아우디 핫V 터보 — 묵직한 V6에 터보 "쉬익", 스로틀을 놓으면 팝·크래클(S4·S5 스포츠 배기)' },
+  LX6: { pipe: 100, hdr: 640, induct: 1.3, tick: 0.4, txt: '렉서스 2GR-FSE — 조용하고 정제된 소리, 흡기음이 매끈하고 직분사 인젝터 째깍' },
+  V8: { pipe: 62, hdr: 420, rough: 0.1, gas: 0.6, tau: 24, txt: '크로스플레인 — 한 뱅크에 펄스가 90° 간격으로 몰렸다 비었다 해서 "두구두구" 버블(머슬카 소리)' },
+  V10: { pipe: 120, hdr: 1000, bright: 700, txt: '72° 등간격 10기통 — 높고 찢어지는 "샤우트"(람보르기니 V10·BMW M5 E60·포르쉐 카레라 GT)' },
+  V12: { pipe: 110, hdr: 900, gas: 0.3, bright: 400, txt: '60° 등간격 12기통 — 촘촘하고 매끈한 고음 "비명", 진동 없이 꽉 찬 소리' },
+  B4: { pipe: 74, hdr: 520, delay: [0, 55, 0, 55], txt: '부등장 배기 다기관 — 배기 펄스가 엇갈려 도착해 "두구둥 두구둥" 박서 럼블(스바루)' },
+  B6: { pipe: 105, hdr: 920, bright: 650, gas: 0.4, txt: '등장 헤더 수평6 — 럼블 없이 금속성 "하울", 9,000rpm에서 날카롭게(포르쉐 911 GT3)' },
+  W12: { pipe: 78, hdr: 500, turbo: 0.6, gas: 0.3, txt: '트윈터보 W12 — 묵직하고 매끈한 터빈 같은 소리(벤틀리·폭스바겐 페이톤)' },
+  W16: { pipe: 68, hdr: 470, turbo: 1, gas: 0.35, txt: '쿼드 터보 W16 — 깊은 저음 위로 거대한 터보 흡입음(부가티 베이론·시론)' },
+  R2: { pipe: 150, hdr: 1100, gas: 0.9, idleBrap: true, txt: '방켈 로터리 — 벌떼 같은 고음 "웽—" 버즈, 공회전은 포트 오버랩 때문에 "브랍 브랍" 고르지 않음' }
+};
+for (const k in ENGS) { ENGS[k].vt = VTT[k] || 'DOHC'; ENGS[k].snd = SND[k] || {}; }
+
 function fireFromPins(E) {
   if (!E.pins || E.fire) return;
   const nb = E.n / 2, res = {};
@@ -170,6 +214,12 @@ export function mount(view, ui) {
     const armGeo = new THREE.ExtrudeGeometry(arm, { depth: 0.08, bevelEnabled: false, curveSegments: 16 }); armGeo.translate(0, 0, -0.04);
 
     zExt = shaftLen / 2 + 0.3; setClip();
+    const ohvCam = () => E.inline ? new THREE.Vector3(-(BORE / 2 + 0.45), R + 0.75, 0) : new THREE.Vector3(0, R + 0.85, 0);
+    const bar = (p0, p1, r, mat) => {   // 두 점을 잇는 막대(푸시로드·로커암)
+      const d = p1.clone().sub(p0), len = d.length();
+      const m = add(new THREE.CylinderGeometry(r, r, len, 8), mat); m.position.copy(p0).add(p1).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m;
+    };
     for (const bk of BK) {
       const side = bk.side, a = bk.deg * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0);
       const qa = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
@@ -218,6 +268,16 @@ export function mount(view, ui) {
           vg.userData.spr = spr; spr.visible = !E.desmo;   // 데스모드로믹: 스프링 대신 닫힘 캠
           return vg;
         });
+        if (E.vt === 'OHV' || E.vt === 'SOHC') vs.forEach((vg, j) => {
+          const ret = vg.userData.base.clone().addScaledVector(vg.userData.va, 0.55);   // 밸브 리테이너 위
+          if (E.vt === 'SOHC') { const cp = ax.clone().multiplyScalar(DECK + 0.72).addScaledVector(px, e).setZ(z + (j ? 0.14 : -0.14)); bar(cp, ret, 0.045, M.rod); return; }
+          const d = E.inline ? px.clone().negate() : px.clone().multiplyScalar(-Math.sign(a) || -1);   // 골짜기(캠 쪽) 방향
+          const top = ret.clone().addScaledVector(d, 0.42).addScaledVector(ax, 0.08);
+          const bot = ohvCam().setZ(z + (j ? 0.11 : -0.11)).addScaledVector(d, -0.05);
+          bar(top, ret, 0.05, M.rod);   // 로커암
+          const pr = bar(bot, top, 0.028, M.valve);   // 푸시로드: 밸브가 열릴 때 위로 밀림
+          vg.userData.pr = pr; pr.userData.base = pr.position.clone(); pr.userData.dir = top.clone().sub(bot).normalize();
+        });
         cyls.push({ num, a, ax, px, e, z, qa, pg, gas, gasM, rod, be, vEx: vs[0], vIn: vs[1] });
       }
     }
@@ -238,17 +298,32 @@ export function mount(view, ui) {
         cams.push(cg);
       }
     }
-    if (E.dohc) {   // 뱅크마다 흡기·배기 캠축 2개 = 모두 4개
-      for (const side of [-1, 1]) {
-        const a = side * E.v / 2 * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0), px = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0);
-        const len = nb * GAP + 0.3, zc = side > 0 ? st / 2 : -st / 2;
+    if ((E.vt === 'DOHC' || E.vt === 'DESMO') && !E.narrow) {   // 뱅크마다 흡기·배기 캠축 2개
+      for (const bk of BK) {
+        const a = bk.deg * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0), px = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0);
+        const len = nb * GAP + 0.3;
         for (const s2 of [-1, 1]) {
-          const cg = new THREE.Group(); cg.position.copy(ax.clone().multiplyScalar(DECK + 0.56).addScaledVector(px, s2 * 0.36)).setZ(zc); root.add(cg);
+          const cg = new THREE.Group(); cg.position.copy(ax.clone().multiplyScalar(DECK + 0.56).addScaledVector(px, s2 * 0.36 + bk.e)).setZ(bk.zs); root.add(cg);
           const cs = add(new THREE.CylinderGeometry(0.08, 0.08, len, 12), M.crank, cg); cs.rotation.x = Math.PI / 2;
-          for (let j = 0; j < nb * 2; j++) { const lb = add(new THREE.BoxGeometry(0.26, 0.13, 0.1), M.crank, cg); lb.position.z = -len / 2 + 0.25 + j * (len - 0.5) / (nb * 2 - 1); lb.rotation.z = j * Math.PI / 2; lb.position.x = 0.05; }
+          for (let j = 0; j < nb; j++) { const lb = add(new THREE.BoxGeometry(0.26, 0.13, 0.1), M.crank, cg); lb.position.z = -half + j * GAP; lb.rotation.z = j * Math.PI / 2; lb.position.x = 0.05; }
           cams.push(cg);
         }
       }
+    }
+    if (E.vt === 'SOHC') {   // 뱅크마다 가운데 캠축 1개(로커암은 실린더마다)
+      for (const bk of BK) {
+        const a = bk.deg * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0), px = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0);
+        const cg = new THREE.Group(); cg.position.copy(ax.clone().multiplyScalar(DECK + 0.72).addScaledVector(px, bk.e)).setZ(bk.zs); root.add(cg);
+        const cs = add(new THREE.CylinderGeometry(0.09, 0.09, nb * GAP + 0.3, 12), M.crank, cg); cs.rotation.x = Math.PI / 2;
+        for (let j = 0; j < nb * 2; j++) { const lb = add(new THREE.BoxGeometry(0.28, 0.14, 0.09), M.crank, cg); lb.position.z = -half + Math.floor(j / 2) * GAP + (j % 2 ? 0.14 : -0.14); lb.rotation.z = j * Math.PI / 2; lb.position.x = 0.05; }
+        cams.push(cg);
+      }
+    }
+    if (E.vt === 'OHV') {   // 블록 안 캠축 1개(V 골짜기 / 직렬은 옆)
+      const cg = new THREE.Group(); cg.position.copy(ohvCam()); root.add(cg);
+      const cs = add(new THREE.CylinderGeometry(0.11, 0.11, nb * GAP + 0.4, 12), M.crank, cg); cs.rotation.x = Math.PI / 2;
+      for (let j = 0; j < E.n * 2; j++) { const lb = add(new THREE.BoxGeometry(0.3, 0.15, 0.08), M.crank, cg); lb.position.z = -half + Math.floor(j / (E.inline ? 2 : 4)) * GAP + ((j % 4) - 1.5) * 0.11; lb.rotation.z = j * Math.PI / 2.7; lb.position.x = 0.05; }
+      cams.push(cg);
     }
     if (E.balance) {   // 크랭크 아래 밸런스 샤프트(크랭크와 반대로 1:1) + 앞쪽 기어 한 쌍
       const bg = new THREE.Group(); bg.position.set(0, -0.85, 0); root.add(bg);
@@ -308,7 +383,7 @@ export function mount(view, ui) {
       post.scene.add(q);
     }
     view.dataset.kind = k;
-    if (ui.note) ui.note.textContent = E.note || '';
+    if (ui.note) { const ev = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); ui.note.innerHTML = ev(E.note || '') + '<br><b>밸브 구동</b> ' + ev(VTXT[E.vt] + (VTX[engName] || '')) + (E.snd.txt ? '<br><b>소리</b> ' + ev(E.snd.txt) : ''); }
     legend();
     resize();
     pose(); draw();
@@ -422,6 +497,7 @@ export function mount(view, ui) {
       for (const [v, h] of [[c.vEx, lift(270)], [c.vIn, lift(450)]]) {
         v.position.copy(v.userData.base).addScaledVector(v.userData.va, -h);
         v.userData.spr.scale.y = SPRING - h;   // 열릴수록 스프링이 눌린다
+        if (v.userData.pr) v.userData.pr.position.copy(v.userData.pr.userData.base).addScaledVector(v.userData.pr.userData.dir, h * 0.9);   // OHV 푸시로드
       }
       c.ph = ph;
       if (ph < lastPh) { lastPh = ph; last = c; }
@@ -613,18 +689,17 @@ export function mount(view, ui) {
   function exVariants() {
     if (snd.exE === E) return snd.ex;
     const ac = snd.ac, sr = ac.sampleRate, n = Math.round(sr * 0.05);
-    const pipe = E.rotary ? 150 : (E.v === 90 && E.n === 8) ? 72 : E.stroke || E.n <= 2 ? 135 : E.n >= 10 ? 105 : 92;   // 머플러 공명
-    const hdr = E.rotary ? 1100 : E.stroke ? 820 : 560 + E.n * 12;   // 헤더(배기 다기관) 울림
+    const S = E.snd || {}, pipe = S.pipe || 92, hdr = S.hdr || 600, tau = (S.tau || 20) / 1000, gasA = S.gas == null ? (E.rotary ? 0.9 : 0.6) : S.gas;   // 엔진별 머플러 공명·헤더 울림
     snd.ex = [0, 1, 2, 3].map(() => {
       const b = ac.createBuffer(1, n, sr), d = b.getChannelData(0); let lp = 0;
       const ph1 = Math.random() * 0.4, ph2 = Math.random() * 6;
       for (let i = 0; i < n; i++) {
         const t = i / sr;
         const blow = (1 - Math.exp(-t / 0.0005)) * Math.exp(-t / 0.0055);                 // 압력 파열
-        const ring = Math.sin(2 * Math.PI * pipe * t + ph1) * Math.exp(-t / 0.02);          // 머플러 공명
+        const ring = Math.sin(2 * Math.PI * pipe * t + ph1) * Math.exp(-t / tau);           // 머플러 공명
         const head = Math.sin(2 * Math.PI * hdr * t + ph2) * Math.exp(-t / 0.006);          // 헤더 울림
         lp += 0.25 * ((Math.random() * 2 - 1) - lp);                                        // 걸러진 가스 잡음
-        d[i] = blow * 0.9 + ring * 0.5 + head * (E.rotary ? 0.35 : 0.22) + lp * Math.exp(-t / 0.004) * (E.rotary ? 0.9 : 0.6);
+        d[i] = blow * 0.9 + ring * 0.5 + head * (E.rotary ? 0.35 : 0.22) + lp * Math.exp(-t / 0.004) * gasA;
       }
       return b;
     });
@@ -654,9 +729,13 @@ export function mount(view, ui) {
       if (tEv > horizon) { snd.aTh = (snd.aTh + (horizon - snd.aT) * degS) % 720; snd.aT = horizon; break; }
       snd.aTh = nx.a; snd.aT = tEv;
       if (lim) continue;   // 리미터: 연료 차단 → 폭발 없음
-      const jit = 0.85 + Math.random() * 0.3 * (real < idle * 1.3 ? 1.6 : 1);   // 공회전은 더 거칠게
+      const S = E.snd || {}, rough = S.rough || 0;
+      let jit = 0.85 + Math.random() * 0.3 * (real < idle * 1.3 ? 1.6 : 1) + (Math.random() - 0.5) * rough;   // 공회전·불균등 엔진은 더 거칠게
+      if (S.idleBrap && real < idle * 1.5 && Math.random() < 0.35) jit *= 0.35 + Math.random() * 0.4;   // 로터리 공회전 브랍
+      const dly = S.delay ? (S.delay[(cyls[nx.i] ? cyls[nx.i].num : 1) - 1] || 0) / degS : 0;   // 부등장 헤더: 배기 도착 지연
+      if (S.tick && Math.random() < 0.8) playAt(tickBuf(), 0.03 * S.tick, 1.3 + Math.random() * 0.2, tEv - 0.004, snd.bus[nx.b]);   // 직분사 인젝터
       const g = 0.5 * norm * (0.45 + 0.65 * thrF + 0.3 * Math.max(0, snd.load)) * (overrun ? 0.4 : 1) * (snd.cylAmp[nx.i % snd.cylAmp.length] || 1) * jit;
-      playAt(ex[(Math.random() * 4) | 0], g, 0.98 + (nx.i % 4) * 0.012 + Math.random() * 0.01, tEv, snd.bus[nx.b]);
+      playAt(ex[(Math.random() * 4) | 0], g, 0.98 + (nx.i % 4) * 0.012 + Math.random() * 0.01, tEv + dly, snd.bus[nx.b]);
     }
   }
 
@@ -676,17 +755,19 @@ export function mount(view, ui) {
     snd.muffler.gain.setTargetAtTime(isV8 ? 8.5 : E.rotary ? 2.0 : 5.0, now, 0.1);
 
     // 스로틀 부하에 따른 Lowpass 개방
-    const targetCutoff = Math.max(950, Math.min(5200, 1250 + r240 * 6.5 + Math.max(0, snd.load) * 1800 + (vt ? 900 : 0)));   // VTEC: 흡기음이 날카로워짐
+    const SS = E.snd || {};
+    const targetCutoff = Math.max(950, Math.min(5200, 1250 + r240 * 6.5 + Math.max(0, snd.load) * 1800 + (vt ? 900 : 0) + (SS.bright || 0)));   // VTEC: 흡기음이 날카로워짐
     snd.lp.frequency.setTargetAtTime(targetCutoff, now, 0.06);
 
     const loadBoost = 1.0 + Math.max(0, snd.load) * 0.35;
     snd.out.gain.setTargetAtTime(paused ? 0 : 0.9 * v * loadBoost, now, 0.04);
-    snd.air.gain.setTargetAtTime(paused ? 0 : (0.02 + 0.06 * r240 / 240), now, 0.08);
+    snd.air.gain.setTargetAtTime(paused ? 0 : (0.02 + 0.06 * r240 / 240) * (SS.induct || 1) * (vt ? 1.8 : 1), now, 0.08);   // 흡기음(VTEC 때 커짐)
 
     // 레이스 터보 & 직선 기어 와인
-    snd.turbo.gain.setTargetAtTime(paused || !E.race ? 0 : 0.012 + 0.045 * r240 / 240, now, 0.08);
+    const tb = SS.turbo || 0;
+    snd.turbo.gain.setTargetAtTime(paused || !tb ? 0 : tb * (0.006 + 0.05 * r240 / 240) * (0.4 + 0.6 * Math.max(0, snd.load + 0.5)), now, 0.08);   // 터보 휘슬: 부하가 걸릴수록
     snd.tOsc.frequency.setTargetAtTime(950 + r240 * 9, now, 0.15);
-    snd.gear.gain.setTargetAtTime(paused || !E.race ? 0 : 0.006 + 0.015 * r240 / 240, now, 0.08);
+    snd.gear.gain.setTargetAtTime(paused || !SS.whine ? 0 : 0.006 + 0.015 * r240 / 240, now, 0.08);   // 기어·전기 모터 윙
     snd.gOsc.frequency.setTargetAtTime(1400 + r240 * 12, now, 0.15);
 
     if (paused) return;
@@ -709,7 +790,7 @@ export function mount(view, ui) {
     // 건식 클러치(두카티 V4R): 낮은 회전에서 찰랑거림
     if (E.dry && real < 4000 && Math.random() < (dt || 0.016) * 9) playAt(clutchBuf(), 0.05, 0.95 + Math.random() * 0.12, now + Math.random() * 0.03);
     // 급감속(스로틀 닫고 회전 높음): 배기 오버런 팝·크래클
-    if (snd.load < -0.12 && real > (E.idle || 700) * 1.8 && Math.random() < (dt || 0.016) * 7) playAt(popBuf(), 0.3, 0.85 + Math.random() * 0.35, now + Math.random() * 0.04);
+    if (snd.load < -0.12 && real > (E.idle || 700) * 1.8 && Math.random() < (dt || 0.016) * 7 * ((E.snd || {}).pops || 1)) playAt(popBuf(), 0.3, 0.85 + Math.random() * 0.35, now + Math.random() * 0.04);
   }
 
   function setSound(v) {
