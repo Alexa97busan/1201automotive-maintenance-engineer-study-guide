@@ -1440,3 +1440,23 @@ html.dm-phone .dm-wg-engine { width: 100% !important; }
 @media (prefers-reduced-motion: reduce) { .dm-wg-engine.e-lim .wg-e-tach { animation: none; } }
 .dm-wg-engine .wg-e-ctl label { white-space: nowrap; }
 .dm-wg-engine .wg-e-cv { width: 26px; }
+
+/* 엔진 위젯 원형 타코미터 */
+.dm-wg-engine .wg-e-gauge { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; }
+.dm-wg-engine .wg-e-tacho { width: 118px; height: 118px; flex: none; overflow: visible; }
+.dm-wg-engine .tc-face { fill: rgba(127,127,127,.12); stroke: currentColor; stroke-width: 1.5; }
+.dm-wg-engine .tc-red { fill: none; stroke: #E0242B; stroke-width: 6; opacity: .9; }
+.dm-wg-engine .tc-mj { stroke: currentColor; stroke-width: 2.2; }
+.dm-wg-engine .tc-mn { stroke: currentColor; stroke-width: 1; opacity: .7; }
+.dm-wg-engine .tc-rd { stroke: #E0242B; fill: #E0242B; }
+.dm-wg-engine .tc-n { fill: currentColor; font-size: 10px; font-weight: 700; text-anchor: middle; dominant-baseline: central; font-family: inherit; }
+.dm-wg-engine .tc-u { fill: currentColor; font-size: 7px; text-anchor: middle; opacity: .7; font-family: inherit; }
+.dm-wg-engine .tc-nd line { stroke: #FF3B1F; stroke-width: 2.6; stroke-linecap: round; }
+.dm-wg-engine .tc-nd circle { fill: currentColor; stroke: #FF3B1F; stroke-width: 1.5; }
+.dm-wg-engine .wg-e-gi { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.dm-wg-engine .wg-e-gr { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+.dm-wg-engine .wg-e-gi span { font-size: 10px; opacity: .7; }
+.dm-wg-engine .wg-e-gi em { font-style: normal; font-size: 11px; font-weight: 700; margin-top: 4px; }
+.dm-wg-engine.e-red .wg-e-gr, .dm-wg-engine.e-red .wg-e-gi em { color: #E0242B; }
+.dm-wg-engine.e-lim .wg-e-tacho { animation: wgLim .1s steps(2) infinite; }
+html[data-theme="matrix"] .dm-wg-engine .tc-nd line { stroke: #00FF41; }
