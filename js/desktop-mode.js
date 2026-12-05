@@ -1561,6 +1561,26 @@
   }
 
   // 정해진 테마로 바꾸기 (테마 바꾸기 아이콘·설정의 테마 카드 모두 이 애니메이션을 탄다)
+  /* 킬빌(복수극) 테마로 바꿀 때: 칼이 화면을 대각선으로 벤다 → 위 조각이 베인 선을 따라 스르륵 미끄러져 내려간다
+   * → 두 조각이 위·아래로 갈라져 떨어져 나가고, 그 뒤에 새 테마 바탕이 드러난다 → 아이콘·창이 새 테마로 살짝 떠오른다.
+   * 1단계는 테마를 아직 바꾸지 않은 채(옛 화면) View Transition 을 걸어, 옛 화면 사진(old)=위 조각, 지금 화면(new, 아직 옛 테마)=아래 조각으로 쓴다.
+   * 조각 사이로 보이는 바탕(::view-transition 배경)은 새 테마 바탕이다. 모양·시간은 styles-desktop.css 의 html.rc1 규칙. */
+  function reelCut(next, apply) {
+    const root = document.documentElement;
+    const fx = buildFx(next, '', null);
+    const CLS = ['rc1', 'rc-hide', 'rc2', 'rc-reel', 'rc-noir', 'rc-veil'];
+    const end = () => { fx.remove(); CLS.forEach((c) => root.classList.remove(c)); sweeping = false; };
+    root.classList.add('rc1', 'rc-' + next);
+    const vt = document.startViewTransition(() => { document.body.appendChild(fx); });
+    const hide = setTimeout(() => root.classList.add('rc-hide'), 2450);   // 조각이 거의 화면 밖으로 나간 뒤 옛 화면을 숨겨 바탕만 남긴다
+    vt.finished.then(() => {
+      clearTimeout(hide); root.classList.add('rc-hide'); root.classList.remove('rc1'); fx.remove();
+      root.classList.add('rc2');
+      const vt2 = document.startViewTransition(() => { root.classList.remove('rc-hide'); apply(); });
+      vt2.finished.then(end, end);
+    }, end);
+  }
+
   function switchTheme(next) {
     if (!window.THEME || sweeping) return;
     if (next === window.THEME.get().theme) return;
@@ -1574,6 +1594,7 @@
     if (reduce) { apply(); return; }
     if (next === 'ios') { iosUnlock(apply); return; }
     sweeping = true;
+    if ((next === 'reel' || next === 'noir' || next === 'veil') && document.startViewTransition) { reelCut(next, apply); return; }
     let cols = null;
     if (next === 'matrix') {
       // 매트릭스: 그라데이션 없이 레인 줄기가 지나간 칸만 새 화면으로 바뀐다 (SVG 마스크의 칸별 SMIL 애니메이션)

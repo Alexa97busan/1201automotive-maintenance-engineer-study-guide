@@ -1963,3 +1963,36 @@ html[data-theme="ios"] .dm-wg .wg-g-pic { border-radius: 10px; border: 1px solid
 .dm-wg .wg-t-card.back .wg-t-face { text-align: left; }
 .dm-wg .wg-t-card.back .wg-t-def { font-weight: 600; }
 .dm-wg .wg-t-x { font-size: 12px; line-height: 1.5; } .dm-wg .wg-t-x b { font-size: 11px; font-weight: 700; margin-right: 4px; opacity: .7; }
+
+/* ---------- 킬빌 테마로 바꿀 때: 칼로 벤 화면의 위 조각이 베인 선을 따라 미끄러져 내려간 뒤 두 조각이 갈라져 떨어진다 (js reelCut) ----------
+ * 베인 선 = 화면 중심을 지나는 -38° 선(#theme-fx .ts-axis 와 같음). 위 조각 = 옛 화면 사진(old), 아래 조각 = 아직 옛 테마인 지금 화면(new). */
+html.rc-reel { --rc-bg: linear-gradient(rgba(242,185,0,.16), rgba(242,185,0,.16)), url("assets/reel/western.webp") center / cover no-repeat, #FFD400; }
+html.rc-noir { --rc-bg: url("assets/reel/wall-noir.svg?v=1") right center / cover no-repeat, #050505; }
+html.rc-veil { --rc-bg: url("assets/reel/wall-veil.svg?v=2") right center / cover no-repeat, #F4F4F2; }
+html.rc1::view-transition { background: var(--rc-bg); background-blend-mode: multiply, normal, normal; }
+html.rc1::view-transition-group(root), html.rc1::view-transition-group(theme-fx), html.rc1::view-transition-new(theme-fx) { animation: none; }
+html.rc1::view-transition-old(root), html.rc1::view-transition-new(root) { mix-blend-mode: normal; opacity: 1; filter: drop-shadow(0 0 18px rgba(0,0,0,.55)); }
+html.rc1::view-transition-old(root) { z-index: 2; animation: rcTop 2600ms both;
+  -webkit-mask: linear-gradient(142deg, #000 calc(50% - .6px), transparent calc(50% + .6px)); mask: linear-gradient(142deg, #000 calc(50% - .6px), transparent calc(50% + .6px)); }
+html.rc1::view-transition-new(root) { z-index: 1; animation: rcBot 2600ms both;
+  -webkit-mask: linear-gradient(142deg, transparent calc(50% - .6px), #000 calc(50% + .6px)); mask: linear-gradient(142deg, transparent calc(50% - .6px), #000 calc(50% + .6px)); }
+/* 0~0.7초 칼이 지나감(맞는 순간 살짝 흔들림) → 0.7~1.45초 위 조각이 선을 따라 왼쪽 아래로 스르륵 → 잠깐 멈춤 → 1.65초부터 갈라져 떨어짐 */
+@keyframes rcTop {
+  0%, 14% { transform: translate(0, 0); } 16% { transform: translate(-4px, 3px); } 18% { transform: translate(3px, -2px); }
+  20%, 27% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.45, 0, .35, 1); }
+  56% { transform: translate(-5.5vmin, 4.3vmin); }
+  63% { transform: translate(-5.5vmin, 4.3vmin); animation-timing-function: cubic-bezier(.55, 0, .85, .45); }
+  100% { transform: translate(calc(-5.5vmin - 52vmax), calc(4.3vmin - 66vmax)) rotate(-9deg); } }
+@keyframes rcBot {
+  0%, 14% { transform: translate(0, 0); } 16% { transform: translate(-4px, 3px); } 18% { transform: translate(3px, -2px); }
+  20%, 63% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.55, 0, .85, .45); }
+  100% { transform: translate(46vmax, 74vmax) rotate(6deg); } }
+/* 효과 층: 칼·베인 빛줄기·핏방울만 (다른 테마용 띠·이름·벌어지는 단면은 숨김) */
+html.rc1 #theme-fx :is(.ts-band, .ts-name, .ts-lip) { display: none; }
+html.rc1 #theme-fx .ts-slash { animation: rcSlash 2600ms linear both; }
+@keyframes rcSlash { 0%, 3% { transform: scaleX(0); opacity: 1; animation-timing-function: cubic-bezier(.9, 0, .1, 1); } 18% { transform: scaleX(1); opacity: 1; }
+  27% { opacity: .55; } 56% { opacity: .55; } 64%, 100% { transform: scaleX(1); opacity: 0; } }
+/* 조각이 다 떨어진 뒤: 옛 화면을 숨기고 바탕만 → 새 테마 화면이 살짝 떠오름 */
+html.rc-hide { background: var(--rc-bg) !important; background-blend-mode: multiply, normal, normal !important; }
+html.rc-hide body { visibility: hidden; }
+html.rc2::view-transition-old(root), html.rc2::view-transition-new(root) { animation-duration: 500ms; }

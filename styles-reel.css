@@ -453,7 +453,7 @@ html.embed body { background-color: #F1E4C2; background-image: radial-gradient(e
 .q-stem { background: linear-gradient(90deg, rgba(244,194,13,.16), transparent 70%); }
 
 /* ===== 기본 바탕: 얼룩진 노란 벽 + 세로로 선 일본도 (assets/reel/wall-katana.svg, 직접 그림) ===== */
-#live-reel .lr-wall { position: absolute; inset: 0; background: url("assets/reel/wall-western.svg?v=1") right center / cover no-repeat; }
+#live-reel .lr-wall { position: absolute; inset: 0; background: linear-gradient(rgba(242,185,0,.16), rgba(242,185,0,.16)), url("assets/reel/western.webp") center / cover no-repeat; background-blend-mode: multiply, normal; }   /* 서부극 그림(칼 없음). 칼은 테마 바꿀 때 화면을 베는 연출에 씀 */
 #live-reel .lr-wall::after { content: "合格 · VOL.1"; position: absolute; left: 340px; bottom: 70px; font: 700 26px/1 'Hahmlet', serif; letter-spacing: .12em; color: rgba(110,80,0,.32); }
 #live-reel .lr-type, #live-reel .lr-cut, #live-reel .lr-splat, #live-reel .lr-katana, #live-reel .lr-panel,
 #live-reel .lr-vert, #live-reel .lr-epigraph, #live-reel .lr-halftone { display: none; }
