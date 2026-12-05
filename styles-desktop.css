@@ -1482,3 +1482,28 @@ html.dm-phone .dm-wg-rz { display: none; }
 .dm-wg-flash { animation: wgFlash .7s ease-out; }
 @keyframes wgFlash { 0% { transform: scale(.96); filter: brightness(1.25); } 100% { transform: none; filter: none; } }
 @media (prefers-reduced-motion: reduce) { .dm-wg-flash { animation: none; } }
+
+/* 위젯 창 단추: _ 최소화 · □ 최대화 · × 끄기 (다른 창과 같은 순서) */
+.dm-wg-ctl { display: flex; align-items: center; gap: 3px; margin-left: auto; flex: none; }
+.dm-wg-m { all: unset; cursor: pointer; width: 18px; height: 18px; line-height: 18px; text-align: center; font-size: 13px; opacity: .65; }
+.dm-wg-m:hover { opacity: 1; }
+.dm-wg-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme="win"] .dm-wg-m { background: #C0C0C0; color: #000000; width: 16px; height: 14px; line-height: 13px; font-size: 11px; font-weight: 700; opacity: 1; box-shadow: inset -1px -1px 0 #000, inset 1px 1px 0 #FFF, inset -2px -2px 0 #808080; }
+html[data-theme="ios"] .dm-wg-x, html[data-theme="mac"] .dm-wg-x { position: static; }
+html[data-theme="mac"] .dm-wg-m { background: #FFFFFF; border: 2px solid #000; width: 12px; height: 12px; line-height: 11px; font-size: 10px; opacity: 1; color: #000; }
+html[data-theme="matrix"] .dm-wg-m { color: var(--matrix-phosphor, #00FF41); }
+/* 최소화: 제목줄만 */
+.dm-wg.dm-wg-mini { height: auto !important; }
+.dm-wg.dm-wg-mini > .dm-wg-b, .dm-wg.dm-wg-mini > .dm-wg-rz { display: none; }
+/* 최대화: 바탕화면 가득(작업표시줄 위) */
+.dm-wg.dm-wg-maxi { left: 8px !important; top: 8px !important; width: calc(100vw - 16px) !important; height: calc(100vh - 64px) !important; display: flex; flex-direction: column; z-index: 50; }
+.dm-wg.dm-wg-maxi > .dm-wg-rz { display: none; }
+.dm-wg.dm-wg-maxi > .dm-wg-b { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.dm-wg-engine.dm-wg-maxi .wg-e-view { flex: 1 1 auto; height: auto !important; min-height: 240px; }
+.dm-wg-engine.dm-wg-maxi .wg-e-view ~ * { flex: none; }
+.dm-wg.dm-wg-maxi .dm-wg-h { cursor: default; }
+/* 마력 표시 */
+.dm-wg-engine .wg-e-hp { font-size: 11px; margin-top: 3px; white-space: nowrap; }
+.dm-wg-engine .wg-e-hpn { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dm-wg-engine .wg-e-hpm { font-style: normal; opacity: .7; }
+.dm-wg-engine.e-vtec .wg-e-hpm { color: #E0242B; opacity: 1; font-weight: 700; }

@@ -21,7 +21,7 @@
     const el = document.createElement('section');
     el.className = 'dm-wg dm-wg-' + id;
     el.dataset.wg = id;
-    el.innerHTML = '<header class="dm-wg-h"><span class="dm-wg-t">' + title + '</span><button type="button" class="dm-wg-x" aria-label="이 위젯 끄기" title="이 위젯 끄기 (바탕화면 우클릭 메뉴에서 다시 켬)">×</button></header><div class="dm-wg-b">' + body + '</div>';
+    el.innerHTML = '<header class="dm-wg-h"><span class="dm-wg-t">' + title + '</span><span class="dm-wg-ctl"><button type="button" class="dm-wg-m" data-wact="min" aria-label="최소화" title="최소화 (제목줄만 남김)">_</button><button type="button" class="dm-wg-m" data-wact="max" aria-label="최대화" title="최대화 (제목줄 더블클릭)">□</button><button type="button" class="dm-wg-x" aria-label="이 위젯 끄기" title="이 위젯 끄기 (바탕화면 우클릭 메뉴에서 다시 켬)">×</button></span></header><div class="dm-wg-b">' + body + '</div>';
     el.insertAdjacentHTML('beforeend', ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => '<span class="dm-wg-rz dm-wg-rz-' + d + '" data-d="' + d + '" aria-hidden="true" title="끌어서 크기 조절 · 두 번 눌러 원래 크기"></span>').join(''));
     layer.appendChild(el);
     return el;
@@ -163,10 +163,10 @@
   }
 
   /* ---------- 4. 엔진 3D (three.js, 처음 보일 때 불러옴) ---------- */
-  const ewg = make('engine', '엔진 3D', '<div class="wg-e-tabs">' + ['I2', 'I3', 'I4', 'I5', 'I6', 'BM6', 'I8', 'V2', 'V4', 'DV4', 'DV4R', 'V4T', 'V4N', 'VR6', 'V6', 'MB6', 'AU6', 'LX6', 'V8', 'V10', 'V12', 'B4', 'B6', 'W12', 'W16', 'R2'].map((n) => { const T = { V4: ['V4', '포르쉐 919식 90° V4 · DOHC · 터보 · MGU-K'], V4T: ['60°V4', '포드 타우누스식 60° V4 · 밸런스 샤프트'], V4N: ['협각V4', '란치아 풀비아식 협각 V4'], VR6: ['VR6', '폭스바겐식 협각 V6'], B4: ['수평4', '수평대향(박서) 4기통'], B6: ['수평6', '포르쉐 911식 수평대향 6기통'], W12: ['W12', '폭스바겐 W12 (VR6 × 2)'], W16: ['W16', '부가티 W16 (VR8 × 2)'], R2: ['로터리', '마쓰다 13B 2로터 방켈'], BM6: ['BMW6', 'BMW B58 직렬6 (BMW는 양산 V6 없음)'], MB6: ['벤츠V6', '메르세데스-벤츠 M276 60° V6'], AU6: ['아우디V6', '아우디 EA839 3.0 TFSI 90° V6'], LX6: ['렉서스V6', '렉서스 2GR-FSE 60° V6'], I2: ['I2', '피아트 트윈에어식 병렬 2기통'], I8: ['I8', '직렬 8기통'], DV4: ['두카티V4', '두카티 파니갈레 V4 1,103cc'], DV4R: ['V4R', '두카티 파니갈레 V4R 998cc'] }[n] || [n, '']; return '<button type="button" class="wg-btn wg-e-tab' + (n === 'V8' ? ' on' : '') + '" data-eng="' + n + '" aria-pressed="' + (n === 'V8') + '"' + (T[1] ? ' title="' + T[1] + '"' : '') + '>' + T[0] + '</button>'; }).join('') + '</div>'
+  const ewg = make('engine', '엔진 3D', '<div class="wg-e-tabs">' + ['I2', 'I3', 'I4', 'VT', 'I5', 'I6', 'BM6', 'I8', 'V2', 'V4', 'DV4', 'DV4R', 'V4T', 'V4N', 'VR6', 'V6', 'MB6', 'AU6', 'LX6', 'V8', 'V10', 'V12', 'B4', 'B6', 'W12', 'W16', 'R2'].map((n) => { const T = { V4: ['V4', '포르쉐 919식 90° V4 · DOHC · 터보 · MGU-K'], V4T: ['60°V4', '포드 타우누스식 60° V4 · 밸런스 샤프트'], V4N: ['협각V4', '란치아 풀비아식 협각 V4'], VR6: ['VR6', '폭스바겐식 협각 V6'], B4: ['수평4', '수평대향(박서) 4기통'], B6: ['수평6', '포르쉐 911식 수평대향 6기통'], W12: ['W12', '폭스바겐 W12 (VR6 × 2)'], W16: ['W16', '부가티 W16 (VR8 × 2)'], R2: ['로터리', '마쓰다 13B 2로터 방켈'], VT: ['VTEC', '혼다 B16B 직렬4 DOHC VTEC (시빅 타입R EK9)'], BM6: ['BMW6', 'BMW B58 직렬6 (BMW는 양산 V6 없음)'], MB6: ['벤츠V6', '메르세데스-벤츠 M276 60° V6'], AU6: ['아우디V6', '아우디 EA839 3.0 TFSI 90° V6'], LX6: ['렉서스V6', '렉서스 2GR-FSE 60° V6'], I2: ['I2', '피아트 트윈에어식 병렬 2기통'], I8: ['I8', '직렬 8기통'], DV4: ['두카티V4', '두카티 파니갈레 V4 1,103cc'], DV4R: ['V4R', '두카티 파니갈레 V4R 998cc'] }[n] || [n, '']; return '<button type="button" class="wg-btn wg-e-tab' + (n === 'V8' ? ' on' : '') + '" data-eng="' + n + '" aria-pressed="' + (n === 'V8') + '"' + (T[1] ? ' title="' + T[1] + '"' : '') + '>' + T[0] + '</button>'; }).join('') + '</div>'
     + '<div class="wg-e-view"><span class="wg-e-hint">끌어서 돌리기 · 휠로 확대</span></div>'
     + '<div class="wg-e-info"></div><div class="wg-e-order"></div><div class="wg-e-leg"></div><p class="wg-e-note"></p>'
-    + '<div class="wg-e-gauge"><svg class="wg-e-tacho" viewBox="0 0 120 120" role="img" aria-label="회전계"></svg><div class="wg-e-gi"><b class="wg-e-gr">0</b><span>r/min</span><small class="wg-e-cmp"></small><em class="wg-e-tl"></em></div></div>'
+    + '<div class="wg-e-gauge"><svg class="wg-e-tacho" viewBox="0 0 120 120" role="img" aria-label="회전계"></svg><div class="wg-e-gi"><b class="wg-e-gr">0</b><span>r/min</span><span class="wg-e-hp"><b class="wg-e-hpn">0</b> 마력 <i class="wg-e-hpm"></i></span><small class="wg-e-cmp"></small><em class="wg-e-tl"></em></div></div>'
     + '<div class="wg-row wg-e-ctl"><label title="스로틀: 목표 회전수">스로틀 <input type="range" class="wg-e-rpm" min="650" max="6800" step="50" value="650" aria-label="엔진 회전수"></label><span class="wg-e-rv">650</span>'
     + '<button type="button" class="wg-btn" data-act="epause" aria-label="멈춤/재생">❚❚</button><button type="button" class="wg-btn" data-act="estep" aria-label="30도 돌리기">▶|</button></div>'
     + '<div class="wg-row wg-e-ctl"><label title="화면 속 엔진이 실제 회전 속도의 몇 %로 도는지">속도 <input type="range" class="wg-e-spd" min="0" max="100" step="1" value="100" aria-label="화면 속도 비율"></label><span class="wg-e-rv wg-e-sv">100%</span></div>'
@@ -184,7 +184,7 @@
   const rpmEl = ewg.querySelector('.wg-e-rpm');
   // 원형 타코미터: 240° 눈금(1,000rpm 큰 눈금·숫자, 500 작은 눈금), 레드존 호, 바늘은 실제 rpm
   const tacho = ewg.querySelector('.wg-e-tacho');
-  let gMax = 8000, lastTxt = '';
+  let gMax = 8000, lastTxt = '', lastHp = -1;
   const ang = (v) => (150 + 240 * Math.min(1.02, v / gMax)) * Math.PI / 180;
   const pt = (v, r) => [60 + r * Math.cos(ang(v)), 60 + r * Math.sin(ang(v))].map((x) => x.toFixed(2));
   function drawTacho(e) {
@@ -199,9 +199,10 @@
     h += '<text class="tc-u" x="60" y="84">×1000</text><g class="tc-nd"><line x1="60" y1="60" x2="104" y2="60"/><circle cx="60" cy="60" r="5"/></g>';
     tacho.innerHTML = h;
   }
-  function onRpm(r, cut) {   // 엔진 loop 가 매 프레임 실제 rpm 을 알려 준다
+  function onRpm(r, cut, x) {   // 엔진 loop 가 매 프레임 실제 rpm 을 알려 준다
     if (!ENG) return;
     tacho.querySelector('.tc-nd').setAttribute('transform', 'rotate(' + (150 + 240 * Math.min(1.02, r / gMax)).toFixed(1) + ' 60 60)');
+    if (x) { const h = Math.round(x.hp); if (h !== lastHp) { lastHp = h; ewg.querySelector('.wg-e-hpn').textContent = h.toLocaleString('ko-KR'); ewg.querySelector('.wg-e-hpm').textContent = '/ 최대 ' + x.max.toLocaleString('ko-KR') + (x.vtec === null ? '' : x.vtec ? ' · VTEC 작동' : ' · 저속 캠'); ewg.classList.toggle('e-vtec', !!x.vtec); } }
     const red = r >= ENG.red, txt = Math.round(r / 10) * 10;
     if (txt + '' + red + cut !== lastTxt) {
       lastTxt = txt + '' + red + cut;
@@ -233,13 +234,13 @@
   function rpmFor(n) {   // 엔진을 바꾸면 공회전~리미터로 범위를 다시 잡고 공회전부터
     const e = ENG = (window.__ENGS || {})[n]; if (!e) return;
     rpmEl.min = e.idle; rpmEl.max = e.lim; rpmEl.step = e.lim > 10000 ? 100 : 50; rpmEl.value = e.idle;
-    drawTacho(e); lastTxt = ''; tach(); if (eng && eng.resetRpm) eng.resetRpm();
+    drawTacho(e); lastTxt = ''; lastHp = -1; tach(); if (eng && eng.resetRpm) eng.resetRpm();
   }
   const engView = ewg.querySelector('.wg-e-view');
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261205e1', document.baseURI).href).then((m) => {
+    import(new URL('js/engine3d.js?v=20261205f1', document.baseURI).href).then((m) => {
       window.__ENGS = m.ENGS;
       eng = m.mount(engView, { info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note'), onRpm });
       rpmFor((ewg.querySelector('.wg-e-tab.on') || {}).dataset ? ewg.querySelector('.wg-e-tab.on').dataset.eng : 'V8');
@@ -295,6 +296,7 @@
     if (!wg) return;
     e.stopPropagation();
     const rz = e.target.closest('.dm-wg-rz');
+    if (wg.classList.contains('dm-wg-maxi') && !e.target.closest('button')) return;
     if (!isPhone() && e.button === 0 && rz) {   // 네 모서리·네 변을 끌어 크기 조절(왼쪽·위쪽은 자리도 함께 옮김)
       e.preventDefault();
       const d = rz.dataset.d, isE = wg === ewg, v = isE ? wg.querySelector('.wg-e-view') : null;
@@ -336,9 +338,16 @@
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
   });
   layer.addEventListener('contextmenu', (e) => { if (e.target.closest('.dm-wg')) e.stopPropagation(); });
+  function maxi(wg) {
+    const on = !wg.classList.contains('dm-wg-maxi');
+    wg.classList.remove('dm-wg-mini'); wg.classList.toggle('dm-wg-maxi', on); layer.appendChild(wg);
+    const mb = wg.querySelector('[data-wact="max"]'); mb.textContent = on ? '❐' : '□'; mb.title = on ? '이전 크기로' : '최대화 (제목줄 더블클릭)';
+    const nb = wg.querySelector('[data-wact="min"]'); nb.textContent = '_';
+  }
   layer.addEventListener('dblclick', (e) => {
     if (!e.target.closest('.dm-wg')) return;
     e.stopPropagation();
+    if (!isPhone() && e.target.closest('.dm-wg-h') && !e.target.closest('button')) { maxi(e.target.closest('.dm-wg')); return; }
     const rz = e.target.closest('.dm-wg-rz'), wg = e.target.closest('.dm-wg');
     if (rz && st.size) { delete st.size[wg.dataset.wg]; save(); sizeOne(wg); place(); }
   });
@@ -347,6 +356,12 @@
     e.stopPropagation();
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.wact) {   // 다른 창처럼 최소화(제목줄만) · 최대화(바탕화면 가득)
+      const wg = b.closest('.dm-wg');
+      if (b.dataset.wact === 'min') { const on = !wg.classList.contains('dm-wg-mini'); wg.classList.remove('dm-wg-maxi'); wg.classList.toggle('dm-wg-mini', on); b.textContent = on ? '▭' : '_'; b.title = on ? '다시 펼치기' : '최소화 (제목줄만 남김)'; }
+      else maxi(wg);
+      return;
+    }
     if (b.classList.contains('dm-wg-x')) { if (isPhone()) sheet(false); else { const id = b.closest('.dm-wg').dataset.wg; st.hide = Object.assign(st.hide || {}, { [id]: true }); if (all.every((w) => st.hide[w.dataset.wg])) st.on = false; save(); apply(); } return; }
     if (b.dataset.act === 'fnext') { fi++; showF(); }
     else if (b.dataset.act === 'fprev') { fi--; showF(); }

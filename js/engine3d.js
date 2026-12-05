@@ -8,32 +8,33 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 
 export const ENGS = {
-  I2: { inertia: 3.5, idle: 900, red: 6000, lim: 6250, n: 2, v: 0, inline: true, order: [1, 2], note: '360° 크랭크 병렬 2기통: 두 피스톤이 함께 오르내리고 360°마다 번갈아 폭발 · 피아트 트윈에어(875cc 터보)' },
-  I3: { idle: 800, red: 6500, lim: 6800, n: 3, v: 0, inline: true, order: [1, 2, 3], note: '1차 우력이 남아 밸런스 샤프트를 자주 씀 · 경차·소형차' },
-  I4: { idle: 750, red: 7000, lim: 7300, n: 4, v: 0, inline: true, order: [1, 3, 4, 2], note: '가장 흔한 배치 · 2차 진동이 남아 큰 배기량은 밸런스 샤프트' },
-  I5: { idle: 800, red: 7000, lim: 7200, n: 5, v: 0, inline: true, order: [1, 2, 4, 5, 3], note: '점화간격 144° · 직렬6보다 짧음 · 아우디·볼보' },
-  I6: { idle: 700, red: 7200, lim: 7500, n: 6, v: 0, inline: true, order: [1, 5, 3, 6, 2, 4], note: '1·2차 관성력과 우력이 모두 상쇄되는 가장 부드러운 직렬 · BMW' },
-  I8: { inertia: 1.6, idle: 500, red: 4000, lim: 4200, n: 8, v: 0, inline: true, order: [1, 6, 2, 5, 8, 3, 7, 4], note: '직렬 8기통: 1930~50년대 고급차(뷰익·패커드·부가티 타입 35)의 엔진 · 너무 길어 크랭크가 비틀려 V8에 자리를 내줌' },
-  V2: { inertia: 7, idle: 1200, red: 10500, lim: 11000, n: 2, v: 90, order: [1, 2], pins: [0], fire: [0, 450], note: '90°면 1차 관성력 상쇄 · 주로 오토바이' },
-  V4: { inertia: 6, idle: 1500, red: 9000, lim: 9300, n: 4, v: 90, order: [1, 3, 2, 4], pins: [0, 180], dohc: true, race: true, info: '90° · DOHC 캠 4개', note: '포르쉐 919 하이브리드형: 90°라 1차 관성력이 스스로 상쇄(밸런스 축 불필요) · V자 골짜기에 싱글 터보, 플라이휠 뒤에 MGU-K(운동에너지 회수 모터) · 헤드·밸브계·배기가 두 벌이라 승용차엔 드묾' },
-  V4T: { inertia: 3, idle: 800, red: 5500, lim: 5800, n: 4, v: 60, order: [1, 3, 2, 4], pins: [0, 180], balance: true, info: '60° · 밸런스 샤프트', note: '포드 타우누스(사브 소네트)형 양산 V4: 60°라 진동이 남아 크랭크와 반대로 도는 밸런스 샤프트 1개가 필요' },
-  V4N: { idle: 850, red: 6500, lim: 6800, n: 4, v: 13, narrow: true, off: 0.25, tilt: 45, order: [1, 3, 4, 2], info: '협각 13° · 헤드 1개 · DOHC', note: '란치아 풀비아: V각을 좁혀 헤드를 1개로 줄이고, 엔진을 45° 눕혀 실음' },
-  VR6: { idle: 750, red: 6500, lim: 6800, n: 6, v: 15, narrow: true, off: 0.25, order: [1, 5, 3, 6, 2, 4], info: '협각 15° · 헤드 1개 · DOHC', note: '폭스바겐 VR6: 직렬6보다 짧고 V6보다 좁아 가로배치에 들어감' },
-  V6: { idle: 700, red: 6500, lim: 6800, n: 6, v: 60, order: [1, 2, 3, 4, 5, 6], note: '60° · 스플릿 핀 크랭크(실린더마다 핀)로 120° 등간격 · 엔진 길이가 짧아 가로배치 앞바퀴굴림 차에 적합 · 1차 우력이 조금 남음' },
-  BM6: { inertia: 4.5, idle: 650, red: 7000, lim: 7200, n: 6, v: 0, inline: true, order: [1, 5, 3, 6, 2, 4], dohc: true, info: 'BMW B58 3.0L 직렬6 · 보어×행정 82×94.6mm · 터보 · DOHC', note: 'BMW는 양산차에 V6를 쓴 적이 없음(시제품만) → 대표 엔진 직렬6 B58로 대신 · 진동이 원래 없어 밸런스 샤프트 불필요' },
-  MB6: { idle: 650, red: 6300, lim: 6500, n: 6, v: 60, bankNum: true, order: [1, 4, 3, 6, 2, 5], dohc: true, info: '벤츠 M276 3.5L 60° V6 · 92.9×86mm · DOHC', note: '벤츠 M276: 이전 M272(90°)를 60°로 좁혀 밸런스 샤프트를 없앰 · 오른쪽 뱅크 1~3, 왼쪽 4~6 · 점화순서는 벤츠 V6 통상 순서(미확인)' },
-  AU6: { idle: 700, red: 6500, lim: 6800, n: 6, v: 90, bankNum: true, order: [1, 4, 3, 6, 2, 5], dohc: true, info: '아우디 EA839 3.0 TFSI 90° V6 · 84.5×89mm · 핫 V 터보 · DOHC', note: '아우디 EA839: 90° 뱅크 사이에 터보를 넣은 핫 V · 스플릿 핀으로 120° 등간격 · 1~3 / 4~6 뱅크 · 점화순서 1-4-3-6-2-5(VW 그룹 V6 공통)' },
-  LX6: { inertia: 4.5, idle: 650, red: 6400, lim: 6600, n: 6, v: 60, order: [1, 2, 3, 4, 5, 6], dohc: true, info: '렉서스 2GR-FSE 3.5L 60° V6 · 94×83mm · D-4S 직분사+포트분사 · DOHC', note: '렉서스(토요타) 2GR-FSE: IS350·GS350 · 홀수 실린더 한쪽, 짝수 반대쪽 뱅크 · 점화순서 1-2-3-4-5-6' },
-  V8: { idle: 650, red: 6500, lim: 6800, n: 8, v: 90, order: [1, 8, 4, 3, 6, 5, 7, 2], pins: [0, 90, 270, 180], swap: true, note: '90° 크로스플레인 크랭크(핀 0·90·270·180°) · 1·2차 관성력 상쇄 · 한 핀에 좌우 로드 2개' },
-  V10: { idle: 800, red: 8250, lim: 8500, n: 10, v: 90, order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9], bankNum: true, note: '90° V10 · 실린더마다 핀을 비켜(스플릿 핀) 72° 등간격 점화 · BMW S85(M5), 아우디·람보르기니 V10' },
-  V12: { inertia: 3.5, idle: 800, red: 8000, lim: 8500, n: 12, v: 60, order: [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10], pins: [0, 240, 120, 120, 240, 0], bankNum: true, note: '60° · 직렬6 두 개를 붙인 완전 균형 · 점화간격 60°로 매우 매끄러움' },
-  B6: { inertia: 5.5, idle: 850, red: 9000, lim: 9200, n: 6, v: 180, order: [1, 6, 2, 4, 3, 5], bankNum: true, info: '수평대향 6기통', note: '포르쉐 911 박서 6: 점화순서 1-6-2-4-3-5, 120° 등간격 · 낮고 짧아 뒤 차축 뒤에 실음' },
-  W12: { inertia: 2.6, idle: 600, red: 6200, lim: 6500, n: 12, w: { vee: 72, vr: 15 }, order: [1, 12, 5, 8, 3, 10, 6, 7, 2, 11, 4, 9], info: 'W12 · 72° × VR 15°', note: '폭스바겐 W12: 15° VR6 두 개를 72°로 붙인 실린더 4줄 · 60° 등간격(72°−60°=12° 핀 비킴) · 벤틀리·폭스바겐 페이톤·아우디 A8' },
-  W16: { inertia: 2.4, idle: 700, red: 6700, lim: 7000, n: 16, w: { vee: 90, vr: 15 }, order: [1, 14, 9, 4, 7, 12, 15, 6, 13, 8, 3, 16, 11, 2, 5, 10], info: 'W16 · 90° × VR 15°', note: '부가티 베이론·시롱 W16: VR8 두 개를 90°로 붙임 · 8.0L 쿼드 터보 · 45° 등간격' },
-  R2: { inertia: 6, idle: 800, red: 9000, lim: 9500, n: 2, rotary: true, order: [1, 2], info: '2로터 · 로터 1/3 속도', gapTxt: '180° (편심축)', note: '마쓰다 13B 로터리(방켈): 삼각 로터가 누에고치 모양 하우징 안을 돌며 세 면이 차례로 흡입·압축·폭발·배기 · 편심축 1회전에 로터마다 1번 폭발 · RX-7·RX-8' },
-  DV4: { inertia: 8, idle: 1200, red: 14500, lim: 15000, n: 4, v: 90, order: [1, 2, 3, 4], pins: [0, 70], stroke: 53.5, desmo: true, pitch: 1.0, info: '1,103cc · 81×53.5', note: '두카티 파니갈레 V4/V4S 데스모세디치 스트라달레: 보어 81 × 스트로크 53.5mm, 약 14,500~15,000rpm · 크랭크핀을 70° 비켜 두 실린더씩 붙어 터지는 트윈 펄스(0·90·290·380°) · 데스모드로믹 밸브(스프링 없이 캠이 닫음) · 습식 슬리퍼 클러치 · 중저회전 토크가 두터운 공도형' },
-  DV4R: { inertia: 9, idle: 1300, red: 16000, lim: 16500, n: 4, v: 90, order: [1, 2, 3, 4], pins: [0, 70], stroke: 48.4, desmo: true, rings: 2, dry: true, pitch: 1.15, info: '998cc · 81×48.4', note: '파니갈레 V4R 데스모세디치 스트라달레 R: WSBK 1,000cc 규정용 숏 스트로크(48.4mm)로 16,000rpm(6단 16,500) · 티타늄(Pankl) 커넥팅 로드·티타늄 흡기 밸브, 링 2개 경량 피스톤, 하이 리프트 캠 · 타원형 대구경 스로틀 · 건식 슬리퍼 클러치(STM EVO-SBK) · 12,000rpm 위에서 뻗는 레이스 성향, 오버홀 주기 짧음' },
-  B4: { idle: 750, red: 6500, lim: 6800, n: 4, v: 180, order: [1, 3, 2, 4], info: '수평대향 180°', note: '박서: 마주 보는 피스톤이 서로 관성력을 상쇄 · 무게중심이 낮음 · 스바루·포르쉐' },
+  I2: { hp: 85, hpAt: 5500, inertia: 3.5, idle: 900, red: 6000, lim: 6250, n: 2, v: 0, inline: true, order: [1, 2], note: '360° 크랭크 병렬 2기통: 두 피스톤이 함께 오르내리고 360°마다 번갈아 폭발 · 피아트 트윈에어(875cc 터보)' },
+  I3: { hp: 120, hpAt: 5500, idle: 800, red: 6500, lim: 6800, n: 3, v: 0, inline: true, order: [1, 2, 3], note: '1차 우력이 남아 밸런스 샤프트를 자주 씀 · 경차·소형차' },
+  I4: { hp: 160, hpAt: 6200, idle: 750, red: 7000, lim: 7300, n: 4, v: 0, inline: true, order: [1, 3, 4, 2], note: '가장 흔한 배치 · 2차 진동이 남아 큰 배기량은 밸런스 샤프트' },
+  VT: { inertia: 6, idle: 900, red: 8400, lim: 9000, vtec: 5800, hp: 182, hpAt: 8200, n: 4, v: 0, inline: true, order: [1, 3, 4, 2], dohc: true, info: '혼다 B16B 1.6L 직렬4 DOHC VTEC · 81×77.4mm · 185PS/8,200rpm', note: '혼다 VTEC: 약 5,800rpm에서 유압 핀이 로커암을 묶어 저속 캠 → 고속 캠(양정·작용각 큼)으로 전환 · 시빅 타입R(EK9, 1997)에 처음 · 같은 계열 B16A: 인테그라·CR-X·시빅 SiR, B18C: 인테그라 타입R, K20: 시빅 타입R(EP3·FD2)·RSX, F20C: S2000' },
+  I5: { hp: 400, hpAt: 7000, idle: 800, red: 7000, lim: 7200, n: 5, v: 0, inline: true, order: [1, 2, 4, 5, 3], note: '점화간격 144° · 직렬6보다 짧음 · 아우디·볼보' },
+  I6: { hp: 300, hpAt: 6500, idle: 700, red: 7200, lim: 7500, n: 6, v: 0, inline: true, order: [1, 5, 3, 6, 2, 4], note: '1·2차 관성력과 우력이 모두 상쇄되는 가장 부드러운 직렬 · BMW' },
+  I8: { hp: 150, hpAt: 3600, inertia: 1.6, idle: 500, red: 4000, lim: 4200, n: 8, v: 0, inline: true, order: [1, 6, 2, 5, 8, 3, 7, 4], note: '직렬 8기통: 1930~50년대 고급차(뷰익·패커드·부가티 타입 35)의 엔진 · 너무 길어 크랭크가 비틀려 V8에 자리를 내줌' },
+  V2: { hp: 205, hpAt: 10500, inertia: 7, idle: 1200, red: 10500, lim: 11000, n: 2, v: 90, order: [1, 2], pins: [0], fire: [0, 450], note: '90°면 1차 관성력 상쇄 · 주로 오토바이' },
+  V4: { hp: 500, hpAt: 9000, inertia: 6, idle: 1500, red: 9000, lim: 9300, n: 4, v: 90, order: [1, 3, 2, 4], pins: [0, 180], dohc: true, race: true, info: '90° · DOHC 캠 4개', note: '포르쉐 919 하이브리드형: 90°라 1차 관성력이 스스로 상쇄(밸런스 축 불필요) · V자 골짜기에 싱글 터보, 플라이휠 뒤에 MGU-K(운동에너지 회수 모터) · 헤드·밸브계·배기가 두 벌이라 승용차엔 드묾' },
+  V4T: { hp: 75, hpAt: 5000, inertia: 3, idle: 800, red: 5500, lim: 5800, n: 4, v: 60, order: [1, 3, 2, 4], pins: [0, 180], balance: true, info: '60° · 밸런스 샤프트', note: '포드 타우누스(사브 소네트)형 양산 V4: 60°라 진동이 남아 크랭크와 반대로 도는 밸런스 샤프트 1개가 필요' },
+  V4N: { hp: 90, hpAt: 6000, idle: 850, red: 6500, lim: 6800, n: 4, v: 13, narrow: true, off: 0.25, tilt: 45, order: [1, 3, 4, 2], info: '협각 13° · 헤드 1개 · DOHC', note: '란치아 풀비아: V각을 좁혀 헤드를 1개로 줄이고, 엔진을 45° 눕혀 실음' },
+  VR6: { hp: 174, hpAt: 5800, idle: 750, red: 6500, lim: 6800, n: 6, v: 15, narrow: true, off: 0.25, order: [1, 5, 3, 6, 2, 4], info: '협각 15° · 헤드 1개 · DOHC', note: '폭스바겐 VR6: 직렬6보다 짧고 V6보다 좁아 가로배치에 들어감' },
+  V6: { hp: 280, hpAt: 6300, idle: 700, red: 6500, lim: 6800, n: 6, v: 60, order: [1, 2, 3, 4, 5, 6], note: '60° · 스플릿 핀 크랭크(실린더마다 핀)로 120° 등간격 · 엔진 길이가 짧아 가로배치 앞바퀴굴림 차에 적합 · 1차 우력이 조금 남음' },
+  BM6: { hp: 382, hpAt: 6500, inertia: 4.5, idle: 650, red: 7000, lim: 7200, n: 6, v: 0, inline: true, order: [1, 5, 3, 6, 2, 4], dohc: true, info: 'BMW B58 3.0L 직렬6 · 보어×행정 82×94.6mm · 터보 · DOHC', note: 'BMW는 양산차에 V6를 쓴 적이 없음(시제품만) → 대표 엔진 직렬6 B58로 대신 · 진동이 원래 없어 밸런스 샤프트 불필요' },
+  MB6: { hp: 306, hpAt: 6500, idle: 650, red: 6300, lim: 6500, n: 6, v: 60, bankNum: true, order: [1, 4, 3, 6, 2, 5], dohc: true, info: '벤츠 M276 3.5L 60° V6 · 92.9×86mm · DOHC', note: '벤츠 M276: 이전 M272(90°)를 60°로 좁혀 밸런스 샤프트를 없앰 · 오른쪽 뱅크 1~3, 왼쪽 4~6 · 점화순서는 벤츠 V6 통상 순서(미확인)' },
+  AU6: { hp: 354, hpAt: 5400, idle: 700, red: 6500, lim: 6800, n: 6, v: 90, bankNum: true, order: [1, 4, 3, 6, 2, 5], dohc: true, info: '아우디 EA839 3.0 TFSI 90° V6 · 84.5×89mm · 핫 V 터보 · DOHC', note: '아우디 EA839: 90° 뱅크 사이에 터보를 넣은 핫 V · 스플릿 핀으로 120° 등간격 · 1~3 / 4~6 뱅크 · 점화순서 1-4-3-6-2-5(VW 그룹 V6 공통)' },
+  LX6: { hp: 318, hpAt: 6400, inertia: 4.5, idle: 650, red: 6400, lim: 6600, n: 6, v: 60, order: [1, 2, 3, 4, 5, 6], dohc: true, info: '렉서스 2GR-FSE 3.5L 60° V6 · 94×83mm · D-4S 직분사+포트분사 · DOHC', note: '렉서스(토요타) 2GR-FSE: IS350·GS350 · 홀수 실린더 한쪽, 짝수 반대쪽 뱅크 · 점화순서 1-2-3-4-5-6' },
+  V8: { hp: 450, hpAt: 6000, idle: 650, red: 6500, lim: 6800, n: 8, v: 90, order: [1, 8, 4, 3, 6, 5, 7, 2], pins: [0, 90, 270, 180], swap: true, note: '90° 크로스플레인 크랭크(핀 0·90·270·180°) · 1·2차 관성력 상쇄 · 한 핀에 좌우 로드 2개' },
+  V10: { hp: 610, hpAt: 8000, idle: 800, red: 8250, lim: 8500, n: 10, v: 90, order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9], bankNum: true, note: '90° V10 · 실린더마다 핀을 비켜(스플릿 핀) 72° 등간격 점화 · BMW S85(M5), 아우디·람보르기니 V10' },
+  V12: { hp: 750, hpAt: 7800, inertia: 3.5, idle: 800, red: 8000, lim: 8500, n: 12, v: 60, order: [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10], pins: [0, 240, 120, 120, 240, 0], bankNum: true, note: '60° · 직렬6 두 개를 붙인 완전 균형 · 점화간격 60°로 매우 매끄러움' },
+  B6: { hp: 510, hpAt: 8400, inertia: 5.5, idle: 850, red: 9000, lim: 9200, n: 6, v: 180, order: [1, 6, 2, 4, 3, 5], bankNum: true, info: '수평대향 6기통', note: '포르쉐 911 박서 6: 점화순서 1-6-2-4-3-5, 120° 등간격 · 낮고 짧아 뒤 차축 뒤에 실음' },
+  W12: { hp: 626, hpAt: 6000, inertia: 2.6, idle: 600, red: 6200, lim: 6500, n: 12, w: { vee: 72, vr: 15 }, order: [1, 12, 5, 8, 3, 10, 6, 7, 2, 11, 4, 9], info: 'W12 · 72° × VR 15°', note: '폭스바겐 W12: 15° VR6 두 개를 72°로 붙인 실린더 4줄 · 60° 등간격(72°−60°=12° 핀 비킴) · 벤틀리·폭스바겐 페이톤·아우디 A8' },
+  W16: { hp: 1500, hpAt: 6700, inertia: 2.4, idle: 700, red: 6700, lim: 7000, n: 16, w: { vee: 90, vr: 15 }, order: [1, 14, 9, 4, 7, 12, 15, 6, 13, 8, 3, 16, 11, 2, 5, 10], info: 'W16 · 90° × VR 15°', note: '부가티 베이론·시롱 W16: VR8 두 개를 90°로 붙임 · 8.0L 쿼드 터보 · 45° 등간격' },
+  R2: { hp: 280, hpAt: 6500, inertia: 6, idle: 800, red: 9000, lim: 9500, n: 2, rotary: true, order: [1, 2], info: '2로터 · 로터 1/3 속도', gapTxt: '180° (편심축)', note: '마쓰다 13B 로터리(방켈): 삼각 로터가 누에고치 모양 하우징 안을 돌며 세 면이 차례로 흡입·압축·폭발·배기 · 편심축 1회전에 로터마다 1번 폭발 · RX-7·RX-8' },
+  DV4: { hp: 214, hpAt: 13000, inertia: 8, idle: 1200, red: 14500, lim: 15000, n: 4, v: 90, order: [1, 2, 3, 4], pins: [0, 70], stroke: 53.5, desmo: true, pitch: 1.0, info: '1,103cc · 81×53.5', note: '두카티 파니갈레 V4/V4S 데스모세디치 스트라달레: 보어 81 × 스트로크 53.5mm, 약 14,500~15,000rpm · 크랭크핀을 70° 비켜 두 실린더씩 붙어 터지는 트윈 펄스(0·90·290·380°) · 데스모드로믹 밸브(스프링 없이 캠이 닫음) · 습식 슬리퍼 클러치 · 중저회전 토크가 두터운 공도형' },
+  DV4R: { hp: 218, hpAt: 15500, inertia: 9, idle: 1300, red: 16000, lim: 16500, n: 4, v: 90, order: [1, 2, 3, 4], pins: [0, 70], stroke: 48.4, desmo: true, rings: 2, dry: true, pitch: 1.15, info: '998cc · 81×48.4', note: '파니갈레 V4R 데스모세디치 스트라달레 R: WSBK 1,000cc 규정용 숏 스트로크(48.4mm)로 16,000rpm(6단 16,500) · 티타늄(Pankl) 커넥팅 로드·티타늄 흡기 밸브, 링 2개 경량 피스톤, 하이 리프트 캠 · 타원형 대구경 스로틀 · 건식 슬리퍼 클러치(STM EVO-SBK) · 12,000rpm 위에서 뻗는 레이스 성향, 오버홀 주기 짧음' },
+  B4: { hp: 170, hpAt: 6200, idle: 750, red: 6500, lim: 6800, n: 4, v: 180, order: [1, 3, 2, 4], info: '수평대향 180°', note: '박서: 마주 보는 피스톤이 서로 관성력을 상쇄 · 무게중심이 낮음 · 스바루·포르쉐' },
 };
 const STROKES = ['폭발', '배기', '흡입', '압축'];
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -101,7 +102,7 @@ export function mount(view, ui) {
   const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 99), CL = [clip], flash = new THREE.Color();
   renderer.localClippingEnabled = true;
   const setClip = () => { clip.constant = cut > 0 ? zExt - cut / 100 * zExt * 1.6 : 99; };
-  let spd = 0.04, lim = false, thr = 650, real = 650, theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
+  let hpNow = 0, vt = false, spd = 0.04, lim = false, thr = 650, real = 650, theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
 
   function dispose(o) {
     o.traverse((m) => { if (m.geometry && m.geometry !== HELIX && m.geometry !== HELIX_PTS) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach((x) => x.dispose()); });
@@ -416,7 +417,8 @@ export function mount(view, ui) {
       if (ph >= 720 - ADV) c.gasM.color.setHex(0xffffff);   // 상사점 15° 전(BTDC) 스파크 플러그 점화: 흰 섬광
       else if (stk === 0 && ph < 30) c.gasM.color.setHex(0xffffff).lerp(flash.setHex(cfg.st[0]), ph / 30);   // → 폭발색으로 팽창 발광
       else c.gasM.color.setHex(cfg.st[stk]);
-      const lift = (cen) => { const dd = ph - cen; return Math.abs(dd) <= 120 ? 0.11 * Math.cos(Math.PI * dd / 240) ** 2 : 0; };   // cos² 캠 양정, 작용각 240°
+      const LH = E.vtec ? (vt ? 0.13 : 0.085) : 0.11, LD = E.vtec ? (vt ? 280 : 220) : 240;   // VTEC: 고속 캠 전환
+      const lift = (cen) => { const dd = ph - cen; return Math.abs(dd) <= LD / 2 ? LH * Math.cos(Math.PI * dd / LD) ** 2 : 0; };   // cos² 캠 양정
       for (const [v, h] of [[c.vEx, lift(270)], [c.vIn, lift(450)]]) {
         v.position.copy(v.userData.base).addScaledVector(v.userData.va, -h);
         v.userData.spr.scale.y = SPRING - h;   // 열릴수록 스프링이 눌린다
@@ -674,7 +676,7 @@ export function mount(view, ui) {
     snd.muffler.gain.setTargetAtTime(isV8 ? 8.5 : E.rotary ? 2.0 : 5.0, now, 0.1);
 
     // 스로틀 부하에 따른 Lowpass 개방
-    const targetCutoff = Math.max(950, Math.min(4400, 1250 + r240 * 6.5 + Math.max(0, snd.load) * 1800));
+    const targetCutoff = Math.max(950, Math.min(5200, 1250 + r240 * 6.5 + Math.max(0, snd.load) * 1800 + (vt ? 900 : 0)));   // VTEC: 흡기음이 날카로워짐
     snd.lp.frequency.setTargetAtTime(targetCutoff, now, 0.06);
 
     const loadBoost = 1.0 + Math.max(0, snd.load) * 0.35;
@@ -738,7 +740,14 @@ export function mount(view, ui) {
       rpm = real * spd;   // 화면 속도 = 실제 × 비율(기본 4% = 1/25 슬로모션)
       theta = (theta + rpm * 6 * dt) % 720; pose();
     }
-    if (ui.onRpm) ui.onRpm(real, lim);   // rpm × 360°/60초
+    // VTEC 전환(약간의 히스테리시스) · 지금 내는 출력: 최대 출력 곡선 × 스로틀(가속 중엔 풀 스로틀)
+    if (E.vtec) vt = vt ? real > E.vtec - 300 : real >= E.vtec && thr > E.vtec;
+    else vt = false;
+    const pk = E.hpAt || 6000, wot = (E.hp || 150) * Math.max(0, (real / pk) * Math.exp(1 - real / pk)) * (E.vtec ? (vt ? 1 : 0.82) : 1);
+    const idleR = E.idle || 700, pedal = Math.max(0, Math.min(1, (thr - idleR) / ((E.lim || 7000) - idleR)));
+    const use = lim ? 0 : real < thr - 150 ? 1 : 0.06 + 0.5 * pedal;
+    hpNow += ((wot * use) - hpNow) * Math.min(1, 6 * dt);
+    if (ui.onRpm) ui.onRpm(real, lim, { hp: hpNow, max: E.hp || 0, vtec: E.vtec ? vt : null });   // rpm × 360°/60초
     sndFrame(prevPh, dt);
     draw();
     raf = requestAnimationFrame(loop);
