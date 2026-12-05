@@ -613,7 +613,7 @@
     if (b.dataset.act === 'fnext') { fi++; showF(); }
     else if (b.dataset.act === 'fprev') { fi--; showF(); }
     else if (b.dataset.act === 'qnext') nextQ();
-    else if (b.classList.contains('wg-ch')) pick(Number(b.dataset.i));
+    else if (b.classList.contains('wg-ch') && b.closest('.dm-wg') === qwg) pick(Number(b.dataset.i));   // 그림 카드도 .wg-ch를 쓰므로 한 문제 카드 것만
   });
   window.addEventListener('resize', () => {
     if (!isPhone()) document.documentElement.classList.remove('dm-wg-sheet'); else sideOpen(false);
