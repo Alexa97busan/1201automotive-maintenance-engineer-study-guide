@@ -1623,37 +1623,57 @@
     if (window.FEEDBACK && window.FEEDBACK.shots) window.FEEDBACK.shots(hits.map((h) => h.t), SHATTER);
 
     /* ---- 조각 나누기: 맞는 자리마다 동심원(링)×방사(레이) 씨앗 + 나머지는 듬성듬성 ---- */
-    const seeds = [];   // [x, y, hitIndex, ring]
-    const RINGS = [15, 30, 52, 84, 128, 190, 270];
+    const seeds = [];   // [x, y, hitIndex, ring, ray]
+    const RINGS = [9, 24, 46, 80, 128, 195, 280], NR = [], RAYLEN = [];
     hits.forEach((h, hi) => {
-      seeds.push([h.x, h.y, hi, -1]);
-      const n = 12 + ((Math.random() * 4) | 0), a0 = r(0, 6.28);
+      seeds.push([h.x, h.y, hi, -1, 0]);
+      const n = 11 + ((Math.random() * 4) | 0), a0 = r(0, 6.28), sc = M / 900 + .3;
+      NR.push(n); RAYLEN.push(Array.from({ length: n }, () => (Math.random() < .7 ? 7 : 2 + ((Math.random() * 5) | 0))));   // 방사 금은 대부분 끝까지 길게
       RINGS.forEach((R, ri) => {
         for (let k = 0; k < n; k++) {
-          if (ri > 3 && Math.random() < .25) continue;
-          const a = a0 + ((k + .5 + r(-.22, .22)) / n) * Math.PI * 2, rr = R * r(.85, 1.15) * (M / 900 + .35);
-          seeds.push([h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, hi, ri]);
+          const a = a0 + ((k + .5 + r(-.12, .12)) / n) * Math.PI * 2, rr = R * r(.9, 1.1) * sc;
+          seeds.push([h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, hi, ri, k]);
         }
       });
     });
-    for (let k = 0; k < 30; k++) seeds.push([r(-.02, 1.02) * W, r(-.02, 1.02) * H, -1, 9]);
-    const clip = (P, a, b, c) => {
+    for (let k = 0; k < 16; k++) seeds.push([r(-.02, 1.02) * W, r(-.02, 1.02) * H, -1, 9, 0]);
+    const hsh = (a, b) => { const x = Math.sin(Math.min(a, b) * 127.1 + Math.max(a, b) * 311.7) * 43758.5453; return x - Math.floor(x); };
+    const PRING = [1, .9, .45, .3, .2, .14, .1];   // 동심원 금은 안쪽일수록 촘촘, 바깥은 군데군데
+    const spreadT = (x, y) => { let nd = 1e9; hits.forEach((q) => { nd = Math.min(nd, Math.hypot(q.x - x, q.y - y)); }); return SHATTER - 90 + (nd / D) * 80; };
+    /* 두 조각 사이 금이 드러나는 시각(그 전엔 한 장의 유리처럼 안 보임) */
+    const revealT = (i, j, x, y) => {
+      if (j < 0) return 1e9;
+      const a = seeds[i], b = seeds[j];
+      if (a[2] >= 0 && a[2] === b[2]) {
+        const h = hits[a[2]], n = NR[a[2]];
+        if (a[3] === -1 || b[3] === -1) return h.t;
+        if (a[3] === b[3]) {   // 같은 링의 이웃 = 방사 금
+          const id = (b[4] === (a[4] + 1) % n) ? a[4] : (a[4] === (b[4] + 1) % n) ? b[4] : -1;
+          if (id >= 0 && a[3] < RAYLEN[a[2]][id]) return h.t + a[3] * 16;
+        } else if (Math.abs(a[3] - b[3]) === 1) {   // 이웃 링 = 동심원 금
+          const ri = Math.min(a[3], b[3]);
+          if (hsh(i, j) < PRING[ri] && (ri < 2 || hsh(j + 7, i + 3) < .8)) return h.t + ri * 16 + 30;
+        }
+      }
+      return spreadT(x, y);
+    };
+    const clip = (P, a, b, c, j) => {   // 점 = [x, y, 이 점에서 다음 점으로 가는 모서리의 이웃 씨앗]
       const out = [];
       for (let i = 0; i < P.length; i++) {
         const p = P[i], q = P[(i + 1) % P.length], vp = a * p[0] + b * p[1] - c, vq = a * q[0] + b * q[1] - c;
         if (vp <= 0) out.push(p);
-        if ((vp < 0) !== (vq < 0) && vp !== vq) { const t = vp / (vp - vq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+        if ((vp < 0) !== (vq < 0) && vp !== vq) { const t = vp / (vp - vq), I = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, vp < 0 ? j : p[2]]; out.push(I); }
       }
       return out;
     };
     const cells = [];
     seeds.forEach((sd, i) => {
       const order = seeds.map((o, j) => [j, (o[0] - sd[0]) ** 2 + (o[1] - sd[1]) ** 2]).filter((o) => o[0] !== i).sort((a, b) => a[1] - b[1]);
-      let P = [[-2, -2], [W + 2, -2], [W + 2, H + 2], [-2, H + 2]], maxR = 1e9;
+      let P = [[-2, -2, -1], [W + 2, -2, -1], [W + 2, H + 2, -1], [-2, H + 2, -1]], maxR = 1e9;
       for (const [j, d2] of order) {
         if (d2 > 4 * maxR * maxR) break;
         const o = seeds[j], a = o[0] - sd[0], b = o[1] - sd[1];
-        P = clip(P, a, b, (o[0] * o[0] + o[1] * o[1] - sd[0] * sd[0] - sd[1] * sd[1]) / 2);
+        P = clip(P, a, b, (o[0] * o[0] + o[1] * o[1] - sd[0] * sd[0] - sd[1] * sd[1]) / 2, j);
         if (P.length < 3) break;
         maxR = Math.sqrt(P.reduce((m, p) => Math.max(m, (p[0] - sd[0]) ** 2 + (p[1] - sd[1]) ** 2), 0));
       }
@@ -1665,11 +1685,11 @@
       const tri = loc.map((A, k) => {   // 부채꼴 삼각형마다: 중심→모서리 거리, 바깥 법선
         const B = loc[(k + 1) % loc.length], ex = B[0] - A[0], ey = B[1] - A[1], L = Math.hypot(ex, ey) || 1;
         let nx = ey / L, ny = -ex / L; const dd = A[0] * nx + A[1] * ny; if (dd < 0) { nx = -nx; ny = -ny; }
-        return [Math.abs(dd), nx, ny];
+        return [Math.abs(dd), nx, ny, P[k][2]];
       });
       const out = Math.atan2(cy - nh.y, cx - nh.x), push = r(30, 140) * (1 - Math.min(1, nd / D));
       cells.push({
-        P, loc, tri, cx, cy,
+        P, loc, tri, cx, cy, si: i,
         crackT: hi >= 0 ? h.t + Math.max(0, ring) * 14 : SHATTER - 170 + (nd / D) * 160,
         th0: hi >= 0 ? (ring <= 0 ? r(.09, .2) : r(.025, .075) * (ring > 4 ? .6 : 1)) : r(.01, .03), ps0: r(0, 6.28),
         frost: ring === 0 ? .8 : ring === 1 ? .3 : 0, hole: ring === -1 ? 1 : 0,
@@ -1678,6 +1698,22 @@
         rot: r(-75, 75), spin: r(1.6, 4.2) * (Math.random() < .5 ? -1 : 1), psd: r(-2, 2),
       });
     });
+
+    const cellOf = new Map(); cells.forEach((c, k) => cellOf.set(c.si, k));
+    const par = cells.map((c, k) => k), fd = (k) => (par[k] === k ? k : (par[k] = fd(par[k])));
+    cells.forEach((c, k) => {
+      c.rev = c.tri.map((tr, e) => { const a2 = c.loc[e], b2 = c.loc[(e + 1) % c.loc.length]; return revealT(c.si, tr[3], c.cx + (a2[0] + b2[0]) / 2, c.cy + (a2[1] + b2[1]) / 2); });
+      c.tri.forEach((tr, e) => { const o = cellOf.get(tr[3]); if (o !== undefined && c.rev[e] >= SHATTER - 100) par[fd(k)] = fd(o); });
+    });
+    const grp = new Map();
+    cells.forEach((c, k) => {
+      const g = fd(k); let G = grp.get(g);
+      if (!G) { G = { flat: false, t: 1e9, th: r(.018, .06), ps: r(0, 6.28) }; grp.set(g, G); }
+      if (seeds[c.si][2] < 0) G.flat = true;
+      if (seeds[c.si][2] >= 0) G.t = Math.min(G.t, hits[seeds[c.si][2]].t + Math.max(0, seeds[c.si][3]) * 16);
+      c.G = G;
+    });
+    cells.forEach((c) => { const ring = seeds[c.si][3]; if (ring <= 0) { c.G = { flat: false, t: c.crackT, th: c.th0, ps: c.ps0 }; } });
 
     /* SMIL keySplines ".45 0 .95 .6" 와 같은 곡선(유리 마스크와 3D 조각이 같은 궤적) */
     const bz = (x1, y1, x2, y2) => (x) => {
@@ -1720,10 +1756,10 @@
     if (gl) {
       const sh = (type, src) => { const s2 = gl.createShader(type); gl.shaderSource(s2, src); gl.compileShader(s2); return s2; };
       const pr = gl.createProgram();
-      gl.attachShader(pr, sh(gl.VERTEX_SHADER, `attribute vec2 aP;attribute vec2 aE;attribute vec2 aEN;attribute vec3 aN;attribute vec4 aM;uniform vec2 uR;
-        varying vec2 vE;varying vec2 vEN;varying vec3 vN;varying vec4 vM;
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, `attribute vec2 aP;attribute vec3 aE;attribute vec2 aEN;attribute vec3 aN;attribute vec4 aM;uniform vec2 uR;
+        varying vec3 vE;varying vec2 vEN;varying vec3 vN;varying vec4 vM;
         void main(){vE=aE;vEN=aEN;vN=aN;vM=aM;gl_Position=vec4(aP.x/uR.x*2.-1.,1.-aP.y/uR.y*2.,0.,1.);}`));
-      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 vE;varying vec2 vEN;varying vec3 vN;varying vec4 vM;uniform vec3 uL;
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec3 vE;varying vec2 vEN;varying vec3 vN;varying vec4 vM;uniform vec3 uL;
         float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
         float box(vec2 R,vec2 c,vec2 s,float f){vec2 d=abs(R-c)-s;return (1.-smoothstep(0.,f,d.x))*(1.-smoothstep(0.,f,d.y));}
         vec3 env(vec3 R){
@@ -1739,7 +1775,7 @@
           vec3 pc=env(R)*F+vec3(sp)+vec3(.55,.75,.7)*.012;float A=.012+sp*.2;
           float tl=length(n.xy);float e=vE.x*vE.y;
           float lit=.3+.7*max(0.,dot(normalize(vec2(vEN.x,-vEN.y)),normalize(uL.xy)));
-          float cr=vM.y;float rw=1.+9.*tl;
+          float cr=vE.z;float rw=1.+9.*tl;
           float core=(1.-smoothstep(.2,1.2,e))*.9;float band=(1.-smoothstep(rw*.5,rw+1.,e))*min(1.,tl*3.);
           float ea=cr*max(core,band*.75);
           vec3 ec=mix(vec3(.5,.72,.64),vec3(1.,1.,.98),lit*.85)*(.45+.75*lit);
@@ -1754,36 +1790,38 @@
       if (gl.getProgramParameter(pr, gl.LINK_STATUS)) {
         gl.useProgram(pr);
         const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-        const ST = 13 * 4, at = (nm, sz, off) => { const l = gl.getAttribLocation(pr, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, ST, off * 4); };
-        at('aP', 2, 0); at('aE', 2, 2); at('aEN', 2, 4); at('aN', 3, 6); at('aM', 4, 9);
+        const ST = 14 * 4, at = (nm, sz, off) => { const l = gl.getAttribLocation(pr, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, ST, off * 4); };
+        at('aP', 2, 0); at('aE', 3, 2); at('aEN', 2, 5); at('aN', 3, 7); at('aM', 4, 10);
         gl.uniform2f(gl.getUniformLocation(pr, 'uR'), W, H);
         const L = [-.45, .55, .7], ll = Math.hypot(...L); gl.uniform3f(gl.getUniformLocation(pr, 'uL'), L[0] / ll, L[1] / ll, L[2] / ll);
         gl.viewport(0, 0, cv.width, cv.height); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         let nv = 0; cells.forEach((c) => { nv += c.loc.length * 3; }); nv += bits.length * 9;
-        const A = new Float32Array(nv * 13);
+        const A = new Float32Array(nv * 14);
         draw = (t) => {
           let o = 0;
-          const put = (x, y, wc, h, enx, eny, n, m) => { A[o++] = x; A[o++] = y; A[o++] = wc; A[o++] = h; A[o++] = enx; A[o++] = eny; A[o++] = n[0]; A[o++] = n[1]; A[o++] = n[2]; A[o++] = m[0]; A[o++] = m[1]; A[o++] = m[2]; A[o++] = m[3]; };
-          const piece = (loc, tri, cx, cy, ang, n, m) => {
+          const put = (x, y, wc, h, vs, enx, eny, n, m) => { A[o++] = x; A[o++] = y; A[o++] = wc; A[o++] = h; A[o++] = vs; A[o++] = enx; A[o++] = eny; A[o++] = n[0]; A[o++] = n[1]; A[o++] = n[2]; A[o++] = m[0]; A[o++] = m[1]; A[o++] = m[2]; A[o++] = m[3]; };
+          const piece = (loc, tri, cx, cy, ang, n, m, vis) => {
             const cs = Math.cos(ang), sn = Math.sin(ang);
             for (let k = 0; k < loc.length; k++) {
               const a2 = loc[k], b2 = loc[(k + 1) % loc.length], tr = tri[k];
               const enx = tr[1] * cs - tr[2] * sn, eny = tr[1] * sn + tr[2] * cs;
-              put(cx, cy, 1, tr[0], enx, eny, n, m);
-              put(cx + a2[0] * cs - a2[1] * sn, cy + a2[0] * sn + a2[1] * cs, 0, tr[0], enx, eny, n, m);
-              put(cx + b2[0] * cs - b2[1] * sn, cy + b2[0] * sn + b2[1] * cs, 0, tr[0], enx, eny, n, m);
+              const vs = vis ? vis(k) : 1;
+              put(cx, cy, 1, tr[0], vs, enx, eny, n, m);
+              put(cx + a2[0] * cs - a2[1] * sn, cy + a2[0] * sn + a2[1] * cs, 0, tr[0], vs, enx, eny, n, m);
+              put(cx + b2[0] * cs - b2[1] * sn, cy + b2[0] * sn + b2[1] * cs, 0, tr[0], vs, enx, eny, n, m);
             }
           };
           const nrm = (th, ps) => { const s2 = Math.sin(th); return [s2 * Math.cos(ps), s2 * Math.sin(ps), Math.abs(Math.cos(th))]; };
           cells.forEach((c) => {
-            const cracked = t >= c.crackT, dt = t - c.crackT;
-            let th = cracked ? c.th0 * (1 + .7 * Math.exp(-dt / 70) * Math.sin(dt / 9)) : 0, ps = c.ps0, x = c.cx, y = c.cy, ang = 0, al = 1;
+            const G = c.G, cracked = t >= c.crackT, dt = t - G.t;
+            let th = (!G.flat && t >= G.t) ? G.th * (1 + .7 * Math.exp(-dt / 70) * Math.sin(dt / 9)) : 0, ps = G.ps, x = c.cx, y = c.cy, ang = 0, al = 1;
             if (t > c.b) {
               const q = Math.min(1, (t - c.b) / c.d), e = ease(q);
               x += c.dx * e; y += c.dy * e; ang = c.rot * e * Math.PI / 180; th += c.spin * e; ps += c.psd * e;
               al = q < .75 ? 1 : 1 - (q - .75) / .25;
             }
-            piece(c.loc, c.tri, x, y, ang, nrm(th, ps), [al, cracked ? 1 : 0, cracked ? c.frost : 0, cracked ? c.hole : 0]);
+            const fall = t > c.b;
+            piece(c.loc, c.tri, x, y, ang, nrm(th, ps), [al, 0, cracked ? c.frost : 0, cracked ? c.hole : 0], (e) => (fall || t >= c.rev[e] ? 1 : 0));
           });
           bits.forEach((p) => {
             const dt = (t - p.t) / 1000, life = p.life / 1000;
