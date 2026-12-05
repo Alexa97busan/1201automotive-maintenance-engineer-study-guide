@@ -1775,12 +1775,12 @@
           vec3 pc=env(R)*F+vec3(sp)+vec3(.55,.75,.7)*.012;float A=.012+sp*.2;
           float tl=length(n.xy);float e=vE.x*vE.y;
           float lit=.3+.7*max(0.,dot(normalize(vec2(vEN.x,-vEN.y)),normalize(uL.xy)));
-          float cr=vE.z;float rw=1.+9.*tl;
-          float core=(1.-smoothstep(.2,1.2,e))*.9;float band=(1.-smoothstep(rw*.5,rw+1.,e))*min(1.,tl*3.);
+          float cr=vE.z;float rw=.8+9.*max(0.,tl-.08);
+          float core=(1.-smoothstep(.0,.75,e))*.95;float band=(1.-smoothstep(rw*.5,rw+1.,e))*min(1.,tl*3.);
           float ea=cr*max(core,band*.75);
           vec3 ec=mix(vec3(.5,.72,.64),vec3(1.,1.,.98),lit*.85)*(.45+.75*lit);
           pc=pc*(1.-ea)+ec*ea;A=A*(1.-ea)+ea;
-          float dk=cr*smoothstep(1.,1.8,e)*(1.-smoothstep(1.8,3.6,e))*.4*(1.-band);
+          float dk=cr*smoothstep(.7,1.2,e)*(1.-smoothstep(1.2,2.6,e))*.22*(1.-band);
           pc*=1.-dk;A=A+dk*(1.-A);
           float fr=vM.z*(.5+.5*hs(floor(gl_FragCoord.xy*.7)));fr*=.8;
           pc=pc*(1.-fr)+vec3(.93,.96,1.)*fr;A=A*(1.-fr)+fr;
