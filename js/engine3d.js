@@ -97,7 +97,7 @@ export function mount(view, ui) {
   const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 99), CL = [clip], flash = new THREE.Color();
   renderer.localClippingEnabled = true;
   const setClip = () => { clip.constant = cut > 0 ? zExt - cut / 100 * zExt * 1.6 : 99; };
-  let lim = false, thr = 650, real = 650, theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
+  let spd = 0.04, lim = false, thr = 650, real = 650, theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
 
   function dispose(o) {
     o.traverse((m) => { if (m.geometry && m.geometry !== HELIX && m.geometry !== HELIX_PTS) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach((x) => x.dispose()); });
@@ -464,7 +464,7 @@ export function mount(view, ui) {
   const snd = {
     on: false, ac: null, out: null, lp: null, muffler: null,
     air: null, turbo: null, tOsc: null, gear: null, gOsc: null,
-    buf: {}, lastRpm: rpm, load: 0,
+    buf: {}, lastRpm: 0, load: 0,
   };
   const vol = () => {
     try {
@@ -517,6 +517,8 @@ export function mount(view, ui) {
     const wetG = ac.createGain(); wetG.gain.value = 0.25;
 
     snd.out = ac.createGain();
+    // 뱅크별 좌우 위치(왼쪽 뱅크·가운데·오른쪽 뱅크)
+    snd.bus = [-0.45, 0, 0.45].map((pv) => { const g = ac.createGain(); if (ac.createStereoPanner) { const pn = ac.createStereoPanner(); pn.pan.value = pv; g.connect(pn); pn.connect(snd.out); } else g.connect(snd.out); return g; });
     snd.out.connect(ws);
     ws.connect(muf); muf.connect(body); body.connect(lp);
     lp.connect(dryG); dryG.connect(ac.destination);
@@ -593,21 +595,73 @@ export function mount(view, ui) {
     return (popBuffer = b);
   }
 
-  function playAt(buf, g, rate = 1, when = 0) {
+  function playAt(buf, g, rate = 1, when = 0, bus = null) {
     const s2 = snd.ac.createBufferSource(), gn = snd.ac.createGain();
     s2.buffer = buf; s2.playbackRate.value = rate; gn.gain.value = g;
-    s2.connect(gn); gn.connect(snd.out);
+    s2.connect(gn); gn.connect(bus || snd.out);
     s2.start(when || snd.ac.currentTime);
   }
 
+  // 실제 폭발음: 배기 압력 펄스 한 번 = 급상승 후 감쇠하는 압력 + 머플러 공명(저음) + 헤더 울림(중음) + 가스 분출 잡음.
+  // 실제 회전수로 1초에 수백 번 겹쳐 울리게 하면 점화 주파수가 곧 엔진 음높이가 된다(V8 6,500rpm = 433Hz 점화)
+  function exVariants() {
+    if (snd.exE === E) return snd.ex;
+    const ac = snd.ac, sr = ac.sampleRate, n = Math.round(sr * 0.05);
+    const pipe = E.rotary ? 150 : (E.v === 90 && E.n === 8) ? 72 : E.stroke || E.n <= 2 ? 135 : E.n >= 10 ? 105 : 92;   // 머플러 공명
+    const hdr = E.rotary ? 1100 : E.stroke ? 820 : 560 + E.n * 12;   // 헤더(배기 다기관) 울림
+    snd.ex = [0, 1, 2, 3].map(() => {
+      const b = ac.createBuffer(1, n, sr), d = b.getChannelData(0); let lp = 0;
+      const ph1 = Math.random() * 0.4, ph2 = Math.random() * 6;
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        const blow = (1 - Math.exp(-t / 0.0005)) * Math.exp(-t / 0.0055);                 // 압력 파열
+        const ring = Math.sin(2 * Math.PI * pipe * t + ph1) * Math.exp(-t / 0.02);          // 머플러 공명
+        const head = Math.sin(2 * Math.PI * hdr * t + ph2) * Math.exp(-t / 0.006);          // 헤더 울림
+        lp += 0.25 * ((Math.random() * 2 - 1) - lp);                                        // 걸러진 가스 잡음
+        d[i] = blow * 0.9 + ring * 0.5 + head * (E.rotary ? 0.35 : 0.22) + lp * Math.exp(-t / 0.004) * (E.rotary ? 0.9 : 0.6);
+      }
+      return b;
+    });
+    snd.cylAmp = Array.from({ length: E.n }, () => 0.9 + Math.random() * 0.2);   // 실린더마다 연소가 조금씩 다름
+    snd.exE = E; snd.ev = null;
+    return snd.ex;
+  }
+  function fireEvents() {   // 한 사이클(720°) 안의 점화 각(BTDC 15° 진각) · 실린더 · 뱅크
+    if (snd.ev && snd.evE === E) return snd.ev;
+    const ev = E.rotary ? [0, 180, 360, 540].map((a, i) => ({ a, i: i % 2, b: i % 2 ? 2 : 0 }))
+      : cyls.map((c, i) => ({ a: ((fireAt(c.num) - ADV) % 720 + 720) % 720, i, b: c.a < -1e-3 ? 0 : c.a > 1e-3 ? 2 : 1 }));
+    ev.sort((x, y) => x.a - y.a);
+    snd.evE = E; snd.aTh = snd.aTh || 0;
+    return (snd.ev = ev);
+  }
+  function scheduleFires(now) {   // 실제 회전수로 앞으로 60ms 동안의 폭발을 정확한 시각에 예약
+    const ex = exVariants(), ev = fireEvents(); if (!ev.length) return;
+    if (!snd.aT || snd.aT < now) snd.aT = now;
+    const horizon = now + 0.06, degS = Math.max(1, real * 6), idle = E.idle || 700, top = E.lim || 7000;
+    const thrF = Math.max(0, Math.min(1, (thr - idle) / (top - idle))), overrun = thrF < 0.08 && real > idle * 1.6;
+    const rate = real / 60 * (E.rotary ? 2 : E.n / 2), norm = 1 / Math.sqrt(Math.max(1, rate / 45));
+    let guard = 0;
+    while (snd.aT < horizon && guard++ < 400) {
+      let nx = ev.find((x) => x.a > snd.aTh + 1e-6), wrap = 0;
+      if (!nx) { nx = ev[0]; wrap = 720; }
+      const dth = nx.a + wrap - snd.aTh, tEv = snd.aT + dth / degS;
+      if (tEv > horizon) { snd.aTh = (snd.aTh + (horizon - snd.aT) * degS) % 720; snd.aT = horizon; break; }
+      snd.aTh = nx.a; snd.aT = tEv;
+      if (lim) continue;   // 리미터: 연료 차단 → 폭발 없음
+      const jit = 0.85 + Math.random() * 0.3 * (real < idle * 1.3 ? 1.6 : 1);   // 공회전은 더 거칠게
+      const g = 0.5 * norm * (0.45 + 0.65 * thrF + 0.3 * Math.max(0, snd.load)) * (overrun ? 0.4 : 1) * (snd.cylAmp[nx.i % snd.cylAmp.length] || 1) * jit;
+      playAt(ex[(Math.random() * 4) | 0], g, 0.98 + (nx.i % 4) * 0.012 + Math.random() * 0.01, tEv, snd.bus[nx.b]);
+    }
+  }
+
   function sndFrame(prevPh, dt) {
-    const r240 = Math.min(1, rpm * 25 / (E.lim || 6000)) * 240;   // 엔진마다 리미터를 240 으로 맞춘 눈금
+    const r240 = Math.min(1, real / (E.lim || 6000)) * 240;   // 엔진마다 리미터를 240 으로 맞춘 눈금
     if (!snd.on || !snd.ac) return;
     const v = vol(), now = snd.ac.currentTime;
 
     // 스로틀 가속/감속 부하 계산 (-1 ~ +1)
-    const dRpm = rpm - snd.lastRpm;
-    snd.lastRpm = rpm;
+    const dRpm = (real - snd.lastRpm) * 0.04;
+    snd.lastRpm = real;
     snd.load = snd.load * 0.88 + Math.max(-1, Math.min(1, dRpm * 0.25)) * 0.12;
 
     // 엔진 타입별 머플러 공명 튜닝
@@ -645,40 +699,11 @@ export function mount(view, ui) {
       return -1;
     };
 
-    const f = Math.max(38, Math.min(420, (42 + rpm * 25 * 0.04) * (E.pitch || 1)));
-    const list = (E.rotary && rot ? rot.ch : cyls);
-    const frameDt = Math.min(0.05, dt || 0.016);
-
-    list.forEach((c, i) => {
-      const a = prevPh[i];
-      if (a === undefined) return;
-
-      // 1) 점화 폭발 펄스 (실린더별 ±2.5% 음색 편차 + 서브프레임 예약)
-      const fFire = crossedFrac(a, c.ph, 720 - ADV);
-      if (fFire >= 0 && !lim) {   // 리미터 연료 차단 중에는 점화하지 않음
-        const cylVar = 1.0 + ((i % 3) - 1) * 0.025 + (Math.random() - 0.5) * 0.018;
-        playAt(pulseBuf(f, !!E.rotary), 0.78 / Math.sqrt(E.n / 4), cylVar, now + fFire * frameDt);
-      }
-
-      // 2) 밸브 개폐 기계음 + 두카티 건식 클러치 링잉
-      if (!E.rotary) {
-        const fEx = crossedFrac(a, c.ph, 150);
-        const fIn = crossedFrac(a, c.ph, 330);
-        if (fEx >= 0) playAt(tickBuf(), 0.055, 0.9 + Math.random() * 0.2, now + fEx * frameDt);
-        if (fIn >= 0) playAt(tickBuf(), 0.055, 0.9 + Math.random() * 0.2, now + fIn * frameDt);
-        if (E.dry && fEx >= 0 && Math.random() < 0.65) {
-          playAt(clutchBuf(), 0.045, 0.95 + Math.random() * 0.12, now + fEx * frameDt);
-        }
-      }
-
-      // 3) 급감속 시 배기 오버런 팝/크래클 (배기 행정 초입)
-      if (snd.load < -0.22) {
-        const fPop = crossedFrac(a, c.ph, 210);
-        if (fPop >= 0 && Math.random() < 0.45) {
-          playAt(popBuf(), 0.28, 0.85 + Math.random() * 0.35, now + fPop * frameDt);
-        }
-      }
-    });
+    scheduleFires(now);
+    // 건식 클러치(두카티 V4R): 낮은 회전에서 찰랑거림
+    if (E.dry && real < 4000 && Math.random() < (dt || 0.016) * 9) playAt(clutchBuf(), 0.05, 0.95 + Math.random() * 0.12, now + Math.random() * 0.03);
+    // 급감속(스로틀 닫고 회전 높음): 배기 오버런 팝·크래클
+    if (snd.load < -0.12 && real > (E.idle || 700) * 1.8 && Math.random() < (dt || 0.016) * 7) playAt(popBuf(), 0.3, 0.85 + Math.random() * 0.35, now + Math.random() * 0.04);
   }
 
   function setSound(v) {
@@ -706,7 +731,7 @@ export function mount(view, ui) {
       real += (Math.random() - 0.5) * idle * 0.006 * Math.min(1, idle * 1.6 / real);   // 공회전 떨림
       if (real >= top) { real = top; lim = true; } else if (lim && real < top - top * 0.035) lim = false;
       real = Math.max(idle * 0.9, real);
-      rpm = real / 25;   // 화면은 1/25 슬로모션
+      rpm = real * spd;   // 화면 속도 = 실제 × 비율(기본 4% = 1/25 슬로모션)
       theta = (theta + rpm * 6 * dt) % 720; pose();
     }
     if (ui.onRpm) ui.onRpm(real, lim);   // rpm × 360°/60초
@@ -724,7 +749,8 @@ export function mount(view, ui) {
   return {
     setEngine(n) { if (ENGS[n]) { engName = n; const e = ENGS[n], nb = e.rotary ? 3 : e.inline ? e.n : e.w ? e.n / 4 : e.n / 2; orb.dist = 9.5 + nb * 0.75 + (e.v >= 180 ? 1.5 : 0) + (e.w ? 1.5 : 0) - (e.stroke ? 2.2 : 0); placeCam(); build(); } },
     setRpm(v) { thr = v; },   // 스로틀(목표 rpm). 실제 rpm 은 loop 에서 관성대로 따라감
-    resetRpm() { thr = real = E.idle || 700; lim = false; rpm = real / 25; },
+    resetRpm() { thr = real = E.idle || 700; lim = false; rpm = real * spd; },
+    setSpeed(p) { spd = p / 100; rpm = real * spd; },
     setCut(v) { cut = v; setClip(); draw(); },
     setShell(v) { showShell = v; shells.forEach((m) => { m.visible = v; }); draw(); return v; },
     togglePause() { paused = !paused; kick(); return paused; },

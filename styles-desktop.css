@@ -1460,3 +1460,5 @@ html.dm-phone .dm-wg-engine { width: 100% !important; }
 .dm-wg-engine.e-red .wg-e-gr, .dm-wg-engine.e-red .wg-e-gi em { color: #E0242B; }
 .dm-wg-engine.e-lim .wg-e-tacho { animation: wgLim .1s steps(2) infinite; }
 html[data-theme="matrix"] .dm-wg-engine .tc-nd line { stroke: #00FF41; }
+.dm-wg-engine .wg-e-gi small { font-size: 9.5px; opacity: .8; margin-top: 3px; line-height: 1.3; }
+.dm-wg-engine .wg-e-sv { width: 34px; }

@@ -165,9 +165,10 @@
   const ewg = make('engine', '엔진 3D', '<div class="wg-e-tabs">' + ['I2', 'I3', 'I4', 'I5', 'I6', 'I8', 'V2', 'V4', 'DV4', 'DV4R', 'V4T', 'V4N', 'VR6', 'V6', 'V8', 'V10', 'V12', 'B4', 'B6', 'W12', 'W16', 'R2'].map((n) => { const T = { V4: ['V4', '포르쉐 919식 90° V4 · DOHC · 터보 · MGU-K'], V4T: ['60°V4', '포드 타우누스식 60° V4 · 밸런스 샤프트'], V4N: ['협각V4', '란치아 풀비아식 협각 V4'], VR6: ['VR6', '폭스바겐식 협각 V6'], B4: ['수평4', '수평대향(박서) 4기통'], B6: ['수평6', '포르쉐 911식 수평대향 6기통'], W12: ['W12', '폭스바겐 W12 (VR6 × 2)'], W16: ['W16', '부가티 W16 (VR8 × 2)'], R2: ['로터리', '마쓰다 13B 2로터 방켈'], I2: ['I2', '피아트 트윈에어식 병렬 2기통'], I8: ['I8', '직렬 8기통'], DV4: ['두카티V4', '두카티 파니갈레 V4 1,103cc'], DV4R: ['V4R', '두카티 파니갈레 V4R 998cc'] }[n] || [n, '']; return '<button type="button" class="wg-btn wg-e-tab' + (n === 'V8' ? ' on' : '') + '" data-eng="' + n + '" aria-pressed="' + (n === 'V8') + '"' + (T[1] ? ' title="' + T[1] + '"' : '') + '>' + T[0] + '</button>'; }).join('') + '</div>'
     + '<div class="wg-e-view"><span class="wg-e-hint">끌어서 돌리기 · 휠로 확대</span></div>'
     + '<div class="wg-e-info"></div><div class="wg-e-order"></div><div class="wg-e-leg"></div><p class="wg-e-note"></p>'
-    + '<div class="wg-e-gauge"><svg class="wg-e-tacho" viewBox="0 0 120 120" role="img" aria-label="회전계"></svg><div class="wg-e-gi"><b class="wg-e-gr">0</b><span>r/min</span><em class="wg-e-tl"></em></div></div>'
+    + '<div class="wg-e-gauge"><svg class="wg-e-tacho" viewBox="0 0 120 120" role="img" aria-label="회전계"></svg><div class="wg-e-gi"><b class="wg-e-gr">0</b><span>r/min</span><small class="wg-e-cmp"></small><em class="wg-e-tl"></em></div></div>'
     + '<div class="wg-row wg-e-ctl"><label title="스로틀: 목표 회전수">스로틀 <input type="range" class="wg-e-rpm" min="650" max="6800" step="50" value="650" aria-label="엔진 회전수"></label><span class="wg-e-rv">650</span>'
     + '<button type="button" class="wg-btn" data-act="epause" aria-label="멈춤/재생">❚❚</button><button type="button" class="wg-btn" data-act="estep" aria-label="30도 돌리기">▶|</button></div>'
+    + '<div class="wg-row wg-e-ctl"><label title="화면 속 엔진이 실제 회전 속도의 몇 %로 도는지">속도 <input type="range" class="wg-e-spd" min="0" max="100" step="1" value="30" aria-label="화면 속도 비율"></label><span class="wg-e-rv wg-e-sv">4%</span></div>'
     + '<div class="wg-row wg-e-ctl"><label>단면 <input type="range" class="wg-e-cut" min="0" max="100" step="1" value="0" aria-label="단면 깊이"></label><span class="wg-e-rv wg-e-cv">0</span><button type="button" class="wg-btn wg-e-shell" data-act="esnd" aria-pressed="false" title="엔진 소리 켜기/끄기 (설정의 소리 크기를 따름)">소리</button><button type="button" class="wg-btn wg-e-shell" data-act="eshell" aria-pressed="false" title="실린더 블록·크랭크케이스 외피를 반투명으로 보기">외피</button></div>');
   ewg.insertAdjacentHTML('beforeend', '<span class="dm-wg-grip" title="끌어서 크기 조절 · 두 번 눌러 원래 크기" aria-hidden="true"></span>');
   const sizeEng = () => { const z = (st.size || {}).engine; ewg.style.width = z ? z[0] + 'px' : ''; ewg.querySelector('.wg-e-view').style.height = z ? z[1] + 'px' : ''; };
@@ -198,11 +199,26 @@
     const red = r >= ENG.red, txt = Math.round(r / 10) * 10;
     if (txt + '' + red + cut !== lastTxt) {
       lastTxt = txt + '' + red + cut;
+      const rs = r / 60, vs = rs * spdPct / 100;   // 실제·화면 회전수(초당)
+      ewg.querySelector('.wg-e-cmp').textContent = '실제 ' + rs.toFixed(rs < 100 ? 1 : 0) + '회전/초 · 화면 ' + vs.toFixed(vs < 10 ? 1 : 0) + ' (' + spdPct + '%)';
       ewg.querySelector('.wg-e-gr').textContent = txt.toLocaleString('ko-KR');
       ewg.querySelector('.wg-e-tl').textContent = cut ? '리미터 · 연료 차단' : red ? '레드존' : '레드 ' + ENG.red.toLocaleString('ko-KR');
       ewg.classList.toggle('e-red', red); ewg.classList.toggle('e-lim', cut);
     }
   }
+  // 화면 속도 비율: 슬라이더 0~100 을 1%~100% 로그 눈금으로(기본 4% = 실제의 1/25)
+  const spdEl = ewg.querySelector('.wg-e-spd');
+  let spdPct = 4;
+  function spd() {
+    const v = Number(spdEl.value);
+    spdPct = v <= 0 ? 1 : Math.round(Math.pow(10, v / 50) * 10) / 10;
+    if (spdPct >= 10) spdPct = Math.round(spdPct);
+    ewg.querySelector('.wg-e-sv').textContent = spdPct + '%';
+    spdEl.title = '화면 = 실제의 ' + spdPct + '%' + (spdPct < 100 ? ' (1/' + Math.round(100 / spdPct) + ' 슬로모션)' : ' (실제 속도)');
+    lastTxt = '';
+    if (eng && eng.setSpeed) eng.setSpeed(spdPct);
+  }
+  spdEl.addEventListener('input', spd);
   function tach() {   // 스로틀 슬라이더
     const v = Number(rpmEl.value);
     ewg.querySelector('.wg-e-rv').textContent = v.toLocaleString('ko-KR');
@@ -217,10 +233,11 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261205b2', document.baseURI).href).then((m) => {
+    import(new URL('js/engine3d.js?v=20261205c1', document.baseURI).href).then((m) => {
       window.__ENGS = m.ENGS;
       eng = m.mount(engView, { info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note'), onRpm });
       rpmFor((ewg.querySelector('.wg-e-tab.on') || {}).dataset ? ewg.querySelector('.wg-e-tab.on').dataset.eng : 'V8');
+      spd();
       if (eng && eng.isPaused()) ewg.querySelector('[data-act="epause"]').textContent = '▶';
     }).catch(() => { engView.insertAdjacentHTML('beforeend', '<p class="wg-e-err">3D 엔진을 불러오지 못했어요</p>'); });
   }).observe(engView);
