@@ -5,3 +5,4 @@
 data/sample_*.json
 .web_server.pid
 .web_server.log
+*.blend1
