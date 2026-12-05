@@ -1303,7 +1303,7 @@ html[data-theme="coast"] .wg-ch.ok { background: #CDEFE6; } html[data-theme="coa
 html[data-theme="coast"] .wg-wx-ico { color: #F4A261; } html[data-theme="coast"] .wg-f-eq { color: #2D6FA8; }
 
 /* --- 아이폰 iOS 6: 알림 센터 다크 리넨 판 + 광택 남색 날씨판, 음각 글씨 --- */
-html[data-theme="ios"] .dm-wg { background: #2F343C repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px), #2F343C; color: #FFFFFF; border: 1px solid #000000; border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 8px 22px rgba(0,0,0,.55); overflow: hidden; text-shadow: 0 -1px 0 rgba(0,0,0,.7); font-family: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", sans-serif; }
+html[data-theme="ios"] .dm-wg { background: repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px) #2F343C; color: #FFFFFF; border: 1px solid #000000; border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 8px 22px rgba(0,0,0,.55); overflow: hidden; text-shadow: 0 -1px 0 rgba(0,0,0,.7); font-family: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", sans-serif; }
 html[data-theme="ios"] .dm-wg-h { background: linear-gradient(180deg, #B0BCCD 0%, #889BB3 50%, #7388A5 51%, #5C7391 100%); border-bottom: 1px solid #2D3B4D; box-shadow: inset 0 1px 0 rgba(255,255,255,.4); justify-content: center; position: relative; }
 html[data-theme="ios"] .dm-wg-x { position: absolute; right: 6px; }
 html[data-theme="ios"] .dm-wg-clock .dm-wg-b { margin: 8px; padding: 10px 12px; border-radius: 8px; background: linear-gradient(180deg, rgba(64,84,116,.95) 0%, rgba(24,42,74,.97) 50%, rgba(16,32,62,.98) 100%); border: 1px solid rgba(255,255,255,.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); position: relative; overflow: hidden; }
