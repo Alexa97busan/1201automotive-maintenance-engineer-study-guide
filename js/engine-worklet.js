@@ -68,7 +68,7 @@ function normBP(bq) {
 
 const DEF = {   // 엔진별 소리 설정 기본값 (engine3d.js 의 SND 가 덮어씀)
   ex: 'single', run: 0.45, col: 1.0, tail: 1.3, mufF: 95, mufG: 6, mufLP: 2200, evo: 130, blow: 30, rise: 4, disp: 0.18,
-  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0.04, turbo: 0, bov: false, whine: 0, tick: 0, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
+  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0, turbo: 0, bov: false, whine: 0, tick: 0, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
 };
 
 class EngineSynth {
@@ -160,10 +160,11 @@ class EngineSynth {
     if (S.idleBrap && rpm < c.idle * 1.6 && this.rng.u() < 0.3) a *= 0.25 + this.rng.u() * 0.35;   // 로터리: 포트 오버랩 → 공회전 연소가 들쭉날쭉
     if (S.lope && idleF > 0.2 && this.rng.u() < S.lope * 0.12) a *= 0.45;                          // 큰 캠 오버랩: 가끔 약한 폭발("두둥 둥")
     // 오버런 팝: 배기관 안에서 미연소 연료가 터짐
+    // 기준은 순정 차량(pops 0 = 안 터짐). 엔진 설정 pops 는 실제 차량 기준: 0.3 순정 스포츠 모드 약한 버블 · 0.7 다이내믹 모드 크래클(RS3류) · 1.0 이상 레이스·튜닝
     // 배기 팝: 연료가 남은 가스가 이번 배기 밸브가 열릴 때 뜨거운 관 안에서 타며 터진다 → 폭발 타이밍(점화순서)에 맞춰 실린더별로 터짐
     const ov = !P.cut && this.load < 0.1 && rpm > c.idle * 1.7, ckA = Math.max(S.pops || 0, S.crk);
     if (ov || P.cut) {
-      if (P.cut) { if (this.rng.u() < 0.3 * ckA + 0.1) this.bang(q, 0.9); }
+      if (P.cut) { if (ckA >= 0.6 && this.rng.u() < 0.3 * ckA) this.bang(q, 0.9); }   // 순정은 리미터가 연료만 끊어 조용 · 튜닝·레이스는 점화 컷 때 터짐
       else {
         if (!this.wasOv && this.heat > 0.3) this.burb = 1, this.burbT = 0.4 + 0.8 * this.rng.u();   // 스로틀을 막 뗀 순간 첫 팝 무리
         if (!this.burb && this.rng.u() < 0.003) this.burb = 1, this.burbT = 0.12 + 0.7 * this.rng.u();   // 팝이 몰려 나오는 구간("두두두 타닥")
