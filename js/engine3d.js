@@ -38,10 +38,15 @@ const PART_INFO = {
   fly: { n: '플라이휠', role: '폭발 행정의 에너지를 저장해 회전을 고르게 하고 클러치의 접촉면이 된다. 바깥의 링기어에 시동 전동기 피니언이 맞물려 엔진을 돌린다. 기통 수가 적을수록 크고 무겁게 만든다.', chk: ['링기어 이가 마모·손상되면 교환(가열해서 끼우는 열박음)', '휠의 흔들림(런아웃)은 다이얼 게이지로, 클러치 면의 편마모·열 균열 점검', '크랭크축에 볼트로 고정할 때 위상 마크를 맞춤'] },
   pulley: { n: '댐퍼 풀리', role: '엔진 앞쪽에서 구동 벨트로 발전기·워터 펌프·에어컨 압축기를 돌린다. 고무로 묶인 관성 링이 크랭크축의 비틀림 진동을 흡수하는 댐퍼 역할도 한다.', chk: ['고무가 갈라지거나 관성 링이 밀려 타이밍 마크가 어긋나면 교환', '댐퍼가 불량하면 특정 회전수에서 비틀림 공진이 커져 크랭크축이 부러질 수 있다', '벨트 홈 마모, 벨트 장력(처짐량) 점검'] },
   exh: { n: '배기 매니폴드', role: '각 실린더의 배기 가스를 모아 배기관으로 보낸다. 고부하에서는 표면이 붉게 달아오른다(800℃ 안팎 이상).', chk: ['균열·개스킷 누설(배기음 변화, 배기 가스 냄새)', '길이를 맞춘 등장 헤더는 배기 간섭을 줄여 출력과 소리에 영향을 준다', '터보차저는 이 배기 에너지로 터빈을 돌린다'] },
+  injector: { n: '인젝터·예열 플러그(디젤)', role: '디젤은 공기만 압축해(압축비 약 16~18:1, 압축 온도 500℃ 이상) 상사점 부근에서 연료를 고압으로 분사해 스스로 불이 붙는다(압축 착화). 점화 플러그가 없고, 예열 플러그는 찬 엔진 시동 때 연소실을 데워 준다. 커먼레일 방식은 레일에 모은 고압 연료를 ECU가 열고 닫는 인젝터로 여러 번 나눠 분사한다.', chk: ['커먼레일 압력은 공회전 약 300~500bar, 고부하 1,600~2,000bar 이상(차종별 규정)', '인젝터 리턴량(백리크) 시험으로 마모·누설을 점검 — 규정보다 많으면 교환', '예열 플러그는 저항·통전을 점검(단선되면 저온 시동 불량·백색 연기)', '연료 라인을 풀 때는 레일 압력이 빠진 뒤에 — 고압 분사는 피부를 뚫을 수 있다'] },
+  rail: { n: '커먼레일(고압 연료 축압기)', role: '고압 펌프가 만든 연료를 모아 두는 관. 압력이 맥동 없이 일정해서 인젝터가 언제든 같은 압력으로 정밀하게 분사한다.', chk: ['레일 압력 센서값과 목표값 비교(스캐너)', '연결 파이프 누유·체결 토크 점검', '압력 조절 밸브 작동 점검'] },
+  turbo: { n: '터보차저', role: '배기 가스로 터빈을 돌려 같은 축의 컴프레서가 흡입 공기를 압축해 넣는다. 같은 배기량에 더 많은 공기(산소)를 넣어 출력을 키운다. 압축된 공기는 뜨거워지므로 인터쿨러로 식혀 밀도를 높인다.', chk: ['과급압 점검(규정값 초과 시 웨이스트게이트·VGT 액추에이터 점검)', '터빈 축의 유격(축 방향·반경 방향)과 날개 손상 점검', '오일 공급·회수 관 막힘 점검 — 오일이 끊기면 순식간에 소손', '시동 직후 바로 고회전 금지, 고속 주행 직후 바로 시동 끄지 않기(냉각)'] },
+  mg: { n: '모터 제너레이터(MG)', role: '하이브리드에서 전기 모터 겸 발전기. 가속을 돕고, 감속할 때는 발전기가 되어 운동 에너지를 배터리에 회수한다(회생 제동).', chk: ['고전압 계통은 반드시 안전 플러그 분리·절연 장갑·대기 시간 확인 후 작업', '절연 저항 점검', '냉각 계통(인버터·모터 전용 냉각수) 점검'] },
+  port: { n: '소기·배기 포트(2행정)', role: '2행정은 밸브가 없다. 피스톤이 내려가며 실린더 벽의 구멍(포트)을 열어 배기 가스가 먼저 나가고, 이어 크랭크실에서 눌린 새 혼합기가 소기 포트로 밀려 들어와 가스를 밀어낸다(소기). 크랭크 1회전에 1번 폭발한다.', chk: ['포트 주변 카본 퇴적을 제거(출력·시동 저하의 원인)', '실린더·피스톤 마모는 4행정보다 윤활이 불리해 혼합 오일(또는 분리 급유) 비율 점검', '크랭크실 기밀(오일 실·리드 밸브) 누설 점검 — 새면 혼합기가 못 눌려 시동이 안 걸린다'] },
   rotor: { n: '로터', role: '삼각형 로터가 편심 운동하며 세 면에서 흡입·압축·폭발·배기를 동시에 진행한다. 꼭짓점의 아펙스 씰이 기밀을 지킨다.', chk: ['아펙스 씰의 마모·카본 퇴적은 압축 저하의 주원인(로터리의 약점)', '편심축 1회전에 로터 1개당 1회 폭발', '하우징(트로코이드) 내벽 크롬 도금 마모 점검'] },
 };
-const CAT_LABEL = { head: '실린더 헤드', cam: '캠축', valve: '밸브·스프링', plug: '점화 플러그', piston: '피스톤·링', rod: '커넥팅 로드', crank: '크랭크축', fly: '플라이휠(링기어)', pulley: '댐퍼 풀리', exh: '배기 매니폴드' };
-const CAT_DELAY = { plug: 0, head: 0.02, exh: 0.05, cam: 0.05, valve: 0.05, piston: 0.16, rod: 0.24, crank: 0.32, fly: 0.4, pulley: 0.4 };
+const CAT_LABEL = { head: '실린더 헤드', cam: '캠축', valve: '밸브·스프링', plug: '점화 플러그', piston: '피스톤·링', rod: '커넥팅 로드', crank: '크랭크축', fly: '플라이휠(링기어)', pulley: '댐퍼 풀리', exh: '배기 매니폴드', injector: '인젝터·예열 플러그', rail: '커먼레일', turbo: '터보차저', mg: '모터 제너레이터' };
+const CAT_DELAY = { plug: 0, rail: 0, turbo: 0.05, mg: 0.45, head: 0.02, exh: 0.05, cam: 0.05, valve: 0.05, piston: 0.16, rod: 0.24, crank: 0.32, fly: 0.4, pulley: 0.4 };
 
 export const ENGS = {
   I2: { hp: 85, hpAt: 5500, inertia: 3.5, idle: 900, red: 6000, lim: 6250, n: 2, v: 0, inline: true, order: [1, 2], note: '360° 크랭크 병렬 2기통: 두 피스톤이 함께 오르내리고 360°마다 번갈아 폭발 · 피아트 트윈에어(875cc 터보)' },
@@ -72,6 +77,15 @@ export const ENGS = {
   DV4R: { hp: 218, hpAt: 15500, inertia: 9, idle: 1300, red: 16000, lim: 16500, n: 4, v: 90, order: [1, 2, 3, 4], pins: [0, 70], stroke: 48.4, desmo: true, rings: 2, dry: true, pitch: 1.15, info: '998cc · 81×48.4', note: '파니갈레 V4R 데스모세디치 스트라달레 R: WSBK 1,000cc 규정용 숏 스트로크(48.4mm)로 16,000rpm(6단 16,500) · 티타늄(Pankl) 커넥팅 로드·티타늄 흡기 밸브, 링 2개 경량 피스톤, 하이 리프트 캠 · 타원형 대구경 스로틀 · 건식 슬리퍼 클러치(STM EVO-SBK) · 12,000rpm 위에서 뻗는 레이스 성향, 오버홀 주기 짧음' },
   B4: { hp: 170, hpAt: 6200, idle: 750, red: 6500, lim: 6800, n: 4, v: 180, order: [1, 3, 2, 4], info: '수평대향 180°', note: '박서: 마주 보는 피스톤이 서로 관성력을 상쇄 · 무게중심이 낮음 · 스바루·포르쉐' },
 };
+Object.assign(ENGS, {
+  FP8: { hp: 570, hpAt: 9000, inertia: 6, idle: 900, red: 8900, lim: 9000, n: 8, v: 90, order: [1, 5, 3, 7, 4, 8, 2, 6], pins: [0, 180, 180, 0], bankNum: true, dohc: true, info: '90° 플랫플레인 V8 · DOHC', note: '페라리 458·포드 GT350형 플랫플레인 크랭크(핀 0·180·180·0°를 한 평면에): 뱅크마다 180° 간격으로 번갈아 터져 배기 간섭이 없고 크로스플레인(0·90·270·180°)보다 크랭크가 가벼워 고회전에 유리 · 대신 2차 관성력이 상쇄되지 않아 위아래로 떨림(비교 모드의 진동 막대로 크로스플레인 V8과 비교)' },
+  P2: { hp: 73, hpAt: 9000, inertia: 5, idle: 1200, red: 9500, lim: 10000, n: 2, v: 0, inline: true, order: [1, 2], fire: [0, 270], dohc: true, info: '270° 크랭크 병렬 2기통', note: '야마하 MT-07(CP2)형 270° 크랭크: 두 핀을 270° 벌려 폭발이 270°·450° 간격(불균등)으로 터지고 V트윈과 비슷한 "두두둥" 소리를 낸다 · 360° 병렬2보다 피스톤 가속도 합이 작아 진동이 줄고, 토크가 뒷바퀴에 고르게 전달' },
+  D4: { hp: 150, hpAt: 3800, inertia: 2.2, idle: 800, red: 4600, lim: 5000, n: 4, v: 0, inline: true, order: [1, 3, 4, 2], diesel: true, turbo: true, dohc: true, info: '직렬4 커먼레일 터보 디젤 · 압축비 16:1', note: '디젤 직렬4: 공기만 압축(압축 온도 500℃↑)해 상사점 근처에서 연료를 분사하면 스스로 점화(압축 착화) · 점화 플러그 대신 인젝터+예열 플러그, 연료 압력은 커먼레일에 모아 둠 · 토크가 낮은 회전수에서 크지만 레드존이 낮음(약 4,500rpm) · 터보와 인터쿨러로 공기량을 늘리고, 공기가 항상 남아 있어(린번) 스로틀 없이 연료량으로 출력 조절' },
+  HY4: { hp: 98, hpAt: 5200, inertia: 4, idle: 1000, red: 5200, lim: 5600, n: 4, v: 0, inline: true, order: [1, 3, 4, 2], atk: true, hyb: true, dohc: true, info: '1.8L 하이브리드 애트킨슨 직렬4 · 팽창비 13:1', note: '프리우스형 애트킨슨 사이클: 흡기 밸브를 압축 행정 초반까지 늦게 닫아 실제 압축비는 낮추고 팽창비는 그대로 높게 유지 → 열효율이 좋지만 저속 토크가 약해 모터(MG)가 보완 · 플라이휠 뒤에 모터 제너레이터가 붙어 가속을 돕고 감속 때 발전' },
+  S2: { hp: 11, hpAt: 7500, inertia: 5, idle: 1600, red: 8500, lim: 9000, n: 1, v: 0, inline: true, order: [1], fire: [0], two: true, vt: 'PORT2', info: '2행정 단기통 · 크랭크 1회전에 1폭발', gapTxt: '360° (크랭크 1회전마다 1번)', note: '2행정 가솔린(스쿠터·예초기·옛 오토바이): 피스톤이 포트를 열고 닫아 흡기·배기를 하므로 밸브·캠축이 없음 · 크랭크 1회전(360°)마다 폭발해 같은 배기량의 4행정보다 출력이 크지만 연료·오일이 섞여 타고 소기 손실이 큼 · 배기관의 부푼 팽창실(탱크 모양)이 반사파로 새 혼합기가 빠져나가지 않게 막음' },
+  RAD: { hp: 1200, hpAt: 2600, inertia: 1.5, idle: 500, red: 2700, lim: 2900, n: 9, v: 0, radial: true, order: [1, 3, 5, 7, 9, 2, 4, 6, 8], fire: [0, 80, 160, 240, 320, 400, 480, 560, 640], vt: 'SOHC', gapTxt: '80° (1-3-5-7-9-2-4-6-8)', info: '9기통 성형(레이디얼) · 크랭크핀 1개', note: '성형 엔진(옛 비행기 라이트 R-975식): 실린더 9개가 한 크랭크핀을 둘러싸고 마스터 로드 하나에 나머지 보조 로드가 붙는다 · 기통 수가 홀수여야 점화가 한 칸씩 건너뛰며 고르게 이어짐(1-3-5-7-9-2-4-6-8) · 공랭이라 냉각핀이 달리고, 크랭크가 짧아 비틀림 문제는 적음' },
+  OP: { hp: 600, hpAt: 2200, inertia: 2, idle: 500, red: 2200, lim: 2400, n: 12, v: 0, op: true, two: true, diesel: true, order: [1, 5, 3, 6, 2, 4], fire: [0, 60, 120, 180, 240, 300], vt: 'PORT2', gapTxt: '60° (실린더 6개 · 2행정)', info: '대향 피스톤 2행정 디젤 · 실린더 6개 · 피스톤 12개', note: '융커스 Jumo 205형 대향 피스톤: 한 실린더 안에서 위·아래 피스톤이 마주 보고 움직여 가운데에서 만나 압축 → 실린더 헤드와 밸브가 필요 없다 · 아래 크랭크가 소기 포트, 위 크랭크가 배기 포트를 열며 배기 쪽이 약 12° 앞서 위상이 차이남(한 방향 소기, 유니플로) · 두 크랭크축을 기어로 묶어 한 출력축으로' },
+});
 const STROKES = ['폭발', '배기', '흡입', '압축'];
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
@@ -107,12 +121,13 @@ const BORE = 0.95, PH = 0.6, GAP = 1.05;   // BORE 0.95 = 81 mm 로 보고, E.st
 // 공유 크랭크핀 엔진: 실린더 i 의 압축 상사점 = 뱅크각(a) − 핀 위상(δ) (mod 360). 점화순서대로 가장 가까운 다음 상사점을 고른다
 // 밸브 구동 방식: OHV(푸시로드) · SOHC · DOHC · DESMO(데스모드로믹) · PORT(로터리, 밸브 없음)
 const VTT = { I2: 'SOHC', I3: 'DOHC', I4: 'DOHC', VT: 'DOHC', I5: 'DOHC', I6: 'DOHC', BM6: 'DOHC', I8: 'OHV', V2: 'DESMO', V4: 'DOHC', DV4: 'DESMO', DV4R: 'DESMO',
-  V4T: 'OHV', V4N: 'DOHC', VR6: 'DOHC', V6: 'DOHC', MB6: 'DOHC', AU6: 'DOHC', LX6: 'DOHC', V8: 'OHV', V10: 'DOHC', V12: 'DOHC', B4: 'DOHC', B6: 'DOHC', W12: 'DOHC', W16: 'DOHC', R2: 'PORT' };
+  V4T: 'OHV', V4N: 'DOHC', VR6: 'DOHC', V6: 'DOHC', MB6: 'DOHC', AU6: 'DOHC', LX6: 'DOHC', V8: 'OHV', V10: 'DOHC', V12: 'DOHC', B4: 'DOHC', B6: 'DOHC', W12: 'DOHC', W16: 'DOHC', R2: 'PORT', FP8: 'DOHC', P2: 'DOHC', D4: 'DOHC', HY4: 'DOHC', S2: 'PORT2', RAD: 'SOHC', OP: 'PORT2' };
 const VTXT = {
   OHV: 'OHV(푸시로드) — 캠축 1개가 블록 안(V 골짜기·옆)에 있고, 푸시로드가 헤드 위 로커암을 밀어 밸브를 엶 · 엔진이 낮고 단순하지만 고회전엔 불리',
   SOHC: 'SOHC — 헤드에 캠축 1개, 로커암으로 흡·배기 밸브를 함께 엶',
   DOHC: 'DOHC — 헤드(뱅크)마다 흡기 캠축·배기 캠축 2개가 밸브를 직접 눌러 엶 · 4밸브·고회전에 유리',
   DESMO: '데스모드로믹 DOHC — 캠이 밸브를 열 때도 닫을 때도 로커로 직접 움직임(밸브 스프링 없음) · 초고회전에서도 밸브가 안 뜸 · 두카티',
+  PORT2: '밸브 없음(2행정 포트식) — 피스톤이 실린더 벽의 소기·배기 포트를 열고 닫음 · 크랭크 1회전에 1번 폭발',
   PORT: '밸브 없음(포트식) — 로터가 하우징의 흡·배기 구멍을 직접 지나가며 여닫음'
 };
 const VTX = { I2: ' · 피아트 트윈에어는 흡기를 캠 대신 유압(멀티에어)으로 열어 SOHC', VR6: ' · 두 뱅크가 헤드 1개를 같이 써서 캠축 2개가 모든 밸브를 구동', V4N: ' · 헤드 1개에 캠축 2개', V8: ' · GM 스몰블록(LS)식', I8: ' · 뷰익 직렬8식', V4T: ' · 포드 타우누스(쾰른 V4)식' };
@@ -149,13 +164,22 @@ const SND = {
   B6: { pipe: 105, hdr: 920, bright: 650, gas: 0.4, ex: 'x', run: 0.5, mufF: 115, mufLP: 4500, induct: 1.5, intakeF: 420, evo: 118, txt: '수평6 + 등장 헤더(포르쉐 911 GT3): 뱅크마다 240° 등간격 → 럼블 없이 금속성 "하울", 개별 스로틀 흡기음이 섞여 9,000rpm에서 날카롭게' },
   W12: { pipe: 78, hdr: 500, turbo: 0.6, bov: true, gas: 0.3, ex: 'dual', run: 0.4, mufF: 75, mufLP: 1500, txt: 'W12 트윈터보: 60° 등간격 12기통이 두 터보와 큰 머플러를 지나 묵직하고 매끈한 터빈 같은 소리, 배기음보다 바람 소리(벤틀리·페이톤)' },
   W16: { pipe: 68, hdr: 470, turbo: 1, bov: true, gas: 0.35, ex: 'dual', run: 0.4, mufF: 65, mufLP: 1700, txt: 'W16 쿼드 터보: 45° 간격 점화 8차가 터보 4개를 지나며 고음이 깎여 깊은 저음 "우—웅", 그 위로 거대한 터보 흡입·블로오프(부가티 베이론·시론)' },
+  FP8: { pipe: 96, hdr: 900, bright: 650, gas: 0.45, ex: 'x', run: 0.42, mufF: 110, mufLP: 4600, evo: 120, induct: 1.3, intakeF: 380, mech: 0.3, txt: '플랫플레인 V8(페라리 458식): 뱅크마다 180° 간격으로 번갈아 터져 한쪽 배기가 직4처럼 고르다 → 크로스플레인의 "두구두구" 버블 대신 높고 날카로운 "비명". 점화 4차가 9,000rpm에서 600Hz, 배기 간섭이 없어 레이스카 같은 소리' },
+  P2: { pipe: 70, hdr: 520, rough: 0.12, gas: 0.6, ex: 'single', run: 0.55, tail: 0.6, mufF: 90, mufLP: 2800, induct: 1.3, intakeF: 300, mech: 0.35, txt: '270° 크랭크 병렬2: 폭발 간격이 270°-450°로 불균등해 90° V트윈처럼 "두두둥 두두둥" 걸쭉한 리듬. 짧은 배기와 에어박스 흡기음이 또렷' },
+  D4: { pipe: 100, hdr: 480, tau: 28, gas: 0.75, rough: 0.2, turbo: 0.5, tick: 1.0, mech: 0.7, mechF: 1500, run: 0.5, tail: 1.4, mufF: 80, mufLP: 1500, evo: 126, bright: -250, txt: '디젤 직렬4: 압축비가 높아 연소가 급격(압력 상승이 가파름) → "딸딸딸" 디젤 노크. 인젝터 째깍과 터보 휘슬, 두꺼운 머플러와 DPF로 고음이 깎여 낮은 "두두두", 최고 5,000rpm이라 음정이 낮다' },
+  HY4: { pipe: 96, hdr: 480, gas: 0.35, rough: 0.05, whine: 0.6, tick: 0.2, run: 0.5, mufF: 85, mufLP: 1400, induct: 0.9, txt: '애트킨슨 하이브리드 직4: 순정 머플러가 두꺼워 아주 조용하고 정제된 "후—", 팽창비가 커 배기가 덜 뜨겁고 약해 쉰 듯한 소리 · 모터·인버터의 가는 "위잉"이 섞임' },
+  S2: { pipe: 140, hdr: 1200, gas: 0.95, rough: 0.15, bright: 900, ex: 'single', run: 0.3, col: 0.4, tail: 0.5, mufF: 180, mufLP: 5200, evo: 95, rise: 1.2, blow: 35, mech: 0, induct: 1.4, intakeF: 380, pops: 1.2, txt: '2행정 단기통: 크랭크 1회전마다 폭발해 8,500rpm이면 142Hz에 날카로운 배기 펄스 → 모기 같은 "빼애앵" 고음. 포트가 빨리 열려(ATDC 95°) 압력이 한꺼번에 빠져 소리가 거칠고, 팽창실이 특정 회전수 이상에서 힘이 붙는 "파워밴드"를 만들며 "빼애액—" 하고 치솟음' },
+  RAD: { pipe: 85, hdr: 380, gas: 0.55, tau: 30, rough: 0.2, ex: 'single', run: 0.4, tail: 1.2, mufF: 70, mufLP: 3000, lope: 0.4, mech: 0.5, mechF: 1200, txt: '9기통 성형: 점화가 80° 간격으로 한 칸씩 건너뛰며 고르게 이어져 낮고 굵은 "부부부부" 고동. 짧은 개별 배기관이 그대로 열려 있어(머플러 없음) 날것 그대로, 큰 프로펠러가 부하를 걸어 최고 2,700rpm이라 음정이 낮다' },
+  OP: { pipe: 70, hdr: 420, gas: 0.4, rough: 0.1, whine: 1, ex: 'single', run: 0.5, col: 0.6, tail: 1.0, mufF: 75, mufLP: 1600, tick: 0.6, mech: 0.5, mechF: 900, evo: 100, txt: '대향 피스톤 2행정 디젤 6기통: 크랭크 1회전마다 6번 터져 점화가 6차(2,200rpm에서 220Hz)로 아주 촘촘하고 매끈 → 부드러운 "우웅—" 드론에 디젤의 째깍임과 루츠 블로어(소기 송풍기)의 "위잉"이 섞임' },
   R2: { pipe: 150, hdr: 1100, gas: 0.9, idleBrap: true, ex: 'single', run: 0.3, col: 0.7, tail: 1.0, mufF: 140, mufLP: 4500, evo: 200, rise: 1.2, blow: 45, disp: 0.35, mech: 0, induct: 1.3, intakeF: 300, pops: 1.0, txt: '방켈 2로터(13B): 로터마다 편심축 1회전에 1번 폭발 → 점화가 2차(직4와 같은 간격)이지만, 밸브 없이 배기 포트가 갑자기 열려 펄스가 날카로워 고음이 많은 벌떼 "웽—". 흡·배기 포트 오버랩 때문에 공회전은 "브랍 브랍" 고르지 않음' }
 };
 for (const k in ENGS) { ENGS[k].vt = VTT[k] || 'DOHC'; ENGS[k].snd = SND[k] || {}; }
 
+// 크랭크 1회전(×60 = 1초당 rpm)당 폭발 횟수: 4행정은 기통÷2, 2행정은 기통(대향 피스톤은 실린더 수 = 피스톤÷2), 로터리는 로터마다 1번
+const perRev = (E) => E.rotary ? E.n : E.two ? (E.op ? E.n / 2 : E.n) : E.n / 2;
 // 엔진 음높이의 바탕 = 1초에 터지는 횟수: 4행정은 회전수 ÷ 60 × 기통 수 ÷ 2, 로터리는 로터마다 편심축 1회전에 1번
 export function fireHzTxt(E) {
-  const per = E.rotary ? E.n : E.n / 2, hz = (r) => Math.round(r / 60 * per);
+  const per = perRev(E), hz = (r) => Math.round(r / 60 * per);
   const lay = { single: '배기 한 줄', dual: '뱅크별 듀얼 배기', x: 'X파이프', h: 'H파이프' }[(E.snd && E.snd.ex) || (E.inline || E.rotary ? 'single' : 'x')];
   return '공회전 ' + (E.idle || 700) + 'rpm ≈ ' + hz(E.idle || 700) + 'Hz → 레드존 ' + (E.red || 7000) + 'rpm ≈ ' + hz(E.red || 7000) + 'Hz (회전수 ÷ 60 × ' + per + ') · ' + lay;
 }
@@ -172,7 +196,11 @@ export function synthConfig(name) {
   else if (!E.inline) for (const sd of [-1, 1]) for (let i = 0; i < E.n / 2; i++) side[numOf(E, sd, i)] = sd < 0 ? 0 : 1;
   const fire = (num) => (E.fire ? E.fire[E.order.indexOf(num)] : E.order.indexOf(num) * 720 / E.n);
   const cyl = [];
-  for (let k = 1; k <= E.n; k++) cyl.push({ num: k, f: ((fire(k) % 720) + 720) % 720, b: S.grp ? S.grp[k - 1] || 0 : E.inline ? 0 : side[k] });   // grp: 다기관 묶음을 직접 지정(직6 3-1×2, VR6 앞·뒤)
+  const nCyl = E.op ? E.n / 2 : E.n;   // 대향 피스톤: 소리는 실린더(= 아래 피스톤) 기준
+  for (let k = 1; k <= nCyl; k++) {
+    const q = { num: k, f: ((fire(k) % 720) + 720) % 720, b: S.grp ? S.grp[k - 1] || 0 : E.inline || E.radial || E.op ? 0 : side[k] };
+    cyl.push(q); if (E.two) cyl.push({ ...q, f: (q.f + 360) % 720 });   // 2행정: 720° 사이클 안에 같은 실린더가 두 번
+  }   // grp: 다기관 묶음을 직접 지정(직6 3-1×2, VR6 앞·뒤)
   return { ...base, cyc: 720, cyl, s: { ex: E.inline ? 'single' : 'x', ...S } };
 }
 
@@ -384,7 +412,10 @@ export function mount(view, ui) {
     const down = new THREE.Vector3(0, -1, 0);
     const st = E.inline ? 0 : E.pins ? 0.24 : GAP * (E.narrow ? 0.5 : 0.42);
     // 뱅크 목록: 직렬 1줄, V·박서 2줄, W 4줄(VR 두 쌍을 큰 V각으로)
-    const BK = E.w ? [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([sv, r], idx) => ({ idx, side: sv, r, deg: sv * E.w.vee / 2 + r * E.w.vr / 2, e: r * 0.25, zs: (r > 0 ? GAP * 0.5 : 0) + (sv > 0 ? 0.26 : 0) - (GAP * 0.5 + 0.26) / 2 }))
+    const DK2 = 2 * DECK;   // 대향 피스톤: 위 크랭크의 높이(피스톤이 가운데 DECK 에서 만난다)
+    const BK = E.radial ? Array.from({ length: E.n }, (_, i) => ({ idx: i, side: -1, deg: i * 360 / E.n, e: 0, zs: (i - (E.n - 1) / 2) * 0.05 }))
+      : E.op ? [{ idx: 0, side: -1, deg: 0, e: 0, zs: 0, oy: 0 }, { idx: 1, side: 1, deg: 180, e: 0, zs: 0, oy: DK2 }]
+      : E.w ? [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([sv, r], idx) => ({ idx, side: sv, r, deg: sv * E.w.vee / 2 + r * E.w.vr / 2, e: r * 0.25, zs: (r > 0 ? GAP * 0.5 : 0) + (sv > 0 ? 0.26 : 0) - (GAP * 0.5 + 0.26) / 2 }))
       : E.inline ? [{ idx: 0, side: 0, deg: 0, e: 0, zs: 0 }] : [-1, 1].map((sv, idx) => ({ idx, side: sv, deg: sv * E.v / 2, e: sv * (E.off || 0), zs: sv > 0 ? st / 2 : -st / 2 }));
     const nb = E.n / BK.length, half = (nb - 1) * GAP / 2;   // 공유 핀: 오른쪽 뱅크를 로드 두께(Δz)만큼 비켜 놓음
     crank = new THREE.Group(); root.add(crank);
@@ -415,27 +446,41 @@ export function mount(view, ui) {
       const m = add(new THREE.CylinderGeometry(r, r, len, 8), mat); m.position.copy(p0).add(p1).multiplyScalar(0.5);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m;
     };
-    const ports = [];
+    const ports = [], injs = [], Y0 = new THREE.Vector3(0, 1, 0);
+    let turboAt = null;
+    if (E.op) {   // 위 크랭크축(아래와 기어로 연결)
+      const c2 = new THREE.Group(); c2.position.y = DK2; root.add(c2); crank.userData.c2 = c2;
+      const sh2 = add(new THREE.CylinderGeometry(0.2, 0.2, shaftLen, 24), M.crank, c2); sh2.rotation.x = Math.PI / 2; tag(c2, 'crank'); reg(c2, 'crank', new THREE.Vector3(0, 1.15, 0));
+    }
     for (const bk of BK) {
       const side = bk.side, a = bk.deg * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0);
       const qa = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
       const px = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0), e = bk.e;   // 협각·VR: 실린더 축을 옆으로 비켜 지그재그로 엇갈리게
       for (let i = 0; i < nb; i++) {
-        const num = E.w ? bk.idx * nb + i + 1 : numOf(E, side, i), z = -half + i * GAP + bk.zs;
-        const at = (s) => ax.clone().multiplyScalar(s).addScaledVector(px, e).setZ(z);
+        const num = E.w ? bk.idx * nb + i + 1 : E.radial ? bk.idx + 1 : E.op ? bk.idx * nb + i + 1 : numOf(E, side, i), z = -half + i * GAP + bk.zs, oy = bk.oy || 0;
+        const at = (s) => { const v = ax.clone().multiplyScalar(s).addScaledVector(px, e).setZ(z); v.y += oy; return v; };
         // 실린더(투명 관)·헤드·점화 플러그
         const ln = add(new THREE.CylinderGeometry(BORE / 2 + 0.05, BORE / 2 + 0.05, L + 0.9, 24, 1, true), M.liner, root, 40);
         ln.position.copy(at(R + L * 0.55 + 0.25)); ln.quaternion.copy(qa); ln.castShadow = false;
         const es = E.inline ? -1 : side > 0 ? 1 : -1;   // 배기 쪽(−1: 실린더 축에 수직인 px 반대, +1: px 쪽). V·박서는 바깥으로 낸다
         const exDir = px.clone().multiplyScalar(es);
-        if (!E.narrow && !E.w) {
+        if (!E.narrow && !E.w && !E.op) {
           const hd = G ? glb('head_unit') : add(new THREE.BoxGeometry(BORE + 0.25, 0.32, GAP * 0.92), M.head);
           hd.position.copy(at(DECK + 0.2)); hd.quaternion.copy(qa); if (G && es > 0) hd.scale.x = -1;   // 포트: −x 가 배기, 반대쪽 뱅크는 거울상
           tag(hd, 'head'); reg(hd, 'head', ax.clone().multiplyScalar(1.7));
         }
-        const pl = add(new THREE.CylinderGeometry(0.07, 0.09, 0.42, 8), M.plug); pl.position.copy(at(DECK + 0.48)); pl.quaternion.copy(qa);
-        tag(pl, 'plug'); reg(pl, 'plug', ax.clone().multiplyScalar(2.4));
-        ports.push({ bi: bk.idx, p0: at(DECK + 0.22).addScaledVector(exDir, 0.7), exDir, z, ax });   // 배기 포트(헤드 옆 플랜지) 위치: 아래에서 뱅크별 매니폴드로 모은다
+        if (!E.op || !bk.oy) {   // 점화 플러그 / 디젤은 인젝터(+예열 플러그) / 대향 피스톤은 실린더 옆구리 인젝터
+          const inj = E.diesel, pl = add(new THREE.CylinderGeometry(inj ? 0.05 : 0.07, inj ? 0.07 : 0.09, E.op ? 0.5 : 0.42, 8), inj ? M.valve : M.plug);
+          if (E.op) { pl.position.copy(at(DECK).addScaledVector(px, BORE / 2 + 0.28)); pl.quaternion.setFromUnitVectors(Y0, px.clone().negate().multiplyScalar(-1)); }
+          else { pl.position.copy(at(DECK + 0.48)); pl.quaternion.copy(qa); }
+          tag(pl, inj ? 'injector' : 'plug'); reg(pl, inj ? 'injector' : 'plug', E.op ? px.clone().multiplyScalar(-1.5) : ax.clone().multiplyScalar(2.4));
+          if (inj && !E.op) injs.push({ p: at(DECK + 0.72), z });
+        }
+        if (E.two) for (const sg of [-1, 1]) {   // 2행정: 실린더 벽의 소기·배기 포트(피스톤이 내려가며 열린다)
+          const pt = add(new THREE.BoxGeometry(0.07, 0.3, 0.42), M.plug); pt.position.copy(at(L - R + PH + 0.1).addScaledVector(px, sg * (BORE / 2 + 0.05))); pt.quaternion.copy(qa);
+          tag(pt, 'port'); reg(pt, 'port', px.clone().multiplyScalar(sg * 1.2));
+        }
+        if (!E.op || !bk.oy) ports.push({ bi: bk.idx, p0: E.op ? at(DECK * 0.92).addScaledVector(exDir, BORE / 2 + 0.15) : at(DECK + 0.22).addScaledVector(exDir, 0.7), exDir, z, ax });   // 배기 포트(헤드 옆 플랜지) 위치: 아래에서 뱅크별 매니폴드로 모은다
         // 피스톤 + 링 3줄
         const pg = new THREE.Group(); root.add(pg);
         if (G) glb('piston', pg);   // 링 홈·밸브 릴리프·핀·서클립까지 들어 있음
@@ -454,9 +499,9 @@ export function mount(view, ui) {
         // 크랭크 스로: 암 2장 + 핀, 크랭크와 함께 돈다
         // 크랭크 스로(암 2장 + 핀): 크랭크축 그룹 안에 핀 위상 δ 로 고정. 공유 핀이면 왼쪽 뱅크 차례에 한 번만, 핀을 길게
         const dlt = a * 180 / Math.PI - fireAt(num);   // 핀 위상 δ: 공유 핀이면 fireFromPins 가 좌우가 같은 핀이 되게 맞춰 둠
-        if (!E.pins || side < 0) {
-          const zc = E.pins ? -half + i * GAP : z, hw = E.pins ? st / 2 + 0.13 : 0.13;
-          const thr = new THREE.Group(); thr.position.z = zc; thr.rotation.z = -dlt * Math.PI / 180; crank.add(thr); tag(thr, 'crank');
+        if ((!E.pins || side < 0) && (!E.radial || bk.idx === 0)) {
+          const zc = E.radial ? 0 : E.pins ? -half + i * GAP : z, hw = E.radial ? 0.3 : E.pins ? st / 2 + 0.13 : 0.13;
+          const thr = new THREE.Group(); thr.position.z = zc; thr.rotation.z = -dlt * Math.PI / 180; (E.op && bk.oy ? crank.userData.c2 : crank).add(thr); tag(thr, 'crank');
           throws.push({ g: thr, base: thr.rotation.z, z: zc });
           if (G) {   // 블렌더 크랭크 웹(평형추·오일 구멍·드릴 자국)과 연마한 핀
             for (const sz of [-1, 1]) { const w = glb('crank_web', thr); w.scale.set(R / 0.55, R / 0.55, 0.8); w.position.z = sz * hw; }
@@ -469,7 +514,7 @@ export function mount(view, ui) {
         }
         // 흡기·배기 밸브: 버섯 모양, 캠(크랭크 절반 속도)에 맞춰 내려간다
         // 흡·배기 밸브: 보어를 가로질러 양쪽에, 바깥으로 18° 기울여(DOHC 경사각) 단다. 스프링은 헤드 자리와 리테이너 사이
-        const vs = [-1, 1].map((sz) => {
+        const vs = E.two ? [] : [-1, 1].map((sz) => {
           const qv = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -sz * CANT);
           const qq = qa.clone().multiply(qv), va = new THREE.Vector3(0, 1, 0).applyQuaternion(qq);
           const vg = new THREE.Group(); vg.quaternion.copy(qq); root.add(vg);
@@ -498,7 +543,7 @@ export function mount(view, ui) {
           vg.userData.pr = pr; pr.userData.base = pr.position.clone(); pr.userData.dir = top.clone().sub(bot).normalize();
           tag(pr, 'rocker'); reg(pr, 'valve', ax.clone().multiplyScalar(1.2), true);
         });
-        cyls.push({ num, a, ax, px, e, z, qa, pg, gas, gasM, rod, be, se, vEx: vs[es < 0 ? 0 : 1], vIn: vs[es < 0 ? 1 : 0] });
+        cyls.push({ num, a, ax, px, e, z, oy, qa, pg, gas, gasM, rod, be, se, vEx: vs[es < 0 ? 0 : 1], vIn: vs[es < 0 ? 1 : 0] });
       }
     }
     // 배기 매니폴드(헤더): 실린더마다 1차관이 포트에서 바깥→아래로 휘어 뱅크 컬렉터에 합류하고, 컬렉터는 플라이휠 쪽(뒤)으로 빠져나가 배기 파이프가 된다.
@@ -512,7 +557,16 @@ export function mount(view, ui) {
         return tb;
       };
       const rearZ = -shaftLen / 2 - 1.35;
-      for (const bk of BK) {
+      if (E.radial) {   // 성형: 실린더마다 짧은 배기 스터브 → 뒤쪽 집합 링 → 꼬리관
+        const rr = DECK + 0.2, ring = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.12, 12, 72), exhM);
+        ring.position.z = rearZ + 0.6; ring.castShadow = k !== 'wire'; root.add(ring); exh.push(ring); tag(ring, 'exh'); reg(ring, 'exh', new THREE.Vector3(0, 0, -1.4));
+        for (const q of ports) {
+          const rad = q.ax.clone(), p1 = q.p0.clone().addScaledVector(rad, 0.35);
+          const t1 = mkTube([q.p0, p1, rad.clone().multiplyScalar(rr).setZ(rearZ + 0.6)], 0.07, 16); reg(t1, 'exh', rad.clone().multiplyScalar(1.2));
+        }
+        const tl = mkTube([new THREE.Vector3(0, -rr, rearZ + 0.6), new THREE.Vector3(0, -rr - 0.1, rearZ - 0.4), new THREE.Vector3(0, -rr - 0.1, rearZ - 1.6)], 0.15, 12); reg(tl, 'exh', new THREE.Vector3(0, -1, -1));
+      }
+      for (const bk of (E.radial ? [] : BK)) {
         const ps = ports.filter((q) => q.bi === bk.idx); if (!ps.length) continue;
         const ed = ps[0].exDir, xM = ps[0].p0.x + ed.x * 0.5 + (ed.x > 0 ? 0.35 : -0.35), yM = -0.62 - (E.tilt ? 0.1 : 0), zmax = Math.max(...ps.map((q) => q.z));
         const dir = new THREE.Vector3(ed.x > 0 ? 1 : -1, 0, 0).multiplyScalar(1);
@@ -527,6 +581,13 @@ export function mount(view, ui) {
         // 컬렉터 + 배기 파이프: 가장 앞 합류점에서 플라이휠 뒤까지, 조금 아래로 기울며 굵어진다
         const col = mkTube([new THREE.Vector3(xM, yM, zmax + 0.05), new THREE.Vector3(xM, yM, (zmax + rearZ) / 2), new THREE.Vector3(xM, yM - 0.05, rearZ)], 0.115, 24);
         reg(col, 'exh', away.clone().multiplyScalar(0.8).add(new THREE.Vector3(0, -0.6, 0)));
+        if (!turboAt) turboAt = { x: xM, y: yM - 0.05, z: rearZ, away };
+        if (E.two && !E.op) {   // 팽창실(배기 중간의 부푼 통): 반사파로 새 혼합기가 빠져나가지 않게 막는다
+          const zc = (zmax + rearZ) / 2, ex1 = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.9, 24), exhM); ex1.rotation.x = Math.PI / 2; ex1.position.set(xM, yM, zc);
+          const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.36, 0.45, 24), exhM); c1.rotation.x = Math.PI / 2; c1.position.set(xM, yM, zc + 0.67);
+          const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.115, 0.45, 24), exhM); c2.rotation.x = Math.PI / 2; c2.position.set(xM, yM, zc - 0.67);
+          for (const m of [ex1, c1, c2]) { m.castShadow = k !== 'wire'; root.add(m); exh.push(m); tag(m, 'exh'); reg(m, 'exh', away.clone().multiplyScalar(0.8).add(new THREE.Vector3(0, -0.6, 0))); }
+        }
         // 끝 단면(열린 배기구) 마감
         const cap = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.022, 8, 20), exhM); cap.position.set(xM, yM - 0.05, rearZ); cap.castShadow = k !== 'wire'; root.add(cap); tag(cap, 'exh'); reg(cap, 'exh', away.clone().multiplyScalar(0.8).add(new THREE.Vector3(0, -0.6, 0)));
       }
@@ -602,6 +663,28 @@ export function mount(view, ui) {
       spin.push([wh, 0, 6]);
       const mg = add(new THREE.CylinderGeometry(0.75, 0.75, 0.55, 32), M.head); mg.rotation.x = Math.PI / 2; mg.position.z = -shaftLen / 2 - 0.45;
     }
+    if (E.diesel && injs.length) {   // 커먼레일(고압 연료관)과 인젝터로 가는 짧은 연결관
+      const zs = injs.map((q) => q.z), z0 = Math.min(...zs), z1 = Math.max(...zs), rl = add(new THREE.CylinderGeometry(0.09, 0.09, z1 - z0 + 0.7, 14), M.rod);
+      rl.rotation.x = Math.PI / 2; rl.position.set(0.82, DECK + 0.78, (z0 + z1) / 2); tag(rl, 'rail'); reg(rl, 'rail', new THREE.Vector3(1, 1, 0));
+      for (const q of injs) { const b = bar(new THREE.Vector3(0.82, DECK + 0.78, q.z), q.p.clone().setX(0.04), 0.03, M.rod); tag(b, 'rail'); reg(b, 'rail', new THREE.Vector3(1, 1.2, 0)); }
+    }
+    if (E.turbo && turboAt) {   // 터보: 배기 컬렉터 끝에 터빈(배기가 돌림) — 같은 축의 컴프레서가 흡입 공기를 압축
+      const tb = new THREE.Group(); tb.position.set(turboAt.x, turboAt.y, turboAt.z - 0.45); tb.rotation.z = Math.PI / 2; root.add(tb);
+      const hs = add(new THREE.SphereGeometry(0.36, 20, 14), M.head, tb); hs.scale.set(1, 0.7, 1);
+      const ax2 = add(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 10), M.crank, tb); ax2.position.y = 0.4;
+      const ch = add(new THREE.CylinderGeometry(0.27, 0.2, 0.34, 20), M.head, tb); ch.position.y = 0.72;
+      const wt = add(new THREE.CylinderGeometry(0.25, 0.1, 0.1, 10), M.crank, tb); wt.position.y = -0.02;
+      const wc = add(new THREE.CylinderGeometry(0.2, 0.08, 0.1, 10), M.crank, tb); wc.position.y = 0.72;
+      spin.push([wt, 0, 8], [wc, 0, 8]); tag(tb, 'turbo'); reg(tb, 'turbo', new THREE.Vector3(turboAt.away.x * 1.4, -0.4, -1.1));
+    }
+    if (E.hyb) {   // 하이브리드: 플라이휠 뒤의 모터 제너레이터(고정자 + 돌아가는 회전자)
+      const mg = new THREE.Group(); mg.position.set(0, 0, -shaftLen / 2 - 0.62); root.add(mg);
+      const stt = add(new THREE.CylinderGeometry(0.98, 0.98, 0.5, 36, 1, true), M.head, mg); stt.rotation.x = Math.PI / 2; (stt.material.side !== undefined) && (stt.material = stt.material.clone(), stt.material.side = THREE.DoubleSide);
+      const rt = new THREE.Group(); mg.add(rt);
+      const rc = add(new THREE.CylinderGeometry(0.72, 0.72, 0.42, 28), M.crank, rt); rc.rotation.x = Math.PI / 2;
+      for (let j = 0; j < 8; j++) { const mgn = add(new THREE.BoxGeometry(0.16, 0.1, 0.4), M.plug, rt); mgn.position.set(Math.cos(j * Math.PI / 4) * 0.74, Math.sin(j * Math.PI / 4) * 0.74, 0); mgn.rotation.z = j * Math.PI / 4; }
+      spin.push([rt, 1, 1]); tag(mg, 'mg'); reg(mg, 'mg', new THREE.Vector3(0, 0, -1.3));
+    }
     // 외피(실린더 블록·크랭크케이스): 가장자리만 빛나는 반투명 Fresnel 셰이더
     const fres = new THREE.ShaderMaterial({
       uniforms: { c: { value: new THREE.Color(k === 'wire' ? 0x00FF41 : cfg.edge === 0x000000 ? 0x3355AA : cfg.edge) } },
@@ -610,7 +693,7 @@ export function mount(view, ui) {
       transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: true, clippingPlanes: CL });
     const shell = (geo, pos, q) => { const m = new THREE.Mesh(geo, fres); m.position.copy(pos); if (q) m.quaternion.copy(q); m.visible = showShell; m.renderOrder = 5; root.add(m); shells.push(m); };
     if (E.w) for (const sv of [-1, 1]) { const [g, p, q] = vrHead(sv * E.w.vee / 2, E.w.vr, wz(sv), nb * GAP + GAP * 0.5 + 0.1, L + 0.75, R + L * 0.5 + 0.55); shell(g, p, q); }
-    else for (const side of (E.inline ? [0] : [-1, 1])) {
+    else if (!E.radial && !E.op) for (const side of (E.inline ? [0] : [-1, 1])) {
       const a = side * E.v / 2 * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0), px = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0);
       const qa = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax), zc = E.inline ? 0 : (side > 0 ? st / 2 : -st / 2);
       if (E.narrow && side > 0) break;
@@ -744,16 +827,17 @@ export function mount(view, ui) {
     const g = E.fire.map((t, i) => ((E.fire[(i + 1) % E.n] - t) % 720 + 720) % 720 || 720);
     return g.every((x) => x === g[0]) ? g[0] + '°' : g.join('/') + '° (불균등)';
   };
-  const fireAt = (num) => (E.fire ? E.fire[E.order.indexOf(num)] : E.order.indexOf(num) * 720 / E.n);
+  const fireAt = (num0) => { const num = E.op && num0 > E.n / 2 ? num0 - E.n / 2 : num0; return E.fire ? E.fire[E.order.indexOf(num)] : E.order.indexOf(num) * 720 / E.n; };   // 대향 피스톤: 위·아래 피스톤이 같은 실린더 박자
   const Y = new THREE.Vector3(0, 1, 0);
   function pose() {
     if (E.rotary) { poseRotary(); shake.fx = shake.fy = shake.mx = shake.my = 0; shake.tp = 1; return; }   // 로터리: 왕복 질량이 없어 관성력이 거의 없음
     let last = null, lastPh = 1e9, fireOn = null, fx = 0, fy = 0, mx = 0, my = 0, gp = 0;
     for (const c of cyls) {
-      const ph = ((theta - fireAt(c.num)) % 720 + 720) % 720, rel = ph * Math.PI / 180, pa = c.a + rel;
-      const pinP = new THREE.Vector3(Math.sin(pa) * R, Math.cos(pa) * R, c.z);
+      const ph360 = ((theta - fireAt(c.num)) % 360 + 360) % 360, ph = E.two ? ph360 * 2 : ((theta - fireAt(c.num)) % 720 + 720) % 720;   // 2행정은 360°가 한 사이클: 행정 색·가스 토크는 720 눈금(×2)에 맞춘다
+      const rel = (E.two ? ph360 : ph) * Math.PI / 180, pa = c.a + rel;
+      const pinP = new THREE.Vector3(Math.sin(pa) * R, Math.cos(pa) * R + c.oy, c.z);
       const d = R * Math.cos(rel) + Math.sqrt(L * L - (R * Math.sin(rel) - c.e) ** 2);
-      const on = (s) => c.ax.clone().multiplyScalar(s).addScaledVector(c.px, c.e).setZ(c.z);
+      const on = (s) => { const v = c.ax.clone().multiplyScalar(s).addScaledVector(c.px, c.e).setZ(c.z); v.y += c.oy; return v; };
       const pp = on(d);
       c.pg.position.copy(on(d + PH / 2 - 0.08)); c.pg.quaternion.copy(c.qa);
       const dir = pp.clone().sub(pinP);
@@ -772,8 +856,8 @@ export function mount(view, ui) {
       else if (stk === 0 && ph < 30) c.gasM.color.setHex(0xffffff).lerp(flash.setHex(cfg.st[0]), ph / 30);   // → 폭발색으로 팽창 발광
       else c.gasM.color.setHex(cfg.st[stk]);
       const LH = E.vtec ? (vt ? 0.13 : 0.085) : 0.11, LD = E.vtec ? (vt ? 280 : 220) : 240;   // VTEC: 고속 캠 전환
-      const lift = (cen) => { const dd = ph - cen; return Math.abs(dd) <= LD / 2 ? LH * Math.cos(Math.PI * dd / LD) ** 2 : 0; };   // cos² 캠 양정
-      for (const [v, h] of [[c.vEx, lift(270)], [c.vIn, lift(450)]]) {
+      const lift = (cen, ld = LD) => { const dd = ph - cen; return Math.abs(dd) <= ld / 2 ? LH * Math.cos(Math.PI * dd / ld) ** 2 : 0; };   // cos² 캠 양정
+      if (c.vEx) for (const [v, h] of [[c.vEx, lift(270)], [c.vIn, E.atk ? lift(490, LD + 60) : lift(450)]]) {   // 애트킨슨: 흡기 밸브를 압축 행정 초반까지 늦게 닫는다
         v.position.copy(v.userData.base).addScaledVector(v.userData.va, -h);
         v.userData.spr.scale.y = SPRING - h;   // 열릴수록 스프링이 눌린다
         if (v.userData.pr) v.userData.pr.position.copy(v.userData.pr.userData.base).addScaledVector(v.userData.pr.userData.dir, h * 0.9);   // OHV 푸시로드
@@ -784,16 +868,16 @@ export function mount(view, ui) {
     }
     Object.assign(shake, { fx, fy, mx, my, tp: gp / (E.n * GAS_MEAN) });   // tp: 순간 가스 토크 ÷ 평균(기통이 적을수록 출렁임이 큼)
     cams.forEach((cg) => { cg.children.forEach((m, j) => { if (j) m.rotation.z = (j - 1) * Math.PI / 2 - theta * Math.PI / 360; }); });   // 캠은 크랭크의 절반 속도
-    crank.rotation.z = -theta * Math.PI / 180;
+    crank.rotation.z = -theta * Math.PI / 180; if (crank.userData.c2) crank.userData.c2.rotation.z = crank.rotation.z;
     // 크랭크축 비틀림 진동: 긴 축은 낮은 고유진동수(≈1500/스로 수 Hz)를 가져 폭발 가진(차수 n/2·m)이 이 진동수와 맞으면 공진.
     // 플라이휠 쪽은 거의 고정, 풀리 쪽으로 갈수록 크게 비틀린다. 댐퍼(고무 링)는 감쇠비를 0.022→0.13 으로 올려 공진 폭을 줄인다
     let twTxt = '';
     if (throws.length) {
       const nT = throws.length, fn = 1500 / nT, z = damper ? 0.13 : 0.022, hz = real / 60;
       let hs = 0;
-      for (let m = 1; m <= 3; m++) { const r = hz * E.n / 2 * m / fn; hs += 1 / (m * Math.sqrt((1 - r * r) ** 2 + (2 * z * r) ** 2)); }
+      for (let m = 1; m <= 3; m++) { const r = hz * perRev(E) * m / fn; hs += 1 / (m * Math.sqrt((1 - r * r) ** 2 + (2 * z * r) ** 2)); }
       const a = Math.min(9, 0.4 * Math.pow(nT / 4, 1.5) * hs * (0.35 + 0.65 * tqN) * (reduceMo ? 0 : 1));
-      const w = Math.sin(E.n / 2 * theta * Math.PI / 180) * a * Math.PI / 180, L2 = shaftL || 1;
+      const w = Math.sin(perRev(E) * theta * Math.PI / 180) * a * Math.PI / 180, L2 = shaftL || 1;
       for (const t of throws) { const s = Math.max(0, Math.min(1, (t.z + L2 / 2) / L2)); t.g.rotation.z = t.base - w * s; }
       if (pulG && pulG.userData.glb) pulG.rotation.z = -w;
       vibPk = a;
@@ -803,7 +887,7 @@ export function mount(view, ui) {
     spin.forEach(([o, k2, f]) => { o.rotation[k2 ? 'z' : 'y'] = (f || 1) * theta * Math.PI / 180; });
     fireLight.intensity = fireOn ? (cfg.kind === 'metal' ? 6 : 3) : 0;
     if (fireOn) fireLight.position.copy(fireOn.ax.clone().multiplyScalar(DECK - 0.25).addScaledVector(fireOn.px, fireOn.e).setZ(fireOn.z));
-    if (ui.order) ui.order.innerHTML = '<b>점화순서</b> ' + E.order.map((n) => '<span' + (last && n === last.num ? ' class="on"' : '') + '>' + n + '</span>').join('-');
+    if (ui.order) ui.order.innerHTML = '<b>점화순서</b> ' + E.order.map((n) => '<span' + (last && n === (E.op && last.num > E.n / 2 ? last.num - E.n / 2 : last.num) ? ' class="on"' : '') + '>' + n + '</span>').join('-');
     if (ui.info) ui.info.textContent = (E.info || (E.inline ? '직렬 ' + E.n + '기통' : 'V각 ' + E.v + '°')) + ' · 점화간격 ' + gapTxt() + ' · 크랭크 ' + Math.floor(theta % 720) + '°' + twTxt;
   }
   function poseAll() { pose(); applyExplode(); }
@@ -1058,8 +1142,9 @@ export function mount(view, ui) {
   }
   function fireEvents() {   // 한 사이클(720°) 안의 점화 각(BTDC 15° 진각) · 실린더 · 뱅크
     if (snd.ev && snd.evE === E) return snd.ev;
+    const cs = E.op ? cyls.filter((c) => c.num <= E.n / 2) : cyls;
     const ev = E.rotary ? [0, 180, 360, 540].map((a, i) => ({ a, i: i % 2, b: i % 2 ? 2 : 0 }))
-      : cyls.map((c, i) => ({ a: ((fireAt(c.num) - ADV) % 720 + 720) % 720, i, b: c.a < -1e-3 ? 0 : c.a > 1e-3 ? 2 : 1 }));
+      : (E.two ? cs.concat(cs) : cs).map((c, i) => ({ a: ((fireAt(c.num) + (E.two && i >= cs.length ? 360 : 0) - ADV) % 720 + 720) % 720, i: i % cs.length, b: c.a < -1e-3 ? 0 : c.a > 1e-3 ? 2 : 1 }));
     ev.sort((x, y) => x.a - y.a);
     snd.evE = E; snd.aTh = snd.aTh || 0;
     return (snd.ev = ev);
@@ -1069,7 +1154,7 @@ export function mount(view, ui) {
     if (!snd.aT || snd.aT < now) snd.aT = now;
     const horizon = now + 0.06, degS = Math.max(1, real * 6), idle = E.idle || 700, top = E.lim || 7000;
     const thrF = Math.max(0, Math.min(1, (thr - idle) / (top - idle))), overrun = thrF < 0.08 && real > idle * 1.6;
-    const rate = real / 60 * (E.rotary ? 2 : E.n / 2), norm = 1 / Math.sqrt(Math.max(1, rate / 45));
+    const rate = real / 60 * (E.rotary ? 2 : perRev(E)), norm = 1 / Math.sqrt(Math.max(1, rate / 45));
     let guard = 0;
     while (snd.aT < horizon && guard++ < 400) {
       let nx = ev.find((x) => x.a > snd.aTh + 1e-6), wrap = 0;
@@ -1100,7 +1185,7 @@ export function mount(view, ui) {
     snd.load = snd.load * 0.88 + Math.max(-1, Math.min(1, dRpm * 0.25)) * 0.12;
 
     // 엔진 타입별 머플러 공명 튜닝
-    const isV8 = (E.v === 90 && E.n === 8);
+    const isV8 = (E.v === 90 && E.n === 8 && engName !== 'FP8');
     snd.muffler.frequency.setTargetAtTime(isV8 ? 92 : E.rotary ? 160 : 115, now, 0.1);
     snd.muffler.gain.setTargetAtTime(isV8 ? 8.5 : E.rotary ? 2.0 : 5.0, now, 0.1);
 
@@ -1204,7 +1289,7 @@ export function mount(view, ui) {
 
   build();
   return {
-    setEngine(n) { if (ENGS[n]) { engName = n; const e = ENGS[n], nb = e.rotary ? 3 : e.inline ? e.n : e.w ? e.n / 4 : e.n / 2; orb.dist = 9.5 + nb * 0.75 + (e.v >= 180 ? 1.5 : 0) + (e.w ? 1.5 : 0) - (e.stroke ? 2.2 : 0); placeCam(); build(); } },
+    setEngine(n) { if (ENGS[n]) { engName = n; const e = ENGS[n], nb = e.rotary ? 3 : e.inline ? e.n : e.w ? e.n / 4 : e.n / 2; orb.dist = 9.5 + nb * 0.75 + (e.v >= 180 ? 1.5 : 0) + (e.w ? 1.5 : 0) - (e.stroke ? 2.2 : 0) + (e.radial ? 4.5 : 0) + (e.op ? 6 : 0); tgt.y = e.op ? 3.2 : e.radial ? 0.3 : 1.25; placeCam(); build(); } },
     setRpm(v) { thr = v; },   // 스로틀(목표 rpm). 실제 rpm 은 loop 에서 관성대로 따라감
     resetRpm() { thr = real = E.idle || 700; lim = false; rpm = real * spd; },
     setDyno(on) { dyno = on ? 1 : 0; dRun = null; if (!on) thr = Math.min(thr, E.red || thr); return !!dyno; },
