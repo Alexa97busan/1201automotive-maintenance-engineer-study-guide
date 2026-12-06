@@ -85,3 +85,10 @@ html body main#view .cw .cw-scope { display: flex; gap: 0; width: 100%; padding-
 html body main#view .cw .cw-scope button { border: 1px solid #a2a9b1; background: #fff !important; color: #202122 !important; padding: 3px 12px; font-size: 12.5px; cursor: pointer; margin-left: -1px; }
 html body main#view .cw .cw-scope button.on { background: #36c !important; color: #fff !important; border-color: #36c; }
 html body main#view .cw .cw-scope button:first-child { border-radius: 14px 0 0 14px; margin-left: 0; } html body main#view .cw .cw-scope button:last-child { border-radius: 0 14px 14px 0; }
+
+/* 실제 위키백과 화면 */
+html body main#view .cw .cw-wphome { border: 1px solid #a2a9b1; border-radius: 14px; padding: 3px 12px; font-size: 12.5px; background: #fff !important; }
+html body main#view .cw a.cw-btn-a { display: inline-block; background: #36c !important; color: #fff !important; padding: 8px 14px; border-radius: 2px; font-weight: 700; }
+html body main#view .cw .cw-wpbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 6px 2px; font-size: 13.5px; }
+html body main#view .cw .cw-wpx { margin-left: auto; }
+html body main#view .cw .cw-wpframe { width: 100%; height: 78vh; min-height: 480px; border: 1px solid #a2a9b1; background: #fff; }

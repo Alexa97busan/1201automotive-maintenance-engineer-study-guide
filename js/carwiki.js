@@ -76,7 +76,7 @@
       ${m.thumb ? `<figure><img src="${esc(m.thumb)}" alt="${esc(m.title)}" loading="lazy" />${fu ? `<figcaption><a href="${esc(fu)}" target="_blank" rel="noopener">사진 출처·라이선스</a></figcaption>` : ''}</figure>` : ''}
       <p class="cw-wp-t"><b>${esc(m.title)}</b>${m.desc ? ' <span class="cw-sub">— ' + esc(m.desc) + '</span>' : ''}</p>
       <p>${esc(m.extract)}</p>
-      <p class="cw-wp-l"><a href="${esc(m.url)}" target="_blank" rel="noopener">위키백과에서 전체 보기 ↗</a>${d.other && d.other.url ? ` · <a href="${esc(d.other.url)}" target="_blank" rel="noopener">${d.other.lang === 'ko' ? '한국어' : 'English'} 문서 ↗</a>` : ''}</p>
+      <p class="cw-wp-l"><a href="${wpLink(m.lang, m.title)}">위키백과 원문을 이 창에서 보기</a> · <a href="${esc(m.url)}" target="_blank" rel="noopener">새 탭 ↗</a>${d.other && d.other.url ? ` · <a href="${esc(d.other.url)}" target="_blank" rel="noopener">${d.other.lang === 'ko' ? '한국어' : 'English'} 문서 ↗</a>` : ''}</p>
       <p class="cw-wp-c">글: 위키백과 기여자, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko" target="_blank" rel="noopener">CC BY-SA 4.0</a> · 사진은 파일 페이지의 라이선스를 따릅니다.${note ? ' ' + esc(note) : ''}</p><div style="clear:both"></div></div>`;
   }
   async function fillCard(id, load, after) {
@@ -107,7 +107,22 @@
     const mine = new Set(D.cars.map((c) => norm(c.b + c.m)));
     box.innerHTML = '<h2>위키백과 검색 결과</h2>' + (r.length
       ? `<ul class="cw-list">${r.map((x) => `<li><a href="#/carwiki/w/${x.lang}~${encodeURIComponent(x.title)}">${esc(x.title)}</a> <span class="cw-sub">· ${x.lang === 'ko' ? '한국어' : 'English'} 위키백과</span><div class="cw-s">${esc(x.snip)}…</div></li>`).join('')}</ul>`
-      : '<p class="cw-sub">위키백과에서도 찾지 못했어요.</p>') + '<p class="cw-wp-c">위키백과 문서는 CC BY-SA 4.0으로 제공됩니다. 우리 데이터에 없는 차량은 문서를 열어 엔진을 연결해 볼 수 있어요.</p>';
+      : '<p class="cw-sub">위키백과에서도 찾지 못했어요.</p>') + '<p><a href="' + wpLink('ko', '?' + q) + '">🌐 위키백과 사이트에서 "' + esc(q) + '" 검색 결과 직접 보기</a></p><p class="cw-wp-c">위키백과 문서는 CC BY-SA 4.0으로 제공됩니다. 우리 데이터에 없는 차량은 문서를 열어 엔진을 연결해 볼 수 있어요.</p>';
+  }
+  /* 실제 위키백과 사이트를 창 안에 그대로 보여준다(위키백과는 iframe 삽입을 막지 않는다). title: '' 대문 · '?검색어' 검색 · 그 밖은 문서 제목 */
+  function wpUrl(lang, title) {
+    const h = 'https://' + lang + '.m.wikipedia.org/';
+    if (!title) return h + 'wiki/' + (lang === 'ko' ? encodeURIComponent('위키백과:대문') : 'Main_Page');
+    if (title[0] === '?') return h + 'w/index.php?search=' + encodeURIComponent(title.slice(1));
+    return h + 'wiki/' + encodeURIComponent(title.replace(/ /g, '_'));
+  }
+  const wpLink = (lang, title) => '#/carwiki/wp/' + lang + '~' + encodeURIComponent(title || '');
+  function wpFrame(lang, title) {
+    const u = wpUrl(lang, title), ext = u.replace('.m.', '.');
+    return `<div class="cw-wpbar"><b>위키백과</b> ${lang === 'ko' ? '<b>한국어</b>' : `<a href="${wpLink('ko', title)}">한국어</a>`} · ${lang === 'en' ? '<b>English</b>' : `<a href="${wpLink('en', title)}">English</a>`}
+        <a href="${esc(ext)}" target="_blank" rel="noopener" class="cw-wpx">새 탭에서 열기 ↗</a></div>
+      <iframe class="cw-wpframe" src="${esc(u)}" title="위키백과" referrerpolicy="no-referrer" allow="fullscreen" loading="eager"></iframe>
+      <p class="cw-wp-c">실제 위키백과 사이트(${esc(new URL(u).host)})를 그대로 보여주는 화면이에요. 안에서 링크를 따라가면 위키백과 안에서 이동하고, 위쪽 ◀ ▶는 Car Wiki 기록을 오가요. 글은 CC BY-SA 4.0.</p>`;
   }
   function wikiPage(lang, title) {
     const id = 'cw-wp';
@@ -143,6 +158,7 @@
         <input id="cw-q" type="search" value="${esc(q || '')}" placeholder="차량·브랜드·엔진 검색 (예: GT3, 수프라, V8, 로터리)" autocomplete="off" />
         <button type="button" id="cw-go">검색</button>
       </form>
+      <a class="cw-wphome" href="#/carwiki/wp/ko~" title="실제 위키백과 대문을 이 화면 안에서 열기">🌐 위키백과 홈</a>
       <div class="cw-scope" role="radiogroup" aria-label="검색 범위">${[['all', '전체'], ['local', '우리 데이터'], ['wiki', '위키백과']].map(([v, l]) => `<button type="button" role="radio" data-scope="${v}" aria-checked="${scope === v}" class="${scope === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     </div>`;
 
@@ -197,6 +213,7 @@
     const pop = ['GT3', '수프라', 'V8', '로터리', 'VTEC', '박서', 'W16', '터보', '디젤', '두카티'];
     return `
       <div class="cw-welcome"><b>Car Wiki</b>에 오신 것을 환영합니다. 엔진 <b>${keys.length}</b>종과 그 엔진을 쓴 대표 차량 <b>${D.cars.length}</b>대를 정리했어요. 엔진을 고르고 <b>엔진 3D 위젯</b>으로 바로 돌려 볼 수 있어요.</div>
+      <p><a class="cw-btn cw-btn-a" href="#/carwiki/wp/ko~">🌐 실제 위키백과 홈 열기</a> <span class="cw-sub">한국어 대문을 이 화면 안에서 그대로 봐요</span></p>
       <div class="cw-pop">${pop.map((p) => `<a href="#/carwiki/s/${encodeURIComponent(p)}">${esc(p)}</a>`).join('')}</div>
       <div class="cw-today"><h2>오늘의 엔진</h2><p>${eLink(tk)} — ${esc(D.E[tk].d)}</p>${tc ? `<p class="cw-sub">대표 차량: ${cLink(tc)} (${esc(tc.y)})</p>` : ''}</div>
       <h2>엔진 종류별로 찾기</h2><div class="cw-grid">${groups}</div>`;
@@ -235,6 +252,7 @@
     if (a === 's') { q = decodeURIComponent(b || ''); body = scope === 'wiki' ? '' : results(q); }
     else if (a === 'e' && D.E[b]) body = engineBody(b);
     else if (a === 'c' && D.cars[+b]) body = carBody(D.cars[+b]);
+    else if (a === 'wp') { const i = (b || '').indexOf('~'); const l = i < 0 ? 'ko' : b.slice(0, i); body = wpFrame(l === 'en' ? 'en' : 'ko', i < 0 ? '' : decodeURIComponent(b.slice(i + 1))); }
     else if (a === 'w' && b && b.includes('~')) { wlang = b.slice(0, b.indexOf('~')); wtitle = decodeURIComponent(b.slice(b.indexOf('~') + 1)); body = wikiPage(wlang, wtitle); }
     else { home = homeBody(); body = home; }
     view.innerHTML = `<div class="cw">${head(q)}<div class="cw-page" id="cw-out" data-home="${esc(home || homeBody())}">${body}</div></div>`;
