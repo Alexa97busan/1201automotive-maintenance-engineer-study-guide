@@ -20,7 +20,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.environ.get('ICON_OUT') or os.path.join(ROOT, 'assets', 'desk-icons')
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 LIGHT = (-0.6, -0.8)  # 왼쪽 위
-NUMS = ['01', '07', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '23f0', '23f1', '23f2', '23f3', '23f4'] + [f'{n}f{i}' for n in ('09', '13', '14', '17', '18', '22') for i in range(6)]
+NUMS = ['01', '07', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '23f0', '23f1', '23f2', '23f3', '23f4'] + [f'{n}f{i}' for n in ('09', '13', '14', '17', '18', '22') for i in range(6)] + [f'{n}f{i}' for n in ('01', '07', '10', '11', '15', '16', '21') for i in range(8)]
 PH = None   # 호버 애니메이션 프레임 번호(0~5, 한 바퀴). None이면 정지 그림
 
 # 역할별 색 (모든 세트 공통 이름)
@@ -208,12 +208,16 @@ def icons(d):
     b = d.rect(24, 12, 66, 92)
     b += d.rect(24, 12, 66, 16, fill=P['a2'] if T != 'matrix' else '#2A2A2A', rx=P['rx'])
     b += d.text(57, 25, 'EXAM', 11, '#FFFFFF' if T not in ('new', 'matrix', 'win') else ('#FFFFFF' if T != 'new' else '#000000'), anchor='middle', ls=1.5)
+    FILLS = ((0, 0), (1, 3), (2, 1), (3, 2), (4, 0), (4, 3))
     for r in range(5):
         for c in range(4):
-            on = (r * 3 + c) % 4 == 1
+            on = (r * 3 + c) % 4 == 1 or (PH is not None and (r, c) in FILLS[:min(PH, 6)])   # 연필로 OMR 칸을 하나씩 칠한다
             b += d.circ(38 + c * 12, 40 + r * 12, 3.6, (ink if T != 'matrix' else '#FFFFFF') if on else 'none', ln, 1.8)
     b += d.path('M30,94 l7,7 l14,-16', stroke=P['ok'], w=d.sw + 1.5)
-    b += (f'<g transform="rotate(38 96 74)"><rect x="90" y="40" width="12" height="46" fill="{P["a3"]}" stroke="{ink}" stroke-width="{d.sw}"/>'
+    ptx, pty = 0, 0
+    if PH is not None and PH < 6:
+        ptx, pty = 38 + FILLS[PH][1] * 12 - 81.2, 40 + FILLS[PH][0] * 12 - 92.9 - (4 if PH % 2 else 0)
+    b += (f'<g transform="translate({ptx:.1f} {pty:.1f}) rotate(38 96 74)"><rect x="90" y="40" width="12" height="46" fill="{P["a3"]}" stroke="{ink}" stroke-width="{d.sw}"/>'
           f'<path d="M90,86 L96,98 L102,86Z" fill="#F2D4A8" stroke="{ink}" stroke-width="{d.sw*.8}" stroke-linejoin="round"/><path d="M94.3,94 L96,98 L97.7,94Z" fill="{ink}"/>'
           f'<rect x="90" y="36" width="12" height="7" fill="{P["a1"]}" stroke="{ink}" stroke-width="{d.sw*.8}"/></g>')
     I['01'] = b
@@ -222,7 +226,15 @@ def icons(d):
     b = d.rect(36, 10, 62, 80, fill='url(#p2)') + d.rect(22, 22, 62, 84)
     for i in range(4):
         b += d.line(32, 42 + i * 11, 74 - (i % 2) * 12, 42 + i * 11)
-    b += d.path('M34,82 l16,16 M50,82 l-16,16', stroke=P['no'], w=d.sw + 2)
+    if PH is None:
+        b += d.path('M34,82 l16,16 M50,82 l-16,16', stroke=P['no'], w=d.sw + 2)
+    else:   # 정답은 동그라미, 오답은 엑스표를 친다
+        ang = (0, .4, 1, 1, 1, 1, 1, 1)[PH]
+        if ang:
+            pts = [(53 + 25 * math.cos(-2.2 + math.tau * ang * k / 24), 42 + 8 * math.sin(-2.2 + math.tau * ang * k / 24)) for k in range(25)]
+            b += d.path('M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in pts), stroke=P['ok'], w=d.sw + 2)
+        if PH >= 4: b += d.path('M45,59 L61,75', stroke=P['no'], w=d.sw + 2)
+        if PH >= 5: b += d.path('M61,59 L45,75', stroke=P['no'], w=d.sw + 2)
     b += d.path('M66,98 a16,16 0 1 0 6,-26', stroke=P['ok'], w=d.sw + 2) + d.path('M66,64 l8,8 l-10,4', stroke=P['ok'], w=d.sw + 2)
     I['07'] = b
 
@@ -239,6 +251,10 @@ def icons(d):
     b += d.path('M64,34 L64,104', w=d.sw * .8)
     for i in range(5):
         b += d.line(22, 44 + i * 10, 54, 41 + i * 10 + (i % 2)) + d.line(74, 41 + i * 10, 106, 44 + i * 10)
+    if PH is not None:   # 오른쪽 쪽이 천천히 넘어간다(책등 x=64 축으로 가로 수축 → 반대편)
+        th = math.radians((10, 35, 60, 85, 110, 135, 160, 180)[PH]); c_ = math.cos(th)
+        pg_ = d.path('M64,34 Q88,22 116,28 L116,98 Q88,92 64,104Z', fill='url(#pp)') + ''.join(d.line(74, 41 + i * 10, 106, 44 + i * 10) for i in range(5))
+        b += f'<g transform="translate({64 - 64 * c_:.2f} {-12 * math.sin(th):.1f}) scale({c_:.3f} 1)">{pg_}</g>'
     b += d.rect(80, 10, 34, 18, fill=P['no'] if T != 'matrix' else '#2A2A2A', rx=min(P['rx'], 4)) + d.text(97, 24, 'PDF', 12, '#FFFFFF' if T != 'new' else '#000000', anchor='middle')
     I['10'] = b
 
@@ -246,10 +262,20 @@ def icons(d):
     b = d.rect(26, 14, 66, 94) + d.rect(26, 14, 14, 94, fill=P['a2'] if T != 'matrix' else '#2A2A2A', rx=P['rx'])
     for i in range(7):
         b += d.circ(33, 22 + i * 13, 3.2, 'url(#mt)', ink, 1.8)
+    wl = 5
+    if PH is not None:   # 표지가 열리고(0~2) 펜으로 줄이 하나씩 써진다(3~7)
+        wl = max(0.0, (PH - 2) / 5 * 5) if PH >= 3 else 0.0
     for i in range(5):
-        b += d.line(48, 36 + i * 12, 82, 36 + i * 12)
+        fr_ = 1.0 if PH is None else max(0.0, min(1.0, wl - i))
+        if fr_ > 0: b += d.line(48, 36 + i * 12, 48 + 34 * fr_, 36 + i * 12)
+    if PH is not None and PH < 3:
+        sx = (1, .55, .15)[PH]
+        b += f'<g transform="translate({26 - 26 * sx:.1f} 0) scale({sx} 1)">' + d.rect(26, 14, 66, 94, fill=P['a2'] if T != 'matrix' else '#2A2A2A') + '</g>'
     b += f'<path d="M74,14 L74,36 L80,30 L86,36 L86,14Z" fill="{P["no"]}" stroke="{ink}" stroke-width="{d.sw*.7}" stroke-linejoin="round"/>'
-    b += (f'<g transform="rotate(32 100 70)"><rect x="95" y="30" width="10" height="52" fill="{P["a4"]}" stroke="{ink}" stroke-width="{d.sw}"/>'
+    ntx, nty = 0, 0
+    if PH is not None and PH >= 3:
+        li = min(4, int(wl)); lx = 48 + 34 * max(0.0, min(1.0, wl - li)); ntx, nty = lx - 87.3, 36 + li * 12 - 90.4
+    b += (f'<g transform="translate({ntx:.1f} {nty:.1f}) rotate(32 100 70)"><rect x="95" y="30" width="10" height="52" fill="{P["a4"]}" stroke="{ink}" stroke-width="{d.sw}"/>'
           f'<path d="M95,82 L100,94 L105,82Z" fill="url(#mt)" stroke="{ink}" stroke-width="{d.sw*.8}" stroke-linejoin="round"/></g>')
     I['11'] = b
 
@@ -269,10 +295,10 @@ def icons(d):
         b += d.circ(x, y, 8.5, c, ink, 2.4)
     tx, ty, dab, sp = 0, 0, False, ''
     if PH is not None:   # 붓이 물감을 두드린다: 번갈아 들었다(위) → 콕 찍는다(+튀는 물방울)
-        tgt = ((38, 38), (90, 42), (48, 88))[PH // 2]
+        tgt = ((38, 38), (90, 42), (48, 88))[PH % 6 // 2]
         dab = PH % 2 == 1
         tx, ty = tgt[0] - 60.4, tgt[1] - 40.7 + (0 if dab else -10)
-        cc = (P['a1'], P['a2'], P['a4'])[PH // 2]
+        cc = (P['a1'], P['a2'], P['a4'])[PH % 6 // 2]
         if dab:
             sp = d.circ(tgt[0], tgt[1], 13, 'none', cc, 2.2) + ''.join(d.circ(tgt[0] + 17 * math.cos(a), tgt[1] + 17 * math.sin(a), 2.4, cc, ink, 1) for a in (0.3, 1.6, 2.9, 4.2, 5.4))
     b += sp
@@ -289,15 +315,19 @@ def icons(d):
 
     # 15 폴더: 뒤판 탭 + 종이 + 앞판
     b = d.path('M10,32 L10,104 L118,104 L118,38 L58,38 L50,26 L14,26 Q10,26 10,32Z', fill='url(#fd)')
-    b += d.rect(22, 30, 70, 40, fill='url(#pp)', rx=min(P['rx'], 3), sw=2.4) + d.line(30, 42, 80, 42) + d.line(30, 52, 70, 52)
-    b += d.path('M6,50 L122,50 L114,108 L14,108Z', fill='url(#fd)')
-    b += d.rect(52, 66, 24, 10, fill='url(#mt)', rx=min(P['rx'], 3), sw=2.2)
+    py_, fs_ = (30, 1.0) if PH is None else ((-14, 1.0), (-4, .6), (8, .35), (24, .35), (34, .35), (32, .7), (30, 1.0), (30, 1.0))[PH]
+    b += f'<g transform="translate(0 {py_ - 30})">' + d.rect(22, 30, 70, 40, fill='url(#pp)', rx=min(P['rx'], 3), sw=2.4) + d.line(30, 42, 80, 42) + d.line(30, 52, 70, 52) + '</g>'
+    b += f'<g transform="translate(0 {108 * (1 - fs_):.1f}) scale(1 {fs_})">' + d.path('M6,50 L122,50 L114,108 L14,108Z', fill='url(#fd)') + d.rect(52, 66, 24, 10, fill='url(#mt)', rx=min(P['rx'], 3), sw=2.2) + '</g>'
     I['15'] = b
 
     # 16 메모: 비스듬한 쪽지 + 접힌 모서리 + 압정
     b = '<g transform="rotate(-6 64 64)">' + d.path('M20,18 L108,18 L108,86 L86,108 L20,108Z', fill='url(#pp)') + d.path('M108,86 L86,86 L86,108Z', fill='url(#p2)', w=d.sw * .8)
     for i in range(4):
-        b += d.line(32, 44 + i * 13, 94 - (i == 3) * 26, 44 + i * 13)
+        if PH is None:
+            b += d.line(32, 44 + i * 13, 94 - (i == 3) * 26, 44 + i * 13)
+        else:   # 글자가 적힌다: 줄마다 필기체 물결이 오른쪽으로 자란다
+            fr = max(0.0, min(1.0, (PH + 1) / 8 * 4 - i)); n_ = round((62 - (i == 3) * 26) * fr / 6)
+            if n_: b += d.path(f'M32,{44 + i * 13} ' + 'q3,-5 6,0 ' + 't6,0 ' * (n_ - 1), stroke=ln, w=2.2)
     b += '</g>' + d.circ(64, 22, 8, P['a1'], ink, d.sw * .8) + d.circ(61.5, 19.5, 2.4, '#FFFFFF', 'none', 0)
     I['16'] = b
 
@@ -319,7 +349,7 @@ def icons(d):
         b += d.line(24, 28 + i * 11, 66 - (i % 3) * 8, 28 + i * 11)
     b += d.text(26, 24, 'Q.', 11, P['a2'] if T not in ('new', 'matrix') else ink, anchor='start')
     lens_fill = '#FFFFFF' if T not in ('matrix',) else '#0A0A0A'
-    mx, my = (0, 0) if PH is None else ((40, 34), (52, 44), (42, 58), (54, 68), (42, 80), (54, 52))[PH]
+    mx, my = (0, 0) if PH is None else ((40, 34), (52, 44), (42, 58), (54, 68), (42, 80), (54, 52))[PH % 6]
     mx, my = (mx - 70, my - 70) if PH is not None else (0, 0)   # 돋보기가 문제지 위를 훑는다
     b += f'<g transform="translate({mx} {my})">'
     b += (f'<g><path d="M86,86 L114,114" stroke="{ink}" stroke-width="{d.sw*3.4}" stroke-linecap="round"/>'
@@ -359,14 +389,24 @@ def icons(d):
     liq = {'win': '#00FFFF', 'new': '#FFFFFF', 'matrix': '#00FF41'}.get(T, P['a2'])
     fl = 'M46,10 L74,10 L74,16 L70,16 L70,40 L96,88 Q100,100 88,100 L32,100 Q20,100 24,88 L50,40 L50,16 L46,16 Z'
     b = d.path(fl, fill='#FFFFFF' if T != 'matrix' else '#0A0A0A', w=d.sw)
-    b += d.path('M38,66 L82,66 L96,90 Q99,98 88,98 L32,98 Q21,98 25,90 Z', fill=liq, stroke='none', w=0)
+    u8 = 0.0 if PH is None else PH / 8
+    w1, w2 = 66 + 2.2 * math.sin(math.tau * u8 * 2), 66 - 3 * math.sin(math.tau * u8 * 2)   # 끓는 물 표면
+    b += d.path(f'M38,{w1:.1f} Q60,{w2:.1f} 82,{w1:.1f} L96,90 Q99,98 88,98 L32,98 Q21,98 25,90 Z', fill=liq, stroke='none', w=0)
     b += d.path(fl, w=d.sw)
-    b += d.circ(50, 80, 4, '#FFFFFF', None, 1.6) + d.circ(64, 88, 3, '#FFFFFF', None, 1.4) + d.circ(70, 74, 2.5, '#FFFFFF', None, 1.2)
+    if PH is None:
+        b += d.circ(50, 80, 4, '#FFFFFF', None, 1.6) + d.circ(64, 88, 3, '#FFFFFF', None, 1.4) + d.circ(70, 74, 2.5, '#FFFFFF', None, 1.2)
+    else:   # 기포가 끓어오른다
+        for bx_, ph_, r_ in ((46, 0.0, 3.6), (58, .33, 3), (68, .6, 4), (77, .15, 2.6), (53, .8, 2.4)):
+            yy = 96 - ((u8 + ph_) % 1.0) * 38
+            if yy > w1 - 2: b += d.circ(bx_ + 2.5 * math.sin(math.tau * (u8 * 2 + ph_)), yy, r_, '#FFFFFF', None, 1.4)
     b += d.path('M56,20 L56,38', stroke='#FFFFFF', w=3)
     car = {'win': '#FF0000', 'new': '#FFFFFF', 'matrix': '#1C1C1C'}.get(T, P['a1'])
+    cdx = 0 if PH is None else 7 * math.sin(math.tau * PH / 8)   # 자동차가 앞뒤로 움직인다
+    b += f'<g transform="translate({cdx:.1f} 0)">'
     b += d.path('M10,108 L14,96 Q16,90 24,90 L44,90 Q50,90 54,96 L60,100 Q66,102 66,108 L66,112 L10,112 Z', fill=car)
     b += d.path('M20,96 L24,92 L42,92 L48,98 L20,98 Z', fill='url(#pp)', w=d.sw * .6)
     b += d.circ(22, 113, 6, '#2A2A2A' if T != 'new' else '#FFFFFF') + d.circ(54, 113, 6, '#2A2A2A' if T != 'new' else '#FFFFFF')
+    b += '</g>'
     b += d.rect(84, 8, 34, 34, fill='url(#pp)', rx=min(P['rx'], 6)) + d.path('M93,33 L109,17 M98,17 L109,17 L109,28', stroke=ink, w=d.sw + .5)
     I['21'] = b
 

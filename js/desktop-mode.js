@@ -2566,7 +2566,7 @@
     '15': (p) => `perspective(240px) rotateX(${(-26 * p).toFixed(1)}deg)`,                                                          // 폴더 열림
     '16': (p, t) => `rotate(${(Math.sin(t * 6) * 6 * p).toFixed(2)}deg)`,                                                           // 메모 흔들
   };
-  const FR = new Set(['09', '13', '14', '17', '18', '22']), FRS = ['dear', 'coast', 'nature', 'reel', 'win', 'new', 'matrix'], FRP = new Set();
+  const FR = new Map([['09', [6, 8]], ['13', [6, 8]], ['14', [6, 8]], ['17', [6, 8]], ['18', [6, 8]], ['22', [6, 8]], ['01', [8, 6]], ['07', [8, 5]], ['10', [8, 6]], ['11', [8, 5]], ['15', [8, 5]], ['16', [8, 7]], ['21', [8, 8]]]), FRS = ['dear', 'coast', 'nature', 'reel', 'win', 'new', 'matrix'], FRP = new Set();
   const motStep = (el, k) => {
     let o = el._mo;
     if (o === undefined) {
@@ -2578,9 +2578,10 @@
     o.p += (tgt - o.p) * 0.2;
     if (Math.abs(tgt - o.p) < 0.01) o.p = tgt;
     const now = performance.now() / 1000, css = o.p > 0 ? o.f(o.p, now) : '';
-    if (FR.has(o.n)) {   // 프레임 애니메이션 세트: 가까이 있는 동안 6장을 돌려 재생(붓 두드림·돋보기 훑기·피스톤·바늘·줄칸·글자 커짐)
-      const fi = k > 0.3 ? Math.floor(now * 8) % 6 : -1;
-      if (!FRP.has(o.n)) { FRP.add(o.n); for (let i = 0; i < 6; i++) FRS.forEach((t) => { const im = new Image(); im.src = `assets/desk-icons/${t}-${o.n}f${i}.png`; }); }
+    if (FR.has(o.n)) {
+      const [NF, FPS] = FR.get(o.n);   // 프레임 애니메이션 세트: 가까이 있는 동안 6장을 돌려 재생(붓 두드림·돋보기 훑기·피스톤·바늘·줄칸·글자 커짐)
+      const fi = k > 0.3 ? Math.floor(now * FPS) % NF : -1;
+      if (!FRP.has(o.n)) { FRP.add(o.n); for (let i = 0; i < NF; i++) FRS.forEach((t) => { const im = new Image(); im.src = `assets/desk-icons/${t}-${o.n}f${i}.png`; }); }
       let moving = false;
       el.querySelectorAll('img.dm-px').forEach((im) => {
         const set = (/dm-px-(\w+)/.exec(im.className) || [])[1];
