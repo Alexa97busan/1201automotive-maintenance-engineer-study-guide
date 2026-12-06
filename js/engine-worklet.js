@@ -68,7 +68,7 @@ function normBP(bq) {
 
 const DEF = {   // 엔진별 소리 설정 기본값 (engine3d.js 의 SND 가 덮어씀)
   ex: 'single', run: 0.45, col: 1.0, tail: 1.3, mufF: 95, mufG: 6, mufLP: 2200, evo: 130, blow: 30, rise: 4, disp: 0.18,
-  lope: 0, rough: 0, turbo: 0, bov: false, whine: 0, tick: 0, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
+  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0.35, turbo: 0, bov: false, whine: 0, tick: 0, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
 };
 
 class EngineSynth {
@@ -122,6 +122,7 @@ class EngineSynth {
       lp: new Biquad().set('lp', fs, S.mufLP, 0.6),
       lp2: new Biquad().set('lp', fs, S.mufLP * 1.8, 0.7),
       tail: new Comb(fs, S.tail * (k ? 1.07 : 1), cool, -0.42, 3000),
+      res: new Comb(fs, S.tail * 0.53 * (k ? 0.96 : 1), cool, -0.3, 2200),   // 보조 공명기(레조네이터): 길이가 달라 머플러 안에서 두 번째 울림이 겹침
       y1: 0,
     }));
     // 터빈은 펄스를 먹어 고음을 깎지만, 점화 기본음까지 지우진 않는다 → 레드존 점화 주파수보다 위에서 깎음
@@ -133,6 +134,9 @@ class EngineSynth {
     this.mechBP = normBP(new Biquad().set('bp', fs, S.mechF, 1.3)); this.tickBP = normBP(new Biquad().set('bp', fs, 7200, 2));
     this.blkBP = normBP(new Biquad().set('bp', fs, 1300, 0.8)); this.clBP = normBP(new Biquad().set('bp', fs, 2600, 5));
     this.bovBP = normBP(new Biquad().set('bp', fs, 3800, 0.9)); this.popLP = normBP(new Biquad().set('lp', fs, 2400, 0.7));
+    this.bLP = [new Biquad().set('lp', fs, 210, 0.7), new Biquad().set('lp', fs, 210, 0.7)];   // 저음 보강: 낮은 대역에서 2·3배음을 만들어 작은 스피커에서도 기본음이 "들리게"
+    this.bHP = [new Biquad().set('hp', fs, 120, 0.7), new Biquad().set('hp', fs, 120, 0.7)]; this.bLP2 = [new Biquad().set('lp', fs, 900, 0.7), new Biquad().set('lp', fs, 900, 0.7)];
+    this.rs = null; this.rip = 0; this.crkEnv = 0; this.crkLP = normBP(new Biquad().set('bp', fs, 1500, 0.9));
     this.fin = [new Biquad().set('lp', fs, 11000, 0.7), new Biquad().set('lp', fs, 11000, 0.7)];
     this.dc = [0, 0, 0, 0]; this.fade = 0;   // 켤 때·엔진 바꿀 때 80ms 페이드인(관이 비어 있다 차는 순간의 튐 방지)
     this.load = 0.3; this.rpmS = c.idle; this.boost = 0; this.prevLoad = 0.3;
@@ -160,16 +164,20 @@ class EngineSynth {
   render(L, R, n, P0, P1, quiet) {
     const fs = this.fs, S = this.S, c = this.c, cy = this.cy, nc = cy.length, rng = this.rng, cyc = this.cyc;
     const dur = this.dur, ivo = this.ivo, idur = this.idur, rise = S.rise, dispK = S.disp;
-    const lerp = 1 / n, aL = 1 - Math.exp(-1 / (0.04 * fs));
+    const lerp = 1 / n, aL = 1 - Math.exp(-1 / (0.04 * fs)), aR = 1 - Math.exp(-1 / (0.03 * fs));
     const mDec = Math.exp(-1 / (0.0022 * fs)), tDec = Math.exp(-1 / (0.0012 * fs)), bDec = Math.exp(-1 / (0.006 * fs)), cDec = Math.exp(-1 / (0.02 * fs));
-    const bovDec = Math.exp(-1 / (0.3 * fs)), popDec = Math.exp(-1 / (0.018 * fs));
+    const crkDec = Math.exp(-1 / (0.0035 * fs)), bovDec = Math.exp(-1 / (0.3 * fs)), popDec = Math.exp(-1 / (0.018 * fs));
     const red = c.red || 7000, lim = c.lim || red, cal = this.cal || {};
     const ex = S.ex, wide = ex === 'dual' ? 1 : ex === 'h' ? 0.75 : ex === 'x' ? 0.6 : 0.5;
     for (let s = 0; s < n; s++) {
-      const rpm = P0.rpm + (P1.rpm - P0.rpm) * s * lerp;
+      const rpmT = P0.rpm + (P1.rpm - P0.rpm) * s * lerp;
+      if (this.rs === null) this.rs = rpmT;
+      this.rs += (rpmT - this.rs) * aR;   // 화면 프레임 단위로 끊겨 들어오는 회전수를 부드럽게(플라이휠 관성)
+      const rpm = this.rs;
       this.rpmS = rpm;
       this.load += aL * ((P1.cut ? 0 : P1.load) - this.load);
-      const dth = rpm * 6 / fs;
+      const dth = rpm * 6 / fs * (1 + this.rip);   // 크랭크 속도는 폭발·압축마다 출렁인다(공회전일수록 크게)
+      let tq = 0;
       this.th += dth; if (this.th >= cyc) this.th -= cyc;
       const wb = (S.blow * (1 + 0.25 * rpm / red));   // 고회전일수록 블로다운이 크랭크각으로는 조금 길어짐
       let b0 = 0, b1 = 0, intake = 0;
@@ -180,6 +188,8 @@ class EngineSynth {
         if (d < q.lastD) q.A = this.amp(i, P1);   // 새 배기 사이클 시작
         if (q.lastD < dur && d >= dur) this.mEnv += 0.8;   // 배기 밸브가 시트에 닫힘: 째깍
         q.lastD = d;
+        if (p < 180) tq += (0.3 + 0.7 * this.load) * q.A * Math.sin(Math.PI * p / 180);        // 동력 행정
+        else if (p >= 540) tq -= 0.55 * (0.4 + 0.2 * this.load) * Math.sin(Math.PI * (p - 540) / 180);   // 압축 행정
         let src = 0, rIn = 0.85;   // 밸브가 닫혀 있으면 러너 끝이 막혀 강하게 반사
         if (d < dur) {
           src = q.A * ((1 - Math.exp(-d / rise)) * Math.exp(-d / wb) + dispK * Math.sin(Math.PI * d / dur));
@@ -196,8 +206,19 @@ class EngineSynth {
         if (q.lastP > p) this.bEnv += 0.5 + this.load;   // 점화: 블록을 때리는 연소음
         q.lastP = p;
       }
+      {
+        const mean = nc * (0.3 + 0.7 * this.load - 0.55 * (0.4 + 0.2 * this.load)) * (360 / Math.PI) / cyc;
+        const kJ = 3.2e-3 * S.rip * Math.pow(c.idle / Math.max(rpm, c.idle * 0.5), 1.6) * Math.sqrt(4 / nc);
+        this.rip += (tq - mean) * dth / (1 + this.rip) * kJ - this.rip * dth * 0.03;
+        if (this.rip > 0.08) this.rip = 0.08; else if (this.rip < -0.08) this.rip = -0.08;
+      }
+      // 배기 크래클: 오버런·리미터에서 미연소 연료가 관 안에서 자잘하게 터짐 → 머플러를 통과하며 질감이 생김
+      let crk = 0;
+      const ckAmt = Math.max(S.pops || 0, S.crk);
+      if (ckAmt > 0 && rpm > c.idle * 1.7 && ((this.load < 0.06 && !P1.cut) || P1.cut) && rng.u() < (P1.cut ? 30 : 14 * Math.min(1, (rpm - c.idle * 1.7) / (red * 0.35))) * ckAmt / fs) this.crkEnv = (0.4 + 0.9 * rng.u() * rng.u() * 2) * (rng.u() < 0.12 ? 2.2 : 1);
+      if (this.crkEnv > 0.001) { crk = this.crkLP.run(rng.w() * this.crkEnv) * this.crkLP.nrm; this.crkEnv *= crkDec; }
       // 컬렉터 → 배기관 두 줄
-      let x0 = this.bank[0].step(b0, 0.35), x1 = this.bank[1].step(b1, 0.35);
+      let x0 = this.bank[0].step(b0, 0.35) + crk * 0.7, x1 = this.bank[1].step(b1, 0.35) + crk * 0.55;
       // 레이아웃: 싱글(한 줄로 합침) · 듀얼(좌우 따로) · X/H 파이프(일부 섞음)
       let m0, m1;
       if (ex === 'dual') { m0 = x0; m1 = x1; }
@@ -217,8 +238,8 @@ class EngineSynth {
       let out0 = 0, out1 = 0;
       for (let k = 0; k < 2; k++) {
         const M = this.muf[k];
-        let y = M.ch.run(this.hpIn[k].run(k ? m1 : m0)); y = M.body.run(y); y = M.lp.run(y); y = M.lp2.run(y); y = M.tail.run(y);
-        const r = y - 0.55 * M.y1 + 0.25 * y; M.y1 = y;   // 관 끝 방사(미분 성분 + 원신호)
+        let y = M.ch.run(this.hpIn[k].run(k ? m1 : m0)); y = M.body.run(y); y = M.lp.run(y); y = M.lp2.run(y); y = M.tail.run(y); y = 0.68 * y + 0.5 * M.res.run(y);
+        const r = y - 0.38 * M.y1 + 0.3 * y; M.y1 = y;   // 관 끝 방사(미분 성분 + 원신호)
         if (k) out1 = r; else out0 = r;
       }
       let exL = out0 * (0.5 + 0.5 * wide) + out1 * (0.5 - 0.5 * wide), exR = out1 * (0.5 + 0.5 * wide) + out0 * (0.5 - 0.5 * wide);
@@ -228,6 +249,11 @@ class EngineSynth {
       if (cal.on) { cal.ex += exL * exL + exR * exR; cal.ind += 2 * indRaw * indRaw; cal.cnt += 2; }
       const rr = Math.max(0.2, rpm / this.calRpm), gx = this.gEx * Math.pow(rr, rr < 1 ? this.k1 : this.k2);   // 보정한 회전수-음량 곡선
       exL *= gx; exR *= gx;
+      if (S.bass > 0) {   // 저음 보강(심리음향): 저역을 살짝 찌그러뜨려 2·3배음 → "묵직함"이 작은 스피커에서도 전달
+        const z0 = this.bLP[0].run(exL) / REF, z1 = this.bLP[1].run(exR) / REF;
+        exL += this.bLP2[0].run(this.bHP[0].run(Math.tanh(z0 * 2.2) * REF)) * 0.55 * S.bass;
+        exR += this.bLP2[1].run(this.bHP[1].run(Math.tanh(z1 * 2.2) * REF)) * 0.55 * S.bass;
+      }
       // 아래부터는 배기음 기준(REF)에 대한 비율로 섞는다
       let ctr = indRaw * this.gIn * S.induct + this.hiss.run(rng.w()) * this.hiss.nrm * REF * 0.12 * S.induct * this.load * (rpm / lim) * vt;   // 스로틀 바람 소리
       // 오버런 팝: 머플러를 지난 뒤의 "팡·타닥"
