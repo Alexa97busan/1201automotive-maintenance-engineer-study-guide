@@ -415,6 +415,7 @@ export function mount(view, ui) {
       const m = add(new THREE.CylinderGeometry(r, r, len, 8), mat); m.position.copy(p0).add(p1).multiplyScalar(0.5);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m;
     };
+    const ports = [];
     for (const bk of BK) {
       const side = bk.side, a = bk.deg * Math.PI / 180, ax = new THREE.Vector3(Math.sin(a), Math.cos(a), 0);
       const qa = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
@@ -434,15 +435,7 @@ export function mount(view, ui) {
         }
         const pl = add(new THREE.CylinderGeometry(0.07, 0.09, 0.42, 8), M.plug); pl.position.copy(at(DECK + 0.48)); pl.quaternion.copy(qa);
         tag(pl, 'plug'); reg(pl, 'plug', ax.clone().multiplyScalar(2.4));
-        {   // 배기 매니폴드: 배기 포트에서 바깥으로 나와 아래 컬렉터로 모이는 관(고부하에서 붉게 달아오름)
-          const p0 = at(DECK + 0.22).addScaledVector(exDir, 0.7), b = p0.clone().addScaledVector(exDir, 0.34);
-          if (exDir.y > -0.5) b.y -= 0.32;
-          const end = new THREE.Vector3(b.x * 0.9, -1.0, z * 0.7);
-          const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, p0.clone().addScaledVector(exDir, 0.18), b, b.clone().lerp(end, 0.55), end]), 28, 0.075, 12), exhM || (exhM = RL ? new THREE.MeshStandardMaterial({ color: 0x57524b, metalness: 0.85, roughness: 0.46, emissive: 0x000000, clippingPlanes: CL }) : M.rod.clone()));
-          tube.castShadow = tube.receiveShadow = k !== 'wire'; root.add(tube); exh.push(tube);
-          if (k === 'wire') tube.add(new THREE.LineSegments(new THREE.WireframeGeometry(tube.geometry), M.line));
-          tag(tube, 'exh'); reg(tube, 'exh', ax.clone().multiplyScalar(1.7).addScaledVector(exDir, 0.6));
-        }
+        ports.push({ bi: bk.idx, p0: at(DECK + 0.22).addScaledVector(exDir, 0.7), exDir, z, ax });   // 배기 포트(헤드 옆 플랜지) 위치: 아래에서 뱅크별 매니폴드로 모은다
         // 피스톤 + 링 3줄
         const pg = new THREE.Group(); root.add(pg);
         if (G) glb('piston', pg);   // 링 홈·밸브 릴리프·핀·서클립까지 들어 있음
@@ -506,6 +499,36 @@ export function mount(view, ui) {
           tag(pr, 'rocker'); reg(pr, 'valve', ax.clone().multiplyScalar(1.2), true);
         });
         cyls.push({ num, a, ax, px, e, z, qa, pg, gas, gasM, rod, be, se, vEx: vs[es < 0 ? 0 : 1], vIn: vs[es < 0 ? 1 : 0] });
+      }
+    }
+    // 배기 매니폴드(헤더): 실린더마다 1차관이 포트에서 바깥→아래로 휘어 뱅크 컬렉터에 합류하고, 컬렉터는 플라이휠 쪽(뒤)으로 빠져나가 배기 파이프가 된다.
+    // 고부하에서 붉게 달아오른다(열 표현). 관마다 따로 늘어지지 않고 한 줄로 모이는 실제 엔진의 헤더·사이드 배기 형태
+    {
+      exhM = RL ? new THREE.MeshStandardMaterial({ color: 0x57524b, metalness: 0.85, roughness: 0.46, emissive: 0x000000, clippingPlanes: CL }) : M.rod.clone();
+      const mkTube = (pts, r, seg) => {
+        const tb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), seg, r, 12), exhM);
+        tb.castShadow = tb.receiveShadow = k !== 'wire'; root.add(tb); exh.push(tb); tag(tb, 'exh');
+        if (k === 'wire') tb.add(new THREE.LineSegments(new THREE.WireframeGeometry(tb.geometry), M.line));
+        return tb;
+      };
+      const rearZ = -shaftLen / 2 - 1.35;
+      for (const bk of BK) {
+        const ps = ports.filter((q) => q.bi === bk.idx); if (!ps.length) continue;
+        const ed = ps[0].exDir, xM = ps[0].p0.x + ed.x * 0.5 + (ed.x > 0 ? 0.35 : -0.35), yM = -0.62 - (E.tilt ? 0.1 : 0), zmax = Math.max(...ps.map((q) => q.z));
+        const dir = new THREE.Vector3(ed.x > 0 ? 1 : -1, 0, 0).multiplyScalar(1);
+        const away = ps[0].exDir.clone().setZ(0).normalize();
+        // 1차관: 포트 → 바깥으로 짧게 → 아래로 크게 휘어 → 컬렉터 축에 뒤쪽(−z)으로 접선 합류
+        for (const q of ps) {
+          const o1 = q.p0.clone().addScaledVector(away, 0.2), o2 = o1.clone().addScaledVector(away, 0.2).add(new THREE.Vector3(0, -0.28, 0));
+          const top = new THREE.Vector3(xM, Math.max(yM + 0.7, q.p0.y - 0.75), q.z), mid = new THREE.Vector3(xM, yM + 0.34, q.z - 0.12), j = new THREE.Vector3(xM, yM, q.z - 0.42);
+          const t1 = mkTube([q.p0, o1, o2, top, mid, j], 0.072, 36);
+          reg(t1, 'exh', q.ax.clone().multiplyScalar(1.7).addScaledVector(away, 0.5));
+        }
+        // 컬렉터 + 배기 파이프: 가장 앞 합류점에서 플라이휠 뒤까지, 조금 아래로 기울며 굵어진다
+        const col = mkTube([new THREE.Vector3(xM, yM, zmax + 0.05), new THREE.Vector3(xM, yM, (zmax + rearZ) / 2), new THREE.Vector3(xM, yM - 0.05, rearZ)], 0.115, 24);
+        reg(col, 'exh', away.clone().multiplyScalar(0.8).add(new THREE.Vector3(0, -0.6, 0)));
+        // 끝 단면(열린 배기구) 마감
+        const cap = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.022, 8, 20), exhM); cap.position.set(xM, yM - 0.05, rearZ); cap.castShadow = k !== 'wire'; root.add(cap); tag(cap, 'exh'); reg(cap, 'exh', away.clone().multiplyScalar(0.8).add(new THREE.Vector3(0, -0.6, 0)));
       }
     }
     cams = [];
