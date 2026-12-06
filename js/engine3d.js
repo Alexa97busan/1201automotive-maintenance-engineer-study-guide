@@ -77,38 +77,65 @@ const VTXT = {
   PORT: '밸브 없음(포트식) — 로터가 하우징의 흡·배기 구멍을 직접 지나가며 여닫음'
 };
 const VTX = { I2: ' · 피아트 트윈에어는 흡기를 캠 대신 유압(멀티에어)으로 열어 SOHC', VR6: ' · 두 뱅크가 헤드 1개를 같이 써서 캠축 2개가 모든 밸브를 구동', V4N: ' · 헤드 1개에 캠축 2개', V8: ' · GM 스몰블록(LS)식', I8: ' · 뷰익 직렬8식', V4T: ' · 포드 타우누스(쾰른 V4)식' };
-// 소리 특색: pipe 머플러 공명 Hz · hdr 헤더 울림 Hz · tau 공명 길이(ms) · gas 분출 잡음 · rough 폭발 흔들림 · turbo 터보 휘슬 · whine 기어/모터 윙 · tick 직분사 인젝터 째깍
-// · bright 고음 개방(Hz) · induct 흡기음 · pops 감속 팝 · delay 실린더별 배기 도착 지연(°, 부등장 헤더) · idleBrap 공회전 브랍 · txt 설명
+// 소리 설정 — 옛 펄스 재생기(pipe·hdr·tau·gas·bright)와 새 물리 모델(engine-worklet.js)이 함께 읽는다.
+// 물리 모델: ex 배기 레이아웃(single 한 줄 / dual 뱅크별 좌우 / x·h 크로스오버) · run 러너 길이 m(배열이면 실린더 번호별) · grp 직렬 엔진 컬렉터 묶음(실린더 번호별 0/1)
+// · col 컬렉터→머플러 관 m · tail 테일파이프 m · mufF 머플러 챔버 공명 Hz · mufG 그 세기 dB · mufLP 흡음 저역통과 Hz(낮을수록 조용한 순정 머플러)
+// · evo 배기 밸브 열림(ATDC°, 작을수록 레이스 캠) · blow 블로다운 감쇠(°) · rise 펄스 상승(°) · lope 큰 캠 오버랩의 공회전 흔들림 · rough 폭발 편차
+// · turbo 터보 세기(배기 먹먹함+휘슬) · bov 블로오프 밸브 · whine 기어/모터 윙 · tick 직분사 인젝터 · mech 밸브 트레인 소음 · mechF 그 음높이 Hz
+// · induct 흡기음 · intakeF 흡기 공명 Hz · pops 감속 팝 · delay 실린더별 배기 도착 지연(°) · idleBrap 로터리 공회전 · dry 건식 클러치 · txt 설명
 const SND = {
-  I2: { pipe: 68, hdr: 430, tau: 26, gas: 0.55, rough: 0.22, turbo: 0.5, txt: '360° 병렬 2기통이라 폭발이 드문드문 "투다다다" 털털거리는 저음 + 작은 터보 휘슬' },
-  I3: { pipe: 92, hdr: 520, rough: 0.12, txt: '240° 간격 3기통 — V6의 반쪽 같은 "부르릉" 비트, 살짝 엇박 느낌' },
-  I4: { pipe: 110, hdr: 600, txt: '180° 등간격 — 고르고 무난한 "웅—", 고회전에서 얇게 윙윙' },
-  VT: { pipe: 120, hdr: 760, bright: 500, induct: 1.4, txt: '자연흡기 고회전 직4 — VTEC 전환(약 5,800rpm) 순간 흡기음이 "캬앙" 하고 날카로워짐, 9,000rpm 가까이 울부짖음' },
-  I5: { pipe: 84, hdr: 560, turbo: 0.55, txt: '144° 간격 홀수 기통 — V10 반쪽 같은 독특한 "워블" 울림(아우디 콰트로 랠리카·RS3)' },
-  I6: { pipe: 100, hdr: 620, gas: 0.4, txt: '120° 등간격·완전 균형 — 매끈한 "실크" 같은 소리, 고회전에서 기계적인 하울' },
-  BM6: { pipe: 95, hdr: 580, turbo: 0.5, tick: 0.35, gas: 0.4, txt: 'BMW B58 — 매끈한 직6 + 트윈스크롤 터보 "쉬익", 직분사 인젝터 째깍거림' },
-  I8: { pipe: 58, hdr: 360, gas: 0.3, tau: 30, txt: '90°마다 폭발하는 8기통 — 아주 부드럽고 낮은 "흥—" 허밍(1930~50년대 고급차)' },
-  V2: { pipe: 64, hdr: 470, rough: 0.18, gas: 0.6, txt: '90° L트윈 270°/450° 불균등 폭발 — "따당— 따당—" 감자 감자 리듬(두카티 트윈)' },
-  V4: { pipe: 100, hdr: 900, turbo: 0.85, whine: 1, txt: '레이스 V4 터보 — 거친 배기음 위로 터보 휘슬과 MGU-K 전기 모터 "위잉"' },
-  DV4: { pipe: 118, hdr: 950, rough: 0.08, txt: '트윈 펄스(90·200·90·340°) — 두 번씩 붙어 터지는 MotoGP식 "브라앙" 짖는 소리' },
-  DV4R: { pipe: 125, hdr: 1050, rough: 0.08, bright: 400, txt: '트윈 펄스 + 16,500rpm 초고회전 비명, 저회전에서 건식 클러치 "찰랑찰랑"' },
-  V4T: { pipe: 66, hdr: 400, rough: 0.3, gas: 0.6, txt: '60° V4 불균등 점화 — 털털거리는 낮은 소리, 밸런스 샤프트로도 남는 거친 맛' },
-  V4N: { pipe: 92, hdr: 640, rough: 0.15, txt: '협각 V4 — 가볍고 거친 "부르르르" 랠리 소리(란치아 풀비아)' },
-  VR6: { pipe: 84, hdr: 620, gas: 0.5, txt: '협각 15°에 배기 다기관 하나 — VR6 특유의 쉰 듯 굵은 "하울"' },
-  V6: { pipe: 95, hdr: 560, txt: '120° 등간격 V6 — 부드럽지만 V8보다 가볍고 높은 소리' },
-  MB6: { pipe: 90, hdr: 560, gas: 0.35, tick: 0.25, txt: '벤츠 M276 자연흡기 — 낮게 깔린 고르고 점잖은 소리, 직분사 째깍' },
-  AU6: { pipe: 84, hdr: 600, turbo: 0.7, pops: 1.8, tick: 0.25, txt: '아우디 핫V 터보 — 묵직한 V6에 터보 "쉬익", 스로틀을 놓으면 팝·크래클(S4·S5 스포츠 배기)' },
-  LX6: { pipe: 100, hdr: 640, induct: 1.3, tick: 0.4, txt: '렉서스 2GR-FSE — 조용하고 정제된 소리, 흡기음이 매끈하고 직분사 인젝터 째깍' },
-  V8: { pipe: 62, hdr: 420, rough: 0.1, gas: 0.6, tau: 24, txt: '크로스플레인 — 한 뱅크에 펄스가 90° 간격으로 몰렸다 비었다 해서 "두구두구" 버블(머슬카 소리)' },
-  V10: { pipe: 120, hdr: 1000, bright: 700, txt: '72° 등간격 10기통 — 높고 찢어지는 "샤우트"(람보르기니 V10·BMW M5 E60·포르쉐 카레라 GT)' },
-  V12: { pipe: 110, hdr: 900, gas: 0.3, bright: 400, txt: '60° 등간격 12기통 — 촘촘하고 매끈한 고음 "비명", 진동 없이 꽉 찬 소리' },
-  B4: { pipe: 74, hdr: 520, delay: [0, 55, 0, 55], txt: '부등장 배기 다기관 — 배기 펄스가 엇갈려 도착해 "두구둥 두구둥" 박서 럼블(스바루)' },
-  B6: { pipe: 105, hdr: 920, bright: 650, gas: 0.4, txt: '등장 헤더 수평6 — 럼블 없이 금속성 "하울", 9,000rpm에서 날카롭게(포르쉐 911 GT3)' },
-  W12: { pipe: 78, hdr: 500, turbo: 0.6, gas: 0.3, txt: '트윈터보 W12 — 묵직하고 매끈한 터빈 같은 소리(벤틀리·폭스바겐 페이톤)' },
-  W16: { pipe: 68, hdr: 470, turbo: 1, gas: 0.35, txt: '쿼드 터보 W16 — 깊은 저음 위로 거대한 터보 흡입음(부가티 베이론·시론)' },
-  R2: { pipe: 150, hdr: 1100, gas: 0.9, idleBrap: true, txt: '방켈 로터리 — 벌떼 같은 고음 "웽—" 버즈, 공회전은 포트 오버랩 때문에 "브랍 브랍" 고르지 않음' }
+  I2: { pipe: 68, hdr: 430, tau: 26, gas: 0.55, rough: 0.22, turbo: 0.5, bov: true, run: 0.5, tail: 1.0, mufF: 72, mufLP: 1700, mech: 0.35, txt: '360° 병렬 2기통: 두 실린더가 360°마다 번갈아 터져 점화가 1회전에 1번뿐 → 공회전 900rpm이면 15Hz, 귀로 펄스가 하나하나 들리는 "투다다다" 털털거림. 작은 터보가 배기를 먹먹하게 하고 가속하면 휘슬' },
+  I3: { pipe: 92, hdr: 520, rough: 0.12, run: 0.4, tail: 1.2, mufF: 85, mufLP: 2000, txt: '240° 등간격 3기통: 점화 주파수가 1.5차(회전수의 1.5배)라 V6의 절반 리듬. 실린더 사이 작은 편차가 0.5차 성분을 만들어 "부르릉" 엇박처럼 들림' },
+  I4: { pipe: 110, hdr: 600, run: 0.45, mufF: 100, mufLP: 2100, txt: '180° 등간격 4기통: 점화가 2차(회전수×2) 하나로 고르게 쌓여 무난한 "웅—". 4-2-1 헤더·순정 머플러라 고회전은 얇고 윙윙' },
+  VT: { pipe: 120, hdr: 760, bright: 500, induct: 1.6, intakeF: 380, run: 0.38, col: 0.8, tail: 0.9, mufF: 120, mufLP: 3200, evo: 120, mech: 0.35, txt: 'B16B 자연흡기 고회전 직4: 등장 4-2-1 헤더·스포츠 머플러. 약 5,800rpm에서 VTEC 고속 캠으로 바뀌면 밸브 양정·작용각이 커져 흡기 공명이 확 커지며 "캬앙" 하고 음색이 날카로워짐, 8,400rpm까지 울부짖음' },
+  I5: { pipe: 84, hdr: 560, turbo: 0.55, bov: true, pops: 1.2, tick: 0.2, run: 0.5, mufF: 85, mufLP: 2600, txt: '144° 등간격 5기통(1-2-4-5-3): 점화가 2.5차 — 4기통보다 촘촘하고 6기통보다 성기며, 5개가 짝이 안 맞아 실린더 편차가 0.5차 "워블"로 남음. V10을 반으로 자른 소리(아우디 RS3·콰트로 랠리카). 터보라 고음은 먹먹' },
+  I6: { pipe: 100, hdr: 620, gas: 0.4, grp: [0, 0, 0, 1, 1, 1], run: 0.55, mufF: 100, mufLP: 2800, txt: '120° 등간격·완전 균형 직6(1-5-3-6-2-4): 3-1 헤더 두 묶음(1~3·4~6)이 각각 240° 등간격 펄스를 받아 매끈한 "실크". 고회전에서 금속성 하울(BMW S54식)' },
+  BM6: { pipe: 95, hdr: 580, turbo: 0.5, bov: true, tick: 0.35, gas: 0.4, pops: 0.8, grp: [0, 0, 0, 1, 1, 1], run: 0.45, mufF: 92, mufLP: 2000, txt: 'BMW B58: 트윈스크롤 터보가 1~3·4~6 배기를 따로 받아 펄스 간섭이 적음 → 매끈한 직6이지만 터빈을 지나 먹먹, 가속 때 "쉬익". 직분사 인젝터 째깍, 스포츠 모드 감속 팝' },
+  I8: { pipe: 58, hdr: 360, gas: 0.3, tau: 30, run: 0.6, tail: 2.0, mufF: 60, mufLP: 1300, mech: 0.5, mechF: 1800, evo: 135, txt: '90°마다 폭발하는 직렬8(1-6-2-5-8-3-7-4): 점화 4차가 낮은 회전수(최고 4,000rpm)와 만나 아주 부드럽고 낮은 "흥—" 허밍. OHV 푸시로드 째깍과 큰 순정 머플러(1930~50년대 고급차)' },
+  V2: { pipe: 64, hdr: 470, rough: 0.18, gas: 0.6, ex: 'single', run: 0.7, col: 0.5, tail: 0.5, mufF: 110, mufLP: 3500, induct: 1.4, intakeF: 250, mech: 0.5, mechF: 4200, txt: '90° L트윈 270°/450° 불균등 폭발: 720° 동안 두 번이 엇박으로 터져 "따당— 따당—" 감자 감자 리듬. 짧은 배기관·에어박스 흡기음, 데스모 밸브 째깍(두카티 트윈)' },
+  V4: { pipe: 100, hdr: 900, turbo: 0.85, whine: 1, ex: 'single', run: 0.35, col: 0.6, tail: 0.5, mufF: 140, mufLP: 5000, evo: 118, mech: 0.3, txt: '포르쉐 919 레이스 V4 터보: 머플러 없는 레이스 배기라 펄스가 그대로 거칠게, 그 위로 터보 휘슬과 MGU-K 전기 모터·직선 기어 "위잉"' },
+  DV4: { pipe: 118, hdr: 950, rough: 0.08, ex: 'single', run: 0.45, col: 0.4, tail: 0.45, mufF: 120, mufLP: 4000, induct: 1.5, intakeF: 300, mech: 0.45, mechF: 4200, pops: 1.2, evo: 120, txt: '트윈 펄스(점화 0·90·290·380°): 두 실린더씩 90° 간격으로 붙어 터지고 쉬어 MotoGP식 "브라앙" 짖는 소리. 4-2-1 짧은 배기·에어박스 흡기, 데스모 째깍, 감속 팝' },
+  DV4R: { pipe: 125, hdr: 1050, rough: 0.08, bright: 400, ex: 'single', run: 0.42, col: 0.35, tail: 0.4, mufF: 125, mufLP: 5200, induct: 1.8, intakeF: 340, mech: 0.5, mechF: 4600, pops: 1.4, evo: 112, dry: true, txt: '트윈 펄스 + 숏 스트로크 16,500rpm: 같은 리듬이 훨씬 높이 올라가 초고회전 비명. 레이스 캠(배기 밸브 일찍 열림), 큰 흡기음, 저회전에서 건식 클러치 "찰랑찰랑"' },
+  V4T: { pipe: 66, hdr: 400, rough: 0.3, gas: 0.6, ex: 'single', run: 0.5, mufF: 75, mufLP: 1500, mech: 0.5, mechF: 1800, txt: '60° V4 불균등 점화: 크랭크핀 2개를 두 실린더가 나눠 써서 폭발 간격이 엇갈림 → 털털거리는 낮은 소리. OHV 푸시로드, 작은 순정 머플러' },
+  V4N: { pipe: 92, hdr: 640, rough: 0.15, ex: 'single', run: 0.45, mufF: 95, mufLP: 2500, txt: '협각 13° V4: 헤드 1개에 배기 다기관이 하나로 모임 → 가볍고 거친 "부르르르" 랠리 소리(란치아 풀비아)' },
+  VR6: { pipe: 84, hdr: 620, gas: 0.5, ex: 'single', grp: [0, 0, 0, 1, 1, 1], run: 0.4, mufF: 85, mufLP: 2300, txt: '협각 15° VR6: 120° 등간격이지만 앞(1~3)·뒤(4~6) 다기관 두 개가 짧게 합쳐져 굵고 쉰 듯한 "하울", 직6보다 거침(골프 R32)' },
+  V6: { pipe: 95, hdr: 560, ex: 'x', run: 0.45, mufF: 95, mufLP: 2200, txt: '60° V6 120° 등간격: 점화 3차가 고르고, 뱅크마다 240° 간격이라 V8 같은 버블이 없음 → 부드럽지만 V8보다 가볍고 높은 소리' },
+  MB6: { pipe: 90, hdr: 560, gas: 0.35, tick: 0.25, ex: 'x', run: 0.5, mufF: 85, mufLP: 1700, txt: '벤츠 M276 자연흡기 V6: 큰 순정 머플러가 고음을 많이 걸러 낮게 깔린 고르고 점잖은 소리, 직분사 인젝터 째깍' },
+  AU6: { pipe: 84, hdr: 600, turbo: 0.7, bov: true, pops: 1.8, tick: 0.25, ex: 'x', run: 0.3, mufF: 84, mufLP: 2200, txt: '아우디 핫V(V 골짜기 안 터보): 러너가 아주 짧고 바로 터빈 → 묵직하지만 먹먹한 V6에 터보 "쉬익", 스로틀을 놓으면 팝·크래클(S4·S5 스포츠 배기)' },
+  LX6: { pipe: 100, hdr: 640, induct: 1.3, intakeF: 360, tick: 0.4, ex: 'x', run: 0.45, mufF: 95, mufLP: 1500, txt: '렉서스 2GR-FSE: 아주 조용한 순정 배기(고음 차단) 대신 흡기음을 살림 → 정제된 소리, D-4S 직분사 인젝터 째깍' },
+  V8: { pipe: 62, hdr: 420, rough: 0.1, gas: 0.6, tau: 24, ex: 'dual', run: 0.75, col: 0.9, tail: 1.6, mufF: 62, mufG: 8, mufLP: 1800, lope: 0.5, mech: 0.45, mechF: 1900, evo: 128, txt: '크로스플레인 V8 + 듀얼 배기(X파이프 없음): 엔진 전체는 90° 등간격(점화 4차)이지만 한 뱅크는 90·180·270·180°로 몰렸다 비어 뱅크별 배기에 2차 성분이 크게 남음 → "두구두구" 버블. 큰 캠 오버랩 공회전 흔들림, OHV 푸시로드(머슬카)' },
+  V10: { pipe: 120, hdr: 1000, bright: 700, ex: 'x', run: 0.4, mufF: 120, mufLP: 4000, evo: 120, induct: 1.2, txt: '90° V10 72° 등간격(스플릿 핀): 점화 5차가 8,000rpm이면 667Hz → 높고 찢어지는 "샤우트". 거의 레이스카 같은 배기(람보르기니 V10·BMW S85·카레라 GT)' },
+  V12: { pipe: 110, hdr: 900, gas: 0.3, bright: 400, ex: 'dual', run: 0.45, mufF: 110, mufLP: 4200, induct: 1.2, txt: '60° V12: 뱅크 하나가 완전한 직6(120° 등간격)이라 좌우 배기가 각각 매끈하고, 합치면 60° 간격 점화 6차 → 촘촘하고 매끈한 고음 "비명"' },
+  B4: { pipe: 74, hdr: 520, delay: [0, 40, 0, 40], run: [0.35, 1.0, 0.35, 1.0], ex: 'single', mufF: 80, mufLP: 2000, txt: '수평대향4 + 부등장 헤더(스바루 EJ): 180° 등간격으로 터져도 한쪽 뱅크(1·3번) 러너는 짧고 반대쪽(2·4번)은 길어, 점화순서 1-3-2-4대로 짧은·짧은·긴·긴 관을 지나 펄스가 크랭크 두 바퀴마다 한 번 몰렸다 벌어짐 → 0.5차 성분의 "두구둥 두구둥" 박서 럼블' },
+  B6: { pipe: 105, hdr: 920, bright: 650, gas: 0.4, ex: 'x', run: 0.5, mufF: 115, mufLP: 4500, induct: 1.5, intakeF: 420, evo: 118, txt: '수평6 + 등장 헤더(포르쉐 911 GT3): 뱅크마다 240° 등간격 → 럼블 없이 금속성 "하울", 개별 스로틀 흡기음이 섞여 9,000rpm에서 날카롭게' },
+  W12: { pipe: 78, hdr: 500, turbo: 0.6, bov: true, gas: 0.3, ex: 'dual', run: 0.4, mufF: 75, mufLP: 1500, txt: 'W12 트윈터보: 60° 등간격 12기통이 두 터보와 큰 머플러를 지나 묵직하고 매끈한 터빈 같은 소리, 배기음보다 바람 소리(벤틀리·페이톤)' },
+  W16: { pipe: 68, hdr: 470, turbo: 1, bov: true, gas: 0.35, ex: 'dual', run: 0.4, mufF: 65, mufLP: 1700, txt: 'W16 쿼드 터보: 45° 간격 점화 8차가 터보 4개를 지나며 고음이 깎여 깊은 저음 "우—웅", 그 위로 거대한 터보 흡입·블로오프(부가티 베이론·시론)' },
+  R2: { pipe: 150, hdr: 1100, gas: 0.9, idleBrap: true, ex: 'single', run: 0.3, col: 0.7, tail: 1.0, mufF: 140, mufLP: 4500, evo: 200, rise: 1.2, blow: 45, disp: 0.35, mech: 0, induct: 1.3, intakeF: 300, pops: 1.0, txt: '방켈 2로터(13B): 로터마다 편심축 1회전에 1번 폭발 → 점화가 2차(직4와 같은 간격)이지만, 밸브 없이 배기 포트가 갑자기 열려 펄스가 날카로워 고음이 많은 벌떼 "웽—". 흡·배기 포트 오버랩 때문에 공회전은 "브랍 브랍" 고르지 않음' }
 };
 for (const k in ENGS) { ENGS[k].vt = VTT[k] || 'DOHC'; ENGS[k].snd = SND[k] || {}; }
+
+// 엔진 음높이의 바탕 = 1초에 터지는 횟수: 4행정은 회전수 ÷ 60 × 기통 수 ÷ 2, 로터리는 로터마다 편심축 1회전에 1번
+export function fireHzTxt(E) {
+  const per = E.rotary ? E.n : E.n / 2, hz = (r) => Math.round(r / 60 * per);
+  const lay = { single: '배기 한 줄', dual: '뱅크별 듀얼 배기', x: 'X파이프', h: 'H파이프' }[(E.snd && E.snd.ex) || (E.inline || E.rotary ? 'single' : 'x')];
+  return '공회전 ' + (E.idle || 700) + 'rpm ≈ ' + hz(E.idle || 700) + 'Hz → 레드존 ' + (E.red || 7000) + 'rpm ≈ ' + hz(E.red || 7000) + 'Hz (회전수 ÷ 60 × ' + per + ') · ' + lay;
+}
+
+// 물리 모델 합성기(engine-worklet.js)에 넘길 설정: 실린더마다 압축 상사점 각(점화 시점)과 배기 뱅크.
+// 화면의 크랭크 계산(fireAt·numOf)과 같은 규칙이라 소리 리듬과 3D 점화 순서가 일치한다.
+export function synthConfig(name) {
+  const E = ENGS[name]; if (!E) return null;
+  fireFromPins(E);
+  const S = E.snd || {}, base = { idle: E.idle || 700, red: E.red || 7000, lim: E.lim || 7000 };
+  if (E.rotary) return { ...base, rotary: true, cyc: 360, cyl: [{ f: 0, b: 0, num: 1 }, { f: 180, b: 0, num: 2 }], s: S };
+  const side = {};
+  if (E.w) for (let k = 1; k <= E.n; k++) side[k] = k <= E.n / 2 ? 0 : 1;
+  else if (!E.inline) for (const sd of [-1, 1]) for (let i = 0; i < E.n / 2; i++) side[numOf(E, sd, i)] = sd < 0 ? 0 : 1;
+  const fire = (num) => (E.fire ? E.fire[E.order.indexOf(num)] : E.order.indexOf(num) * 720 / E.n);
+  const cyl = [];
+  for (let k = 1; k <= E.n; k++) cyl.push({ num: k, f: ((fire(k) % 720) + 720) % 720, b: S.grp ? S.grp[k - 1] || 0 : E.inline ? 0 : side[k] });   // grp: 다기관 묶음을 직접 지정(직6 3-1×2, VR6 앞·뒤)
+  return { ...base, cyc: 720, cyl, s: { ex: E.inline ? 'single' : 'x', ...S } };
+}
 
 function fireFromPins(E) {
   if (!E.pins || E.fire) return;
@@ -385,7 +412,8 @@ export function mount(view, ui) {
       post.scene.add(q);
     }
     view.dataset.kind = k;
-    if (ui.note) { const ev = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); ui.note.innerHTML = ev(E.note || '') + '<br><b>밸브 구동</b> ' + ev(VTXT[E.vt] + (VTX[engName] || '')) + (E.snd.txt ? '<br><b>소리</b> ' + ev(E.snd.txt) : ''); }
+    if (ui.note) { const ev = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); ui.note.innerHTML = ev(E.note || '') + '<br><b>밸브 구동</b> ' + ev(VTXT[E.vt] + (VTX[engName] || '')) + (E.snd.txt ? '<br><b>소리</b> ' + ev(E.snd.txt) : '')
+      + '<br><b>점화 주파수</b> ' + ev(fireHzTxt(E)); }
     legend();
     resize();
     pose(); draw();
@@ -625,7 +653,32 @@ export function mount(view, ui) {
     snd.gear = ac.createGain(); snd.gear.gain.value = 0;
     go.connect(snd.gear); snd.gear.connect(snd.out); go.start(); snd.gOsc = go;
 
+    // 7) 물리 모델 합성기(AudioWorklet): 준비되면 위의 펄스 재생기 대신 이것이 소리를 낸다.
+    //    AudioWorklet 을 못 쓰는 환경(오래된 브라우저·file://)이면 위의 재생기가 그대로 쓰인다
+    if (ac.audioWorklet && typeof AudioWorkletNode === 'function') {
+      ac.audioWorklet.addModule(new URL('./engine-worklet.js?v=20261206a', import.meta.url)).then(() => {
+        const node = new AudioWorkletNode(ac, 'engine-synth', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+        snd.wkGain = ac.createGain(); snd.wkGain.gain.value = 0;
+        node.connect(snd.wkGain); snd.wkGain.connect(ac.destination);
+        snd.wk = node; snd.wkName = null;
+        snd.out.gain.setTargetAtTime(0, ac.currentTime, 0.05);   // 옛 재생기는 끈다
+      }).catch(() => {});
+    }
     return ac;
+  }
+
+  // 물리 모델 합성기에 매 프레임 회전수·부하를 넘긴다
+  function wkFrame() {
+    const ac = snd.ac, now = ac.currentTime, P = snd.wk.parameters;
+    if (snd.wkName !== engName) { snd.wkName = engName; snd.wk.port.postMessage({ cfg: synthConfig(engName) }); }
+    const idle = E.idle || 700, top = E.lim || 7000, pedal = Math.max(0, Math.min(1, (thr - idle) / (top - idle)));
+    // 부하: 가속 중(목표보다 낮음)·다이노는 풀 스로틀, 목표보다 높으면 스로틀 닫힘(오버런), 유지 중엔 페달만큼
+    const load = lim ? 0 : dyno || real < thr - 150 ? 1 : real > thr + 250 ? 0.02 : 0.15 + 0.45 * pedal;
+    P.get('rpm').setTargetAtTime(real, now, 0.012);
+    P.get('load').setTargetAtTime(load, now, 0.03);
+    P.get('cut').setValueAtTime(lim ? 1 : 0, now);
+    P.get('vt').setValueAtTime(vt ? 1 : 0, now);
+    snd.wkGain.gain.setTargetAtTime(paused || !snd.on ? 0 : 1.1 * vol(), now, 0.04);
   }
 
   function pulseBuf(f, isRotary) {
@@ -744,6 +797,7 @@ export function mount(view, ui) {
   function sndFrame(prevPh, dt) {
     const r240 = Math.min(1, real / (E.lim || 6000)) * 240;   // 엔진마다 리미터를 240 으로 맞춘 눈금
     if (!snd.on || !snd.ac) return;
+    if (snd.wk) { wkFrame(); return; }   // 물리 모델 합성기가 준비됐으면 그쪽만 쓴다
     const v = vol(), now = snd.ac.currentTime;
 
     // 스로틀 가속/감속 부하 계산 (-1 ~ +1)
@@ -801,6 +855,7 @@ export function mount(view, ui) {
     if (v) snd.ac.resume();
     else if (snd.ac) {
       snd.out.gain.setTargetAtTime(0, snd.ac.currentTime, 0.03);
+      if (snd.wkGain) snd.wkGain.gain.setTargetAtTime(0, snd.ac.currentTime, 0.03);
       setTimeout(() => { if (!snd.on) snd.ac.suspend(); }, 200);
     }
     return v;
@@ -808,7 +863,7 @@ export function mount(view, ui) {
 
   const loop = (t) => {
     raf = 0;
-    if (!visible || document.hidden) return;
+    if (!visible || document.hidden) { if (snd.wkGain) snd.wkGain.gain.setTargetAtTime(0, snd.ac.currentTime, 0.05); return; }   // 위젯이 안 보이면 소리도 끔
     const dt = prev ? Math.min(0.05, (t - prev) / 1000) : 0; prev = t;
     const prevPh = (E.rotary && rot ? rot.ch : cyls).map((c) => c.ph);
     if (!paused) {
