@@ -6,6 +6,22 @@
  */
 import * as THREE from '../vendor/three/three.module.min.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
+import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
+
+// 블렌더로 만든 실사 부품(scripts/blender_engine_parts.py → assets/engine/parts.glb): 금속 테마에서 피스톤·로드·크랭크를 바꿔 끼운다.
+// 질감(주조 알루미늄·그을음·가공 자국·단조강·청동 베어링)과 오목한 곳의 그늘(AO)은 텍스처에 구워져 있다.
+let PARTS = null, partsP = null;
+function loadParts() {
+  if (!partsP) partsP = new GLTFLoader().loadAsync(new URL('../assets/engine/parts.glb?v=20261206b', import.meta.url).href).then((g) => {
+    const o = {};
+    for (const ob of g.scene.children) {
+      ob.traverse((m) => { if (m.isMesh) { m.geometry.userData.keep = 1; m.material.userData.keep = 1; m.material.envMapIntensity = 1.15; } });
+      o[ob.name] = ob;
+    }
+    return (PARTS = o.piston && o.rod_big && o.rod_small && o.rod_beam && o.crank_web && o.crank_pin ? o : null);
+  }).catch(() => null);
+  return partsP;
+}
 
 export const ENGS = {
   I2: { hp: 85, hpAt: 5500, inertia: 3.5, idle: 900, red: 6000, lim: 6250, n: 2, v: 0, inline: true, order: [1, 2], note: '360° 크랭크 병렬 2기통: 두 피스톤이 함께 오르내리고 360°마다 번갈아 폭발 · 피아트 트윈에어(875cc 터보)' },
@@ -42,13 +58,13 @@ const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 // 테마별 재질 표
 function themeCfg() {
   const h = document.documentElement, t = h.dataset.theme || 'ios', v = h.dataset.variant || '';
-  const base = { kind: 'metal', head: 0x8C96A3, piston: 0xF2F4F7, rod: 0xC5CCD4, crank: 0xB7BEC7, ring: 0x2A2F36, plug: 0xEEEEEE, edge: 0xDCE6F2, liner: 0xAFC6E0, linerOp: 0.16, st: [0xEF4444, 0x64748B, 0x3B82F6, 0xF59E0B], fire: 0xFF8A30, shadow: 0.35 };
+  const base = { kind: 'metal', real: true, head: 0x8C96A3, piston: 0xF2F4F7, rod: 0xC5CCD4, crank: 0xB7BEC7, ring: 0x2A2F36, plug: 0xEEEEEE, edge: 0xDCE6F2, liner: 0xAFC6E0, linerOp: 0.16, st: [0xEF4444, 0x64748B, 0x3B82F6, 0xF59E0B], fire: 0xFF8A30, shadow: 0.35 };
   if (t === 'win') return { ...base, kind: 'flat', head: 0x808080, piston: 0xDFDFDF, rod: 0x808080, crank: 0xA0A0A0, ring: 0x000000, plug: 0xFFFFFF, edge: 0x000000, liner: 0xC0C0C0, linerOp: 0.22, st: [0xFF0000, 0x808080, 0x0000FF, 0xFFFF00], fire: 0xFFFF00, shadow: 0.3 };
   if (t === 'mac') return { ...base, kind: 'dither', head: 0x8A8A8A, piston: 0xFFFFFF, rod: 0x6A6A6A, crank: 0xD8D8D8, ring: 0x000000, plug: 0xFFFFFF, edge: 0x000000, liner: 0xFFFFFF, linerOp: 0.0, st: [0x000000, 0x8A8A8A, 0xFFFFFF, 0xC8C8C8], fire: 0xFFFFFF, shadow: 0.7 };
   if (t === 'matrix') return { ...base, kind: 'wire', edge: 0x00FF41, st: [0x00FF41, 0x0B5D1E, 0x7CFFB0, 0x1FAF45], fire: 0x00FF41 };
-  if (t === 'reel' && v.includes('veil')) return { ...base, head: 0x2A2A2A, piston: 0xE8E8E8, rod: 0xBDBDBD, crank: 0xD0D0D0, edge: 0x0A0A0A, liner: 0x0A0A0A, linerOp: 0.08, st: [0xC8102E, 0x777777, 0x2F6FD0, 0xD9B000], shadow: 0.25 };
-  if (t === 'reel' && v.includes('noir')) return { ...base, head: 0x151515, piston: 0xC9B27C, rod: 0xB09A66, crank: 0xC9B27C, ring: 0x0A0A0A, edge: 0xC9B27C, liner: 0x3A3020, linerOp: 0.25, st: [0xC8102E, 0x444444, 0xEEEEEE, 0xC9B27C], fire: 0xFF5030 };
-  if (t === 'reel') return { ...base, head: 0x151515, piston: 0xF2C200, rod: 0xE0B000, crank: 0xF2C200, ring: 0x0A0A0A, edge: 0xF2C200, liner: 0x1A1A1A, linerOp: 0.3, st: [0xC8102E, 0x444444, 0xEEEEEE, 0xF2C200], fire: 0xFF5030 };
+  if (t === 'reel' && v.includes('veil')) return { ...base, real: false, head: 0x2A2A2A, piston: 0xE8E8E8, rod: 0xBDBDBD, crank: 0xD0D0D0, edge: 0x0A0A0A, liner: 0x0A0A0A, linerOp: 0.08, st: [0xC8102E, 0x777777, 0x2F6FD0, 0xD9B000], shadow: 0.25 };
+  if (t === 'reel' && v.includes('noir')) return { ...base, real: false, head: 0x151515, piston: 0xC9B27C, rod: 0xB09A66, crank: 0xC9B27C, ring: 0x0A0A0A, edge: 0xC9B27C, liner: 0x3A3020, linerOp: 0.25, st: [0xC8102E, 0x444444, 0xEEEEEE, 0xC9B27C], fire: 0xFF5030 };
+  if (t === 'reel') return { ...base, real: false, head: 0x151515, piston: 0xF2C200, rod: 0xE0B000, crank: 0xF2C200, ring: 0x0A0A0A, edge: 0xF2C200, liner: 0x1A1A1A, linerOp: 0.3, st: [0xC8102E, 0x444444, 0xEEEEEE, 0xF2C200], fire: 0xFF5030 };
   if (t === 'dear') return { ...base, kind: 'toon', head: 0xB9C4F2, piston: 0xFFE3EC, rod: 0x9FB4FF, crank: 0xFFD3E2, ring: 0x26305C, plug: 0xFFFFFF, edge: 0x26305C, liner: 0xFFFFFF, linerOp: 0.25, st: [0xFF7AA2, 0xB8B8CC, 0x7FB2FF, 0xFFE27A], fire: 0xFF9AB8, shadow: 0.2 };
   if (t === 'coast') return { ...base, kind: 'toon', head: 0x2D6FA8, piston: 0xF4EBDD, rod: 0x8FB9D9, crank: 0xE7D3B0, ring: 0x1C3F5E, plug: 0xFFFFFF, edge: 0x1C3F5E, liner: 0xD8F0FF, linerOp: 0.25, st: [0xFF7B54, 0xA9B4BE, 0x47A8E5, 0xF6D365], fire: 0xFFB070, shadow: 0.22 };
   if (t === 'nature') return { ...base, kind: 'toon', head: 0x6B4A2E, piston: 0xF1E6C8, rod: 0x8DB255, crank: 0xC9A66B, ring: 0x14260F, plug: 0xFFFFFF, edge: 0x14260F, liner: 0xE9F3D2, linerOp: 0.25, st: [0xE8743B, 0x9A9A8A, 0x5FA8D3, 0xE9C46A], fire: 0xFFB060, shadow: 0.25 };
@@ -60,6 +76,9 @@ class Helix extends THREE.Curve { getPoint(t, o = new THREE.Vector3()) { const a
 const HELIX = new THREE.TubeGeometry(new Helix(), 96, 0.011, 5, false);
 const HELIX_PTS = new THREE.BufferGeometry().setFromPoints(new Helix().getPoints(96));
 const CANT = 18 * Math.PI / 180, SPRING = 0.23, ADV = 15;   // 밸브 경사각, 스프링 자유 길이, 점화 진각(BTDC)
+// 실린더 하나의 가스 토크(행정 각 ph, 0 = 압축 상사점): 폭발 직후 크게 밀고, 압축 행정에선 조금 되밀린다
+const gasT = (ph) => ph < 180 ? Math.sin(ph * Math.PI / 180) ** 0.6 * Math.exp(-ph / 75) : ph >= 540 ? -0.22 * Math.sin((ph - 540) * Math.PI / 180) : 0;
+const GAS_MEAN = (() => { let s = 0; for (let p = 0; p < 720; p++) s += gasT(p); return s / 720; })();
 
 // 치수 (λ = R/L ≈ 0.31, 명세서 권장 0.28~0.33)
 let R = 0.55, L = 1.75, DECK = R + L + 0.3 + 0.45;
@@ -175,10 +194,36 @@ export function mount(view, ui) {
   const setClip = () => { clip.constant = cut > 0 ? zExt - cut / 100 * zExt * 1.6 : 99; };
   // 출력 곡선(최대 출력 회전수=1): 토크는 그 75% 회전에서 최고, 넘으면 완만히 감소
   const hpCurve = (x) => x <= 1 ? Math.max(0, x * x * (3 - 2 * x)) : Math.max(0, 1 - 1.5 * (x - 1) * (x - 1));
+  // 엔진 마운트 물리: 블록(질량)이 물렁한 고무 마운트(스프링-댐퍼) 위에 얹혀 있다.
+  //  상하·좌우: 왕복 관성력(∝ rpm²)으로 떨림, 피치·요: 실린더 위치 차이로 생기는 우력,
+  //  롤(크랭크축 둘레): 크랭크를 돌리는 토크의 반력 — 스로틀을 열면 반대로 기울고 놓으면 출렁이며 돌아옴.
+  //  엔진을 바꾸면 위에서 떨어져 중력으로 내려앉고 마운트에 튕기며 자리 잡는다.
+  const reduceMo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let mountG = null;
+  const phys = { y: 0, vy: 0, x: 0, vx: 0, rx: 0, vrx: 0, ry: 0, vry: 0, rz: 0, vrz: 0 }, shake = { fx: 0, fy: 0, mx: 0, my: 0, tp: 1 };
+  function physStep(dt) {
+    if (!mountG || !dt) return;
+    const sp = Math.min(1.3, real / (E.red || 7000)), amp = reduceMo ? 0 : 0.012 + 0.08 * sp * sp;   // 관성력 ∝ 회전수²
+    const tqMax = (E.hp || 150) * 7023.5 / ((E.hpAt || 6000) * 0.75), tn = Math.min(1.2, hpNow * 7023.5 / Math.max(300, real) / tqMax);
+    const roll = reduceMo ? 0 : (0.015 + 0.075 * tn) * (1 + 0.3 * Math.max(-0.6, Math.min(1.2, shake.tp - 1)));   // 토크 반력 + 폭발마다 툭툭(기통이 적을수록 큼)
+    const g = 115, Z = 0.16, wy = 2 * Math.PI * 5, wx = 2 * Math.PI * 4, wp = 2 * Math.PI * 3.2, wr = 2 * Math.PI * 2.4, sag = g / (wy * wy);   // g: 9.8 m/s² ÷ 85 mm(화면 1칸)
+    const P = phys;
+    for (let t = 0; t < dt; t += 1 / 240) {
+      const h = Math.min(1 / 240, dt - t);
+      let ay = -g + wy * wy * amp * shake.fy;   // 마운트에서 뜨면 자유 낙하
+      if (P.y < sag) ay += wy * wy * (sag - P.y) - 2 * Z * wy * P.vy;
+      P.vy += ay * h; P.y += P.vy * h;
+      P.vx += (wx * wx * (amp * shake.fx - P.x) - 2 * Z * wx * P.vx) * h; P.x += P.vx * h;
+      P.vrx += (wp * wp * (amp * 0.1 * shake.mx - P.rx) - 2 * Z * wp * P.vrx) * h; P.rx += P.vrx * h;
+      P.vry += (wp * wp * (amp * 0.1 * shake.my - P.ry) - 2 * Z * wp * P.vry) * h; P.ry += P.vry * h;
+      P.vrz += (wr * wr * (roll - P.rz) - 2 * Z * wr * P.vrz) * h; P.rz += P.vrz * h;
+    }
+    mountG.position.set(P.x, P.y, 0); mountG.rotation.set(P.rx, P.ry, P.rz);
+  }
   let dyno = 0, dRun = null, hpNow = 0, vt = false, spd = 0.04, lim = false, thr = 650, real = 650, theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
 
   function dispose(o) {
-    o.traverse((m) => { if (m.geometry && m.geometry !== HELIX && m.geometry !== HELIX_PTS) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach((x) => x.dispose()); });
+    o.traverse((m) => { if (m.geometry && m.geometry !== HELIX && m.geometry !== HELIX_PTS && !m.geometry.userData.keep) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach((x) => { if (!x.userData.keep) x.dispose(); }); });
   }
 
   function mats() {
@@ -207,11 +252,18 @@ export function mount(view, ui) {
       if (!envTex) envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
       scene.environment = envTex;
     }
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, k === 'metal' ? 0.5 : 1.2));
-    const sun = new THREE.DirectionalLight(0xffffff, k === 'metal' ? 1.6 : 1.7);
-    sun.position.set(4, 9, 6); sun.castShadow = k !== 'wire'; sun.shadow.mapSize.set(1024, 1024);
+    // 금속 테마: 블렌더 부품을 쓰고, 오후 햇빛(따뜻한 색·낮은 고도)으로 긴 그림자를 드리워 깊이감을 낸다
+    const G = k === 'metal' && cfg.real ? PARTS : null;
+    if (k === 'metal' && cfg.real && !PARTS) loadParts().then((p) => { if (p && cfg && cfg.real) build(); });
+    scene.add(new THREE.HemisphereLight(G ? 0xdfe8ff : 0xffffff, G ? 0x3a3128 : 0x334455, k === 'metal' ? (G ? 0.35 : 0.5) : 1.2));
+    const sun = new THREE.DirectionalLight(G ? 0xfff0dc : 0xffffff, k === 'metal' ? (G ? 2.4 : 1.6) : 1.7);
+    sun.position.set(G ? 5.5 : 4, G ? 6.5 : 9, G ? 4 : 6); sun.castShadow = k !== 'wire'; sun.shadow.mapSize.set(G ? 2048 : 1024, G ? 2048 : 1024);
+    if (G) { sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025; }
     Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(sun);
-    const root = new THREE.Group(); root.rotation.z = -(E.tilt || 0) * Math.PI / 180; root.position.y = E.tilt ? 0.35 : 0; scene.add(root);
+    // 엔진 마운트(고무): 블록 전체가 이 그룹 위에서 중력·관성력·토크 반력으로 출렁인다(physStep)
+    mountG = new THREE.Group(); scene.add(mountG);
+    phys.y = reduceMo ? 0 : 0.9; phys.vy = 0; phys.x = phys.vx = phys.rx = phys.vrx = phys.ry = phys.vry = phys.vrz = 0; phys.rz = reduceMo ? 0 : 0.05;
+    const root = new THREE.Group(); root.rotation.z = -(E.tilt || 0) * Math.PI / 180; root.position.y = E.tilt ? 0.35 : 0; mountG.add(root);
     fireLight = new THREE.PointLight(cfg.fire, 0, 3.2); root.add(fireLight);
 
     if (k === 'wire') { const g = new THREE.GridHelper(12, 12, 0x00FF41, 0x00FF41); g.material.transparent = true; g.material.opacity = 0.22; g.position.y = -1.35; scene.add(g); }
@@ -221,6 +273,17 @@ export function mount(view, ui) {
       const m = new THREE.Mesh(geo, mat); m.castShadow = k !== 'wire'; m.receiveShadow = k !== 'wire';
       m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, edgeAngle), M.line));
       parent.add(m); return m;
+    };
+    const gmat = new Map();   // 블렌더 재질은 마운트마다 한 번 복제해 단면 슬라이더(clipping)를 붙인다
+    const glb = (name, parent = root) => {
+      const o = G[name].clone();
+      o.traverse((m) => {
+        if (!m.isMesh) return;
+        m.castShadow = m.receiveShadow = true;
+        if (!gmat.has(m.material)) { const x = m.material.clone(); x.clippingPlanes = CL; x.userData.keep = 0; gmat.set(m.material, x); }
+        m.material = gmat.get(m.material);
+      });
+      parent.add(o); return o;
     };
 
     if (E.rotary) { buildRotary(root, add, M, k); finish(k); return; }
@@ -263,23 +326,31 @@ export function mount(view, ui) {
         const pl = add(new THREE.CylinderGeometry(0.07, 0.09, 0.42, 8), M.plug); pl.position.copy(at(DECK + 0.48)); pl.quaternion.copy(qa);
         // 피스톤 + 링 3줄
         const pg = new THREE.Group(); root.add(pg);
-        add(new THREE.CylinderGeometry(BORE / 2, BORE / 2, PH, 32), M.piston, pg, 40);
-        if (k !== 'wire') for (const yy of [0.18, 0.06, -0.06].slice(0, E.rings || 3)) { const rg = new THREE.Mesh(new THREE.TorusGeometry(BORE / 2 + 0.003, 0.018, 6, 32), M.ring); rg.rotation.x = Math.PI / 2; rg.position.y = yy; pg.add(rg); }
+        if (G) glb('piston', pg);   // 링 홈·밸브 릴리프·핀·서클립까지 들어 있음
+        else add(new THREE.CylinderGeometry(BORE / 2, BORE / 2, PH, 32), M.piston, pg, 40);
+        if (k !== 'wire' && !G) for (const yy of [0.18, 0.06, -0.06].slice(0, E.rings || 3)) { const rg = new THREE.Mesh(new THREE.TorusGeometry(BORE / 2 + 0.003, 0.018, 6, 32), M.ring); rg.rotation.x = Math.PI / 2; rg.position.y = yy; pg.add(rg); }
         // 연소실(행정 색)
         const gasM = new THREE.MeshBasicMaterial({ clippingPlanes: CL, color: 0xffffff, transparent: true, opacity: k === 'wire' ? 0.35 : 0.62, depthWrite: false, blending: k === 'wire' ? THREE.AdditiveBlending : THREE.NormalBlending });
         const gas = new THREE.Mesh(new THREE.CylinderGeometry(BORE / 2 - 0.01, BORE / 2 - 0.01, 1, 24), gasM); root.add(gas);
         // 커넥팅 로드
-        const rod = add(new THREE.BoxGeometry(0.16, 1, 0.1), M.rod);
-        const be = add(new THREE.TorusGeometry(0.16, 0.05, 8, 20), M.rod); be.userData.big = 1;
+        // 블렌더 로드: I빔(대단부→소단부, 길이 1을 늘림) + 대단부(캡·볼트·청동 베어링) + 소단부(부싱)
+        const rod = G ? glb('rod_beam') : add(new THREE.BoxGeometry(0.16, 1, 0.1), M.rod);
+        const be = G ? glb('rod_big') : add(new THREE.TorusGeometry(0.16, 0.05, 8, 20), M.rod); be.userData.big = 1;
+        const se = G ? glb('rod_small') : null;
         // 크랭크 스로: 암 2장 + 핀, 크랭크와 함께 돈다
         // 크랭크 스로(암 2장 + 핀): 크랭크축 그룹 안에 핀 위상 δ 로 고정. 공유 핀이면 왼쪽 뱅크 차례에 한 번만, 핀을 길게
         const dlt = a * 180 / Math.PI - fireAt(num);   // 핀 위상 δ: 공유 핀이면 fireFromPins 가 좌우가 같은 핀이 되게 맞춰 둠
         if (!E.pins || side < 0) {
           const zc = E.pins ? -half + i * GAP : z, hw = E.pins ? st / 2 + 0.13 : 0.13;
           const thr = new THREE.Group(); thr.position.z = zc; thr.rotation.z = -dlt * Math.PI / 180; crank.add(thr);
-          add(armGeo, M.crank, thr).position.z = -hw;
-          add(armGeo, M.crank, thr).position.z = hw;
-          const pin = add(new THREE.CylinderGeometry(0.13, 0.13, hw * 2 + 0.04, 16), M.crank, thr); pin.rotation.x = Math.PI / 2; pin.position.y = R;
+          if (G) {   // 블렌더 크랭크 웹(평형추·오일 구멍·드릴 자국)과 연마한 핀
+            for (const sz of [-1, 1]) { const w = glb('crank_web', thr); w.scale.set(R / 0.55, R / 0.55, 0.8); w.position.z = sz * hw; }
+            const pin = glb('crank_pin', thr); pin.scale.z = hw * 2 + 0.04; pin.position.y = R;
+          } else {
+            add(armGeo, M.crank, thr).position.z = -hw;
+            add(armGeo, M.crank, thr).position.z = hw;
+            const pin = add(new THREE.CylinderGeometry(0.13, 0.13, hw * 2 + 0.04, 16), M.crank, thr); pin.rotation.x = Math.PI / 2; pin.position.y = R;
+          }
         }
         // 흡기·배기 밸브: 버섯 모양, 캠(크랭크 절반 속도)에 맞춰 내려간다
         // 흡·배기 밸브: 보어를 가로질러 양쪽에, 바깥으로 18° 기울여(DOHC 경사각) 단다. 스프링은 헤드 자리와 리테이너 사이
@@ -307,7 +378,7 @@ export function mount(view, ui) {
           const pr = bar(bot, top, 0.028, M.valve);   // 푸시로드: 밸브가 열릴 때 위로 밀림
           vg.userData.pr = pr; pr.userData.base = pr.position.clone(); pr.userData.dir = top.clone().sub(bot).normalize();
         });
-        cyls.push({ num, a, ax, px, e, z, qa, pg, gas, gasM, rod, be, vEx: vs[0], vIn: vs[1] });
+        cyls.push({ num, a, ax, px, e, z, qa, pg, gas, gasM, rod, be, se, vEx: vs[0], vIn: vs[1] });
       }
     }
     cams = [];
@@ -504,8 +575,8 @@ export function mount(view, ui) {
   const fireAt = (num) => (E.fire ? E.fire[E.order.indexOf(num)] : E.order.indexOf(num) * 720 / E.n);
   const Y = new THREE.Vector3(0, 1, 0);
   function pose() {
-    if (E.rotary) { poseRotary(); return; }
-    let last = null, lastPh = 1e9, fireOn = null;
+    if (E.rotary) { poseRotary(); shake.fx = shake.fy = shake.mx = shake.my = 0; shake.tp = 1; return; }   // 로터리: 왕복 질량이 없어 관성력이 거의 없음
+    let last = null, lastPh = 1e9, fireOn = null, fx = 0, fy = 0, mx = 0, my = 0, gp = 0;
     for (const c of cyls) {
       const ph = ((theta - fireAt(c.num)) % 720 + 720) % 720, rel = ph * Math.PI / 180, pa = c.a + rel;
       const pinP = new THREE.Vector3(Math.sin(pa) * R, Math.cos(pa) * R, c.z);
@@ -515,7 +586,13 @@ export function mount(view, ui) {
       c.pg.position.copy(on(d + PH / 2 - 0.08)); c.pg.quaternion.copy(c.qa);
       const dir = pp.clone().sub(pinP);
       c.be.position.copy(pinP);
-      c.rod.position.copy(pinP).add(pp).multiplyScalar(0.5); c.rod.scale.y = dir.length(); c.rod.quaternion.setFromUnitVectors(Y, dir.normalize());
+      const rl = dir.length(); c.rod.quaternion.setFromUnitVectors(Y, dir.normalize()); c.rod.scale.y = rl;
+      if (c.se) { c.rod.position.copy(pinP); c.be.quaternion.copy(c.rod.quaternion); c.se.position.copy(pp); c.se.quaternion.copy(c.rod.quaternion); }
+      else c.rod.position.copy(pinP).add(pp).multiplyScalar(0.5);
+      // 왕복 관성력(블록이 받는 힘 = 피스톤 가속도의 반대, 실린더 축 방향): 1차 cos θ + 2차 λ cos 2θ. 실린더 위치(z)만큼 우력도 생김
+      const k1 = Math.cos(rel) + (R / L) * Math.cos(2 * rel) * (E.balance ? 0.15 : 1);
+      fx += c.ax.x * k1; fy += c.ax.y * k1; mx -= c.z * c.ax.y * k1; my += c.z * c.ax.x * k1;
+      gp += gasT(ph);
       const top = d + PH - 0.08, dh = DECK + 0.04 - top;
       c.gas.position.copy(on(top + dh / 2)); c.gas.scale.y = Math.max(0.02, dh); c.gas.quaternion.copy(c.qa);
       const stk = Math.floor(ph / 180);
@@ -533,6 +610,7 @@ export function mount(view, ui) {
       if (ph < lastPh) { lastPh = ph; last = c; }
       if ((stk === 0 && ph < 50) || ph >= 720 - ADV) fireOn = c;
     }
+    Object.assign(shake, { fx, fy, mx, my, tp: gp / (E.n * GAS_MEAN) });   // tp: 순간 가스 토크 ÷ 평균(기통이 적을수록 출렁임이 큼)
     cams.forEach((cg) => { cg.children.forEach((m, j) => { if (j) m.rotation.z = (j - 1) * Math.PI / 2 - theta * Math.PI / 360; }); });   // 캠은 크랭크의 절반 속도
     crank.rotation.z = -theta * Math.PI / 180;
     spin.forEach(([o, k2, f]) => { o.rotation[k2 ? 'z' : 'y'] = (f || 1) * theta * Math.PI / 180; });
@@ -894,6 +972,7 @@ export function mount(view, ui) {
     if (dRun && real - dRun.last >= dRun.stepR) { dRun.last = real; const pt = { rpm: real, hp: wot, nm: wot * 7023.5 / real }; dRun.pts.push(pt); if (ui.onDyno) ui.onDyno(pt); }
     if (ui.onRpm) ui.onRpm(real, lim, { hp: hpNow, max: E.hp || 0, vtec: E.vtec ? vt : null });   // rpm × 360°/60초
     sndFrame(prevPh, dt);
+    physStep(dt);
     draw();
     raf = requestAnimationFrame(loop);
   };
@@ -922,6 +1001,7 @@ export function mount(view, ui) {
     togglePause() { paused = !paused; kick(); return paused; },
     setSound,
     isPaused: () => paused,
+    mountState: () => ({ ...phys, parts: !!(PARTS && cfg.real && cfg.kind === 'metal') }),   // 점검용: 엔진 마운트 위치·기울기
     step() { paused = true; theta = (Math.floor(theta / 30) * 30 + 30) % 720; pose(); draw(); },
   };
 }
