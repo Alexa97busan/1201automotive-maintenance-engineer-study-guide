@@ -2547,6 +2547,40 @@
   const clear = (el) => { if (el.style.cssText) el.removeAttribute('style'); };
   // Car Wiki 책: 마우스가 가까워질수록 닫힌 책(f0)→펼친 책(최종) 프레임을 이어 재생. 진행도는 부드럽게 따라가 알아서 펼쳐지고 접힌다
   const BK = ['23f0', '23f1', '23f2', '23f3', '23f4', '23'], bkPre = new Set();
+  // 아이콘별 고유 동작: 마우스가 다가오면(p 0→1) 아이콘 안 그림이 제 기능답게 움직인다. 시험지 펄럭·돋보기 훑기·톱니 회전 등
+  const MOT = {
+    '01': (p, t) => `rotate(${(Math.sin(t * 7) * 5 * p).toFixed(2)}deg) translateY(${(-2 * p).toFixed(1)}px)`,                      // 시험지 펄럭
+    '07': (p, t) => `rotate(${(-8 * p + Math.sin(t * 9) * 3 * p).toFixed(2)}deg)`,                                                  // 연필로 쓰듯
+    '18': (p, t) => `translate(${(Math.cos(t * 5) * 5 * p).toFixed(1)}px,${(Math.sin(t * 5) * 5 * p).toFixed(1)}px)`,                // 돋보기가 훑는다
+    '20': (p, t) => `scale(${(1 + .06 * p).toFixed(3)},${(1 - Math.abs(Math.sin(t * 8)) * .09 * p).toFixed(3)})`,                    // 계산기 키 누르듯 눌림
+    '19': (p) => `perspective(260px) rotateY(${(-32 * p).toFixed(1)}deg)`,                                                          // 노트 쪽 넘김
+    '21': (p) => `perspective(260px) rotateY(${(-32 * p).toFixed(1)}deg)`,
+    '11': (p) => `perspective(260px) rotateY(${(-32 * p).toFixed(1)}deg)`,
+    '10': (p) => `perspective(260px) rotateY(${(-32 * p).toFixed(1)}deg)`,
+    '12': (p, t) => `translateX(${(Math.sin(t * 22) * 2 * p).toFixed(1)}px)`,                                                       // 회로 떨림
+    '17': (p, t) => `translateX(${(Math.sin(t * 22) * 2 * p).toFixed(1)}px)`,
+    '09': (p, t) => `rotate(${(p * 120 + t * 40 * p).toFixed(1)}deg)`,                                                               // 설정 톱니 회전
+    '13': (p) => `rotate(${(p * 360).toFixed(1)}deg)`,                                                                              // 테마 전환 한 바퀴
+    '14': (p, t) => `scale(${(1 + .2 * p + Math.sin(t * 6) * .03 * p).toFixed(3)})`,                                                 // 글자 크기 커짐
+    '22': (p, t) => `translate(${(Math.sin(t * 61) * 1.6 * p).toFixed(1)}px,${(Math.cos(t * 53) * 1.6 * p).toFixed(1)}px)`,        // 엔진 시동 진동
+    '15': (p) => `perspective(240px) rotateX(${(-26 * p).toFixed(1)}deg)`,                                                          // 폴더 열림
+    '16': (p, t) => `rotate(${(Math.sin(t * 6) * 6 * p).toFixed(2)}deg)`,                                                           // 메모 흔들
+  };
+  const motStep = (el, k) => {
+    let o = el._mo;
+    if (o === undefined) {
+      const im = el.querySelector('img.dm-px'); const m = im && /-(\d\d)(?:f\d)?\.(?:png|svg)/.exec(im.getAttribute('src'));
+      o = el._mo = m && MOT[m[1]] ? { f: MOT[m[1]], p: 0 } : null;
+    }
+    if (!o) return false;
+    const tgt = Math.min(1, Math.max(0, (k - 0.15) / 0.55));
+    o.p += (tgt - o.p) * 0.2;
+    if (Math.abs(tgt - o.p) < 0.01) o.p = tgt;
+    const css = o.p > 0 ? o.f(o.p, performance.now() / 1000) : '';
+    el.style.setProperty('--m', css || 'none');
+    el.querySelectorAll('img.dm-px').forEach((im) => { im.style.transform = css; im.style.transformOrigin = o.f === MOT['15'] ? '50% 100%' : o.f === MOT['19'] || o.f === MOT['11'] || o.f === MOT['10'] || o.f === MOT['21'] ? '0 50%' : ''; });
+    return o.p > 0;
+  };
   const bookStep = (el, k) => {
     let o = el._bk;
     if (o === undefined) { const im = el.querySelector('img[src*="-23"]'); o = el._bk = im ? { p: 0, fi: 0 } : null; }
@@ -2574,6 +2608,7 @@
       const dx = mx - (r.left + r.width / 2), dy = my - (r.top + r.height / 2), d = Math.hypot(dx, dy);
       const k = Math.max(0, 1 - d / R);
       if (bookStep(el, k)) anim = true;
+      if (motStep(el, k)) anim = true;
       const sh = el.parentElement && el.parentElement.querySelector('.dm-sh-win');
       if (k <= 0) { clear(el); if (sh) clear(sh); return; }
       const ux = d ? dx / d : 0, uy = d ? dy / d : 0;
