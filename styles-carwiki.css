@@ -62,3 +62,26 @@ html body main#view .cw .cw-pop a, html body main#view .cw .cw-top { background:
 html body main#view .cw .cw-btn { color: #fff !important; background: #36c !important; }
 html body main#view .cw .cw-search input::placeholder { color: #72777d !important; -webkit-text-fill-color: #72777d; }
 html body main#view .cw .cw-logo b { color: #202122; }
+
+/* 위키백과 요약 카드 */
+html body main#view .cw .cw-wp { border: 1px solid #a2a9b1; background: #fff !important; padding: 8px 14px 6px; margin: 8px 0 12px; }
+html body main#view .cw .cw-wp-h { font-weight: 700; font-size: 12.5px; color: #54595d; border-bottom: 1px solid #eaecf0; margin-bottom: 6px; padding-bottom: 3px; }
+html body main#view .cw .cw-wp-h em { font-weight: 400; font-style: normal; }
+html body main#view .cw .cw-wp figure { float: right; width: 220px; margin: 2px 0 8px 16px; }
+html body main#view .cw .cw-wp figure img { display: block; width: 100%; height: auto; border: 1px solid #c8ccd1; background: #f8f9fa; }
+html body main#view .cw .cw-wp figcaption { font-size: 11px; color: #54595d; text-align: right; }
+html body main#view .cw .cw-wp-t { margin: 4px 0; } html body main#view .cw .cw-wp-l { font-size: 13.5px; }
+html body main#view .cw .cw-wp-c { font-size: 11.5px; color: #72777d; border-top: 1px solid #eaecf0; padding-top: 4px; }
+html body main#view .cw .cw-btn-s { padding: 2px 9px; font-size: 12px; }
+@media (max-width: 640px) { html body main#view .cw .cw-wp figure { float: none; width: auto; max-width: 260px; margin: 6px 0; } }
+
+/* 뒤로·앞으로·홈, 검색 범위 */
+html body main#view .cw .cw-nav { display: flex; gap: 0; }
+html body main#view .cw .cw-nav button { width: 34px; height: 34px; border: 1px solid #a2a9b1; background: #eaecf0 !important; color: #202122 !important; font-size: 14px; cursor: pointer; margin-left: -1px; }
+html body main#view .cw .cw-nav button:first-child { border-radius: 3px 0 0 3px; margin-left: 0; } html body main#view .cw .cw-nav button:last-child { border-radius: 0 3px 3px 0; }
+html body main#view .cw .cw-nav button:hover:not(:disabled) { background: #dde0e5 !important; }
+html body main#view .cw .cw-nav button:disabled { opacity: .35; cursor: default; }
+html body main#view .cw .cw-scope { display: flex; gap: 0; width: 100%; padding-left: 0; }
+html body main#view .cw .cw-scope button { border: 1px solid #a2a9b1; background: #fff !important; color: #202122 !important; padding: 3px 12px; font-size: 12.5px; cursor: pointer; margin-left: -1px; }
+html body main#view .cw .cw-scope button.on { background: #36c !important; color: #fff !important; border-color: #36c; }
+html body main#view .cw .cw-scope button:first-child { border-radius: 14px 0 0 14px; margin-left: 0; } html body main#view .cw .cw-scope button:last-child { border-radius: 0 14px 14px 0; }
