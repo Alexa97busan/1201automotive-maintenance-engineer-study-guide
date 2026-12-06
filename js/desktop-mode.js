@@ -2566,17 +2566,32 @@
     '15': (p) => `perspective(240px) rotateX(${(-26 * p).toFixed(1)}deg)`,                                                          // 폴더 열림
     '16': (p, t) => `rotate(${(Math.sin(t * 6) * 6 * p).toFixed(2)}deg)`,                                                           // 메모 흔들
   };
+  const FR = new Set(['09', '13', '14', '17', '18', '22']), FRS = ['dear', 'coast', 'nature', 'reel', 'win', 'new', 'matrix'], FRP = new Set();
   const motStep = (el, k) => {
     let o = el._mo;
     if (o === undefined) {
       const im = el.querySelector('img.dm-px'); const m = im && /-(\d\d)(?:f\d)?\.(?:png|svg)/.exec(im.getAttribute('src'));
-      o = el._mo = m && MOT[m[1]] ? { f: MOT[m[1]], p: 0 } : null;
+      o = el._mo = m && MOT[m[1]] ? { f: MOT[m[1]], p: 0, n: m[1], fi: -1 } : null;
     }
     if (!o) return false;
     const tgt = Math.min(1, Math.max(0, (k - 0.15) / 0.55));
     o.p += (tgt - o.p) * 0.2;
     if (Math.abs(tgt - o.p) < 0.01) o.p = tgt;
-    const css = o.p > 0 ? o.f(o.p, performance.now() / 1000) : '';
+    const now = performance.now() / 1000, css = o.p > 0 ? o.f(o.p, now) : '';
+    if (FR.has(o.n)) {   // 프레임 애니메이션 세트: 가까이 있는 동안 6장을 돌려 재생(붓 두드림·돋보기 훑기·피스톤·바늘·줄칸·글자 커짐)
+      const fi = k > 0.3 ? Math.floor(now * 8) % 6 : -1;
+      if (!FRP.has(o.n)) { FRP.add(o.n); for (let i = 0; i < 6; i++) FRS.forEach((t) => { const im = new Image(); im.src = `assets/desk-icons/${t}-${o.n}f${i}.png`; }); }
+      let moving = false;
+      el.querySelectorAll('img.dm-px').forEach((im) => {
+        const set = (/dm-px-(\w+)/.exec(im.className) || [])[1];
+        if (FRS.includes(set)) {
+          if (fi !== o.fi) im.src = im.src.replace(/-\d\d(?:f\d)?\.png/, fi < 0 ? `-${o.n}.png` : `-${o.n}f${fi}.png`);
+        } else { im.style.transform = css; moving = o.p > 0; }
+      });
+      o.fi = fi;
+      return fi >= 0 || moving;
+    }
+
     el.style.setProperty('--m', css || 'none');
     el.querySelectorAll('img.dm-px').forEach((im) => { im.style.transform = css; im.style.transformOrigin = o.f === MOT['15'] ? '50% 100%' : o.f === MOT['19'] || o.f === MOT['11'] || o.f === MOT['10'] || o.f === MOT['21'] ? '0 50%' : ''; });
     return o.p > 0;
