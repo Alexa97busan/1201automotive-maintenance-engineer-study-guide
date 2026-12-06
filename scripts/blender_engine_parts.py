@@ -256,8 +256,102 @@ def make_web():
     return web, pin
 
 
+# ---------- 실린더 헤드·캠·밸브·플라이휠·댐퍼 풀리 ----------
+M_CAST = mat_metal('cast_alu', (0.66, 0.66, 0.64), 0.62, 0.14, 22, bump=0.45, bumpscale=260)   # 모래 주조 알루미늄(오톨도톨)
+M_IRON = mat_metal('cast_iron', (0.30, 0.30, 0.31), 0.52, 0.12, 14, bump=0.3, bumpscale=180)
+M_MACH = mat_metal('machined', (0.72, 0.72, 0.73), 0.22, 0.05, 30, stripes=220)                 # 선반으로 깎은 면
+
+def mat_rubber():
+    m, nt, b = principled('rubber')
+    b.inputs['Metallic'].default_value = 0.0; b.inputs['Base Color'].default_value = (0.025, 0.025, 0.028, 1)
+    n = noise(nt, 60); nt.links.new(maprange(nt, n.outputs['Fac'], 0.7, 0.9), b.inputs['Roughness'])
+    return m
+M_RUB = mat_rubber()
+
+def make_head():
+    """실린더 1개분 헤드(블렌더 x 1.2 × y 0.966 × z 0.32): 옆면 냉각 핀·흡/배기 포트, 위 점화 플러그 자리·헤드 볼트"""
+    h = box('head_unit', (1.2, 0.966, 0.32), (0, 0, 0))
+    boolean(h, box('gk', (1.3, 1.1, 0.012), (0, 0, -0.13)))                                  # 헤드 개스킷 자리 홈
+    parts_ = []
+    for sx in (-1, 1):
+        port = cyl('port', 0.11, 0.14, (sx * 0.64, 0, 0.02), 'X', 48)                         # 포트 플랜지(−x 배기, +x 흡기)
+        boolean(port, cyl('ph', 0.07, 0.3, (sx * 0.66, 0, 0.02), 'X', 32)); parts_.append(port)
+        for zf in (-0.1, 0.13):                                                               # 냉각 핀
+            parts_.append(box('fin', (0.07, 0.9, 0.022), (sx * 0.63, 0, zf)))
+    boss = cyl('plugb', 0.1, 0.07, (0, 0, 0.19)); boolean(boss, cyl('pbh', 0.05, 0.2, (0, 0, 0.19))); parts_.append(boss)
+    for sx in (-1, 1):
+        for sy in (-1, 1): parts_.append(cyl('hb', 0.045, 0.05, (sx * 0.47, sy * 0.36, 0.18), verts=6))   # 헤드 볼트(육각)
+    for o in parts_: finish(o, 0.006, 2)
+    finish(h, 0.012, 2)
+    h = join([h] + parts_, 'head_unit'); assign(h, M_CAST)
+    return h
+
+def make_cam_lobe():
+    pts = []
+    for k in range(64):
+        a = 2 * math.pi * k / 64
+        pts.append((round(0.1 * math.cos(a), 5), round(0.1 * math.sin(a), 5)))               # 기초원
+        pts.append((round(0.085 + 0.045 * math.cos(a), 5), round(0.045 * math.sin(a), 5)))  # 노즈(양정)
+    h = hull(pts)
+    bm = bmesh.new(); t = 0.1
+    f0 = [bm.verts.new((x, -t / 2, z)) for x, z in h]; f1 = [bm.verts.new((x, t / 2, z)) for x, z in h]
+    bm.faces.new(f0); bm.faces.new(f1[::-1])
+    for i in range(len(h)): bm.faces.new((f0[i], f1[i], f1[(i + 1) % len(h)], f0[(i + 1) % len(h)]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    lobe = mesh_from_bm('cam_lobe', bm); finish(lobe, 0.008, 2, 30); assign(lobe, M_POL)
+    return lobe
+
+def make_valve():
+    """포펫 밸브: 면(아래, z=0)이 넓고 목이 좁아지며 스템으로. 위에 리테이너·코터"""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=0.15, radius2=0.15, depth=0.02, matrix=__import__('mathutils').Matrix.Translation((0, 0, 0.01)))
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=0.15, radius2=0.035, depth=0.08, matrix=__import__('mathutils').Matrix.Translation((0, 0, 0.06)))
+    head = mesh_from_bm('vhead', bm); finish(head, 0.004, 1); assign(head, M_STEEL)
+    stem = cyl('stem', 0.03, 0.5, (0, 0, 0.3), verts=24); finish(stem, 0, 1); assign(stem, M_POL)
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=0.05, radius2=0.078, depth=0.035, matrix=__import__('mathutils').Matrix.Translation((0, 0, 0.53)))
+    ret = mesh_from_bm('ret', bm); finish(ret, 0.003, 1); assign(ret, M_STEEL)
+    return join([head, stem, ret], 'valve')
+
+def make_flywheel():
+    fw = cyl('flywheel', 0.98, 0.14, (0, 0, 0), 'Y', 128); assign(fw, M_IRON)
+    boolean(fw, cyl('rec', 0.62, 0.05, (0, 0.06, 0), 'Y', 96))                             # 클러치 면 쪽 오목
+    for k in range(6):                                                                       # 크랭크 플랜지 볼트 구멍
+        a = 2 * math.pi * k / 6; boolean(fw, cyl('bh', 0.035, 0.3, (0.25 * math.cos(a), 0, 0.25 * math.sin(a)), 'Y', 24))
+    for k in range(8):                                                                       # 경량화 구멍
+        a = 2 * math.pi * (k + 0.5) / 8; boolean(fw, cyl('lh', 0.08, 0.3, (0.5 * math.cos(a), 0, 0.5 * math.sin(a)), 'Y', 32))
+    finish(fw, 0.01, 2)
+    face = cyl('face', 0.9, 0.012, (0, -0.072, 0), 'Y', 128); boolean(face, cyl('fi', 0.66, 0.1, (0, -0.072, 0), 'Y', 96)); assign(face, M_MACH)   # 마찰면(가공)
+    ring = cyl('ring', 1.02, 0.1, (0, 0, 0), 'Y', 128); boolean(ring, cyl('ri', 0.97, 0.2, (0, 0, 0), 'Y', 128))
+    bm = bmesh.new(); N = 110                                                                # 링기어 톱니 110개(스타터 피니언과 맞물림)
+    for k in range(N):
+        a = 2 * math.pi * k / N
+        r = bmesh.ops.create_cube(bm, size=1.0)
+        M = __import__('mathutils').Matrix
+        mat = M.Rotation(-a, 4, 'Y') @ M.Translation((1.045, 0, 0)) @ M.Diagonal((0.05, 0.1, 0.03, 1))
+        bmesh.ops.transform(bm, matrix=mat, verts=r['verts'])
+    teeth = mesh_from_bm('teeth', bm)
+    ring = join([ring, teeth], 'ring'); finish(ring, 0.004, 1); assign(ring, M_STEEL)
+    return join([fw, face, ring], 'flywheel')
+
+def make_pulley():
+    """비틀림 진동 댐퍼 풀리: 허브 — 고무 링 — 관성 링(벨트 홈)"""
+    hub = cyl('hub', 0.25, 0.22, (0, 0, 0), 'Y', 64); boolean(hub, cyl('hh', 0.1, 0.4, (0, 0, 0), 'Y', 32))
+    web = cyl('pweb', 0.43, 0.06, (0, 0, 0), 'Y', 96)
+    for k in range(5):
+        a = 2 * math.pi * k / 5; boolean(web, cyl('wh', 0.06, 0.2, (0.33 * math.cos(a), 0, 0.33 * math.sin(a)), 'Y', 24))
+    rub = cyl('rub', 0.475, 0.14, (0, 0, 0), 'Y', 96); boolean(rub, cyl('rbi', 0.43, 0.3, (0, 0, 0), 'Y', 96)); assign(rub, M_RUB)
+    ring = cyl('iring', 0.6, 0.16, (0, 0, 0), 'Y', 128); boolean(ring, cyl('iri', 0.475, 0.3, (0, 0, 0), 'Y', 96))
+    for k in range(6):                                                                       # 폴리 V벨트 홈 6줄
+        g = cyl('gv', 0.66, 0.012, (0, -0.06 + k * 0.024, 0), 'Y', 128); boolean(g, cyl('gvi', 0.575, 0.05, (0, -0.06 + k * 0.024, 0), 'Y', 128)); boolean(ring, g)
+    boolean(ring, box('tm', (0.03, 0.2, 0.05), (0, 0, 0.6)))                                 # 타이밍 마크 홈
+    for o in (hub, web, ring): finish(o, 0.006, 2); assign(o, M_MACH if o is not web else M_STEEL)
+    return join([hub, web, rub, ring], 'pulley')
+
+
 # ---------- 굽기(bake): 절차 질감 → 텍스처 1세트 ----------
-def bake(ob, tag):
+def bake(ob, tag, size=None):
+    TEXS = size or TEX
     bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
     for i in reversed(range(len(ob.material_slots))):   # 불리언 절단 도구가 남긴 빈 재질 칸 제거
         if ob.material_slots[i].material is None:
@@ -267,7 +361,7 @@ def bake(ob, tag):
     bpy.ops.object.mode_set(mode='OBJECT')
     imgs = {}
     for kind in ('DIFFUSE', 'ROUGHNESS', 'NORMAL', 'AO'):
-        img = bpy.data.images.new(f'{tag}_{kind}', TEX, TEX, alpha=False)
+        img = bpy.data.images.new(f'{tag}_{kind}', TEXS, TEXS, alpha=False)
         img.colorspace_settings.name = 'sRGB' if kind == 'DIFFUSE' else 'Non-Color'
         for mat in ob.data.materials:
             nt = mat.node_tree; node = nt.nodes.get('BAKE') or nt.nodes.new('ShaderNodeTexImage'); node.name = 'BAKE'
@@ -300,18 +394,18 @@ piston_parts = make_piston()
 piston = join(piston_parts, 'piston')
 rod_big, rod_small, rod_beam = make_rod()
 web, cpin = make_web()
-parts = [piston, rod_big, rod_small, rod_beam, web, cpin]
+head = make_head(); lobe = make_cam_lobe(); valve = make_valve(); fly = make_flywheel(); pul = make_pulley()
+parts = [piston, rod_big, rod_small, rod_beam, web, cpin, head, lobe, valve, fly, pul]
 
 # 미리보기 렌더(굽기 전 절차 재질): 햇빛 + 그림자로 디테일 확인
-def preview(path):
-    import copy
-    cols = []
-    lay = [(piston, (-1.5, 0, -0.35)), (rod_big, (0, 0, -0.55)), (rod_small, (0, 0, 0.92)), (rod_beam, (0, 0, -0.55)), (web, (1.5, 0, -0.3)), (cpin, (1.5, 0.3, 0.25))]
+def preview(path, lay=None):
+    lay = lay or [(piston, (-1.5, 0, -0.35)), (rod_big, (0, 0, -0.55)), (rod_small, (0, 0, 0.92)), (rod_beam, (0, 0, -0.55)), (web, (1.5, 0, -0.3)), (cpin, (1.5, 0.3, 0.25))]
     dup = []
     for ob in parts: ob.hide_render = True
     for ob, loc in lay:
         d = ob.copy(); d.data = ob.data.copy(); link(d); d.location = loc; d.hide_render = False
         if ob is rod_beam: d.scale = (1, 1, 1.47)
+        if ob is fly: d.rotation_euler = (0, 0, math.radians(-25))
         dup.append(d)
     gnd = box('ground', (12, 12, 0.02), (0, 0, -0.96)); gm = bpy.data.materials.new('g'); gm.use_nodes = True
     gm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.35, 0.36, 0.38, 1); gm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.6
@@ -328,9 +422,11 @@ def preview(path):
     for ob in parts: ob.hide_render = False
 
 preview(os.path.join(OUT, 'parts_preview.png'))
+preview(os.path.join(OUT, 'parts_preview2.png'), [(head, (-1.6, 0.2, -0.7)), (lobe, (-1.6, -0.9, -0.82)), (valve, (-0.4, 0.0, -0.95)), (fly, (0.9, 0.6, 0.05)), (pul, (2.1, -0.9, -0.35))])
 
-for ob, tag in ((piston, 'piston'), (rod_big, 'rod_big'), (rod_small, 'rod_small'), (rod_beam, 'rod_beam'), (web, 'crank_web'), (cpin, 'crank_pin')):
-    bake(ob, tag)
+for ob, tag, sz in ((piston, 'piston', 512), (rod_big, 'rod_big', 512), (rod_small, 'rod_small', 512), (rod_beam, 'rod_beam', 512), (web, 'crank_web', 512), (cpin, 'crank_pin', 512),
+                    (head, 'head_unit', 512), (lobe, 'cam_lobe', 256), (valve, 'valve', 512), (fly, 'flywheel', 512), (pul, 'pulley', 512)):
+    bake(ob, tag, sz)
 
 bpy.ops.object.select_all(action='DESELECT')
 for ob in parts: ob.select_set(True)

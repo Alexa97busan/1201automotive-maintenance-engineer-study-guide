@@ -2040,3 +2040,32 @@ html.fb1::view-transition-new(root) { z-index: 1; animation: fbNew 3000ms cubic-
     linear-gradient(0deg, transparent 49.7%, rgba(255,255,255,.9) 50%, transparent 50.3%), linear-gradient(90deg, transparent 49.85%, rgba(255,255,255,.85) 50%, transparent 50.15%);
   animation: fbStar 3000ms cubic-bezier(.1, .8, .2, 1) both; }
 @keyframes fbStar { 0% { opacity: 1; transform: scale(.05) rotate(0); } 8% { opacity: 1; transform: scale(1) rotate(8deg); } 30% { opacity: .6; } 45%, 100% { opacity: 0; transform: scale(1.2) rotate(14deg); } }
+
+/* ===== 엔진 3D: 분해 이름표·부품 설명창·진동 막대·열·비교 ===== */
+.dm-wg-engine .wg-e-ov { position: absolute; inset: 0; pointer-events: none; font-size: 10px; color: #FFFFFF; z-index: 2; }
+.dm-wg-engine .wg-e-ovt { position: absolute; left: 6px; top: 5px; right: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+.dm-wg-engine .wg-e-ovn { font-weight: 700; font-size: 11px; }
+.dm-wg-engine .wg-e-vib { display: none; align-items: center; gap: 4px; }
+.dm-wg-engine .wg-e-ov.cmp .wg-e-vib { display: inline-flex; }
+.dm-wg-engine .wg-e-vib em { font-style: normal; opacity: .8; }
+.dm-wg-engine .wg-e-vib u { display: inline-block; width: 56px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.22); text-decoration: none; overflow: hidden; }
+.dm-wg-engine .wg-e-vib i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6FD66F, #F2C200 60%, #E5483B); transition: width .12s linear; }
+.dm-wg-engine .wg-e-heat { margin-left: auto; padding: 1px 6px; border-radius: 9px; background: rgba(0,0,0,.35); }
+.dm-wg-engine .wg-e-heat[data-lv="warm"] { background: rgba(190,90,20,.75); }
+.dm-wg-engine .wg-e-heat[data-lv="hot"] { background: rgba(215,40,20,.85); }
+.dm-wg-engine .wg-e-labs { position: absolute; inset: 0; overflow: hidden; }
+.dm-wg-engine .wg-e-labs span { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 1px 5px; border-radius: 8px; background: rgba(10,16,30,.72); border: 1px solid rgba(255,255,255,.35); font-size: 10px; text-shadow: none; }
+.dm-wg-engine .wg-e-pop { position: absolute; left: 6px; right: 6px; bottom: 6px; max-height: 88%; overflow: auto; pointer-events: auto; padding: 8px 10px 8px 10px; border-radius: 8px; background: rgba(12,18,32,.94); border: 1px solid rgba(255,255,255,.3); line-height: 1.4; font-size: 11px; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+.dm-wg-engine .wg-e-pop[hidden] { display: none; }
+.dm-wg-engine .wg-e-pop b { font-size: 12px; }
+.dm-wg-engine .wg-e-pop p { margin: 3px 0 4px; opacity: .92; }
+.dm-wg-engine .wg-e-pop ul { margin: 0 0 4px; padding-left: 16px; }
+.dm-wg-engine .wg-e-pop li { margin: 1px 0; }
+.dm-wg-engine .wg-e-pop small { opacity: .6; font-size: 9px; }
+.dm-wg-engine .wg-e-pop-x { position: absolute; right: 4px; top: 2px; border: 0; background: transparent; color: #FFFFFF; font-size: 16px; line-height: 1; cursor: pointer; padding: 2px 6px; }
+.dm-wg-engine .wg-e-views { display: flex; gap: 3px; }
+.dm-wg-engine .wg-e-views > .wg-e-view { flex: 1 1 0; min-width: 0; }
+.dm-wg-engine .wg-e-cmpl { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; }
+.dm-wg-engine .wg-e-cmpsel { font-size: 11px; max-width: 110px; }
+.dm-wg-engine.dm-wg-maxi .wg-e-views { flex: 1 1 auto; min-height: 240px; }
+.dm-wg-engine.dm-wg-maxi .wg-e-views > .wg-e-view { height: auto !important; min-height: 240px; }

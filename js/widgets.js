@@ -175,6 +175,10 @@
     + '<button type="button" class="wg-btn" data-act="epause" aria-label="멈춤/재생">❚❚</button><button type="button" class="wg-btn" data-act="estep" aria-label="30도 돌리기">▶|</button></div>'
     + '<div class="wg-row wg-e-ctl"><label title="화면 속 엔진이 실제 회전 속도의 몇 %로 도는지">속도 <input type="range" class="wg-e-spd" min="0" max="100" step="1" value="100" aria-label="화면 속도 비율"></label><span class="wg-e-rv wg-e-sv">100%</span></div>'
     + '<div class="wg-row wg-e-ctl"><label>단면 <input type="range" class="wg-e-cut" min="0" max="100" step="1" value="0" aria-label="단면 깊이"></label><span class="wg-e-rv wg-e-cv">0</span><button type="button" class="wg-btn wg-e-shell" data-act="esnd" aria-pressed="false" title="엔진 소리 켜기/끄기 (설정의 소리 크기를 따름)"><i class="wg-snd-i" aria-hidden="true"></i><span class="wg-snd-t">소리 OFF</span></button><button type="button" class="wg-btn wg-e-shell" data-act="eshell" aria-pressed="false" title="실린더 블록·크랭크케이스 외피를 반투명으로 보기">외피</button></div>'
+    + '<div class="wg-row wg-e-ctl"><button type="button" class="wg-btn wg-e-shell" data-act="eexp" aria-pressed="false" title="헤드·피스톤·로드·크랭크가 떠올라 펼쳐지고 이름표가 붙어요. 부품을 누르면 역할과 정비 기준이 나와요">분해</button>'
+    + '<button type="button" class="wg-btn wg-e-shell on" data-act="edamp" aria-pressed="true" title="크랭크 풀리의 고무 댐퍼 켜기/끄기: 긴 크랭크(I8 등)는 댐퍼가 없으면 높은 회전에서 비틀림 공진이 커져요">댐퍼 ON</button>'
+    + '<label class="wg-e-cmpl" title="같은 회전수에서 두 엔진의 진동과 소리를 나란히 비교">비교 <select class="wg-e-cmpsel" aria-label="비교할 엔진"><option value="">끄기</option></select></label>'
+    + '<button type="button" class="wg-btn wg-e-shell" data-act="eab" aria-pressed="false" hidden title="소리를 어느 쪽 엔진에서 낼지 바꿔요">소리 A</button></div>'
     + '<div class="wg-row wg-e-ctl"><button type="button" class="wg-btn wg-e-shell" data-act="edyno" aria-pressed="false" title="다이노(차대 동력계): 브레이크로 부하를 걸고 스로틀을 끝까지 연 상태">다이노 모드</button><span class="wg-e-dyst">켜면 다이노 창이 따로 열려요</span></div>');
   /* ---------- 5. 다이노 측정 창 (다이노 모드일 때만 보임) ---------- */
   const dwg = make('dyno', '다이노 측정', '<div class="wg-d-live"><span><small>회전수</small><b class="wg-d-r">0</b><i>rpm</i></span><span class="dl-hp"><small>출력</small><b class="wg-d-h">0</b><i>마력</i></span><span class="dl-nm"><small>토크</small><b class="wg-d-n">0</b><i>N·m</i></span><span><small>출력</small><b class="wg-d-k">0</b><i>kW</i></span></div>'
@@ -190,7 +194,7 @@
     else { el.style.height = z ? z[1] + 'px' : ''; el.classList.toggle('dm-wg-sized', !!z); }
   };
   const sizeEng = () => document.querySelectorAll('.dm-widgets .dm-wg').forEach(sizeOne);
-  let eng = null, engLoading = false;
+  let eng = null, engLoading = false, eng2 = null, view2 = null, engM = null, abSnd = 'A';
   let ENG = null;
   const rpmEl = ewg.querySelector('.wg-e-rpm');
   // 원형 타코미터: 240° 눈금(1,000rpm 큰 눈금·숫자, 500 작은 눈금), 레드존 호, 바늘은 실제 rpm
@@ -238,12 +242,14 @@
     spdEl.title = '화면 = 실제의 ' + spdPct + '%' + (spdPct < 100 ? ' (1/' + Math.round(100 / spdPct) + ' 슬로모션)' : ' (실제 속도)');
     lastTxt = '';
     if (eng && eng.setSpeed) eng.setSpeed(spdPct);
+    if (eng2) eng2.setSpeed(spdPct);
   }
   spdEl.addEventListener('input', spd);
   function tach() {   // 스로틀 슬라이더
     const v = Number(rpmEl.value);
     ewg.querySelector('.wg-e-rv').textContent = v.toLocaleString('ko-KR');
     if (eng) eng.setRpm(v);
+    if (eng2) eng2.setRpm(v);
   }
   // ── 다이노: 측정점 받아 그래프 그리기 · PDF 내보내기
   let dyPts = [], dyDone = false, dyMeta = null, dyGeo = null;
@@ -344,14 +350,14 @@
   function rpmFor(n) {   // 엔진을 바꾸면 공회전~리미터로 범위를 다시 잡고 공회전부터
     const e = ENG = (window.__ENGS || {})[n]; if (!e) return;
     rpmEl.min = e.idle; rpmEl.max = e.lim; rpmEl.step = e.lim > 10000 ? 100 : 50; rpmEl.value = e.idle;
-    drawTacho(e); lastTxt = ''; lastHp = -1; if (ewg.classList.contains('e-dyno')) rpmEl.max = e.lim - 50; dyPts = []; dyDone = false; dwg.querySelector('.wg-e-ds').textContent = '측정을 누르면 풀 스로틀 출력 곡선을 그려요.'; dwg.querySelector('[data-act="epdf"]').disabled = true; dwg.querySelector('.wg-d-eng').textContent = (ewg.querySelector('[data-eng="' + n + '"]') || {}).title || n; drawDyno(); tach(); if (eng && eng.resetRpm) eng.resetRpm();
+    drawTacho(e); lastTxt = ''; lastHp = -1; if (ewg.classList.contains('e-dyno')) rpmEl.max = e.lim - 50; dyPts = []; dyDone = false; dwg.querySelector('.wg-e-ds').textContent = '측정을 누르면 풀 스로틀 출력 곡선을 그려요.'; dwg.querySelector('[data-act="epdf"]').disabled = true; dwg.querySelector('.wg-d-eng').textContent = (ewg.querySelector('[data-eng="' + n + '"]') || {}).title || n; drawDyno(); tach(); if (eng && eng.resetRpm) eng.resetRpm(); if (eng2) eng2.resetRpm();
   }
   const engView = ewg.querySelector('.wg-e-view');
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261206b', document.baseURI).href).then((m) => {
-      window.__ENGS = m.ENGS;
+    import(new URL('js/engine3d.js?v=20261206c', document.baseURI).href).then((m) => {
+      window.__ENGS = m.ENGS; engM = m;
       eng = m.mount(engView, { onDyno, info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note'), onRpm });
       rpmFor((ewg.querySelector('.wg-e-tab.on') || {}).dataset ? ewg.querySelector('.wg-e-tab.on').dataset.eng : 'V8');
       spd();
@@ -360,12 +366,52 @@
   }).observe(engView);
   ewg.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !eng) return;
-    if (b.dataset.eng) { eng.setEngine(b.dataset.eng); rpmFor(b.dataset.eng); ewg.querySelectorAll('.wg-e-tab').forEach((t) => { const on = t === b; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); }
-    else if (b.dataset.act === 'esnd') { const on = eng.setSound(b.getAttribute('aria-pressed') !== 'true'); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); b.querySelector('.wg-snd-t').textContent = on ? '소리 ON' : '소리 OFF'; ewg.classList.toggle('e-snd', on); }
-    else if (b.dataset.act === 'eshell') { const on = eng.setShell(b.getAttribute('aria-pressed') !== 'true'); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }
+    if (b.dataset.eng) { eng.setEngine(b.dataset.eng); rpmFor(b.dataset.eng); if (eng2) eng.setLabel('A · ' + b.dataset.eng); ewg.querySelectorAll('.wg-e-tab').forEach((t) => { const on = t === b; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); }
+    else if (b.dataset.act === 'esnd') { const want = b.getAttribute('aria-pressed') !== 'true'; sndApply(want); const on = want && (abSnd === 'A' ? eng.snOn() : eng2 && eng2.snOn()); b.setAttribute('aria-pressed', String(!!on)); b.classList.toggle('on', !!on); b.querySelector('.wg-snd-t').textContent = on ? '소리 ON' : '소리 OFF'; ewg.classList.toggle('e-snd', !!on); }
+    else if (b.dataset.act === 'eshell') { const on = eng.setShell(b.getAttribute('aria-pressed') !== 'true'); if (eng2) eng2.setShell(on); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }
     else if (b.dataset.act === 'edyno') setDyno(b.getAttribute('aria-pressed') !== 'true');
-    else if (b.dataset.act === 'epause') b.textContent = eng.togglePause() ? '▶' : '❚❚';
-    else if (b.dataset.act === 'estep') { eng.step(); ewg.querySelector('[data-act="epause"]').textContent = '▶'; }
+    else if (b.dataset.act === 'epause') { const p = eng.togglePause(); if (eng2 && eng2.isPaused() !== p) eng2.togglePause(); b.textContent = p ? '▶' : '❚❚'; }
+    else if (b.dataset.act === 'estep') { eng.step(); if (eng2) eng2.step(); ewg.querySelector('[data-act="epause"]').textContent = '▶'; }
+    else if (b.dataset.act === 'eexp') {   // 분해 보기
+      const want = b.getAttribute('aria-pressed') !== 'true', on = eng.setExplode(want); if (eng2) eng2.setExplode(want);
+      b.setAttribute('aria-pressed', String(!!on)); b.classList.toggle('on', !!on); b.textContent = on ? '조립' : '분해';
+      if (want && !on) { b.title = '이 엔진(로터리)은 분해 보기를 지원하지 않아요'; }
+    }
+    else if (b.dataset.act === 'edamp') { const on = b.getAttribute('aria-pressed') !== 'true'; eng.setDamper(on); if (eng2) eng2.setDamper(on); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); b.textContent = on ? '댐퍼 ON' : '댐퍼 OFF'; }
+    else if (b.dataset.act === 'eab') { abSnd = abSnd === 'A' ? 'B' : 'A'; b.textContent = '소리 ' + abSnd; const s = ewg.querySelector('[data-act="esnd"]'); if (s.getAttribute('aria-pressed') === 'true') sndApply(true); }
+  });
+  const sndApply = (want) => { eng.setSound(want && abSnd === 'A'); if (eng2) eng2.setSound(want && abSnd === 'B'); };
+  // ── 두 엔진 나란히 비교: 같은 스로틀(회전수)·속도·단면·분해 상태로 B 엔진을 옆에 하나 더 돌린다
+  const cmpSel = ewg.querySelector('.wg-e-cmpsel'), abBtn = ewg.querySelector('[data-act="eab"]');
+  ewg.querySelectorAll('.wg-e-tab').forEach((t) => cmpSel.add(new Option(t.textContent + (t.title ? ' · ' + t.title.split(' ')[0] : ''), t.dataset.eng)));
+  const engLabel = (n) => ((ewg.querySelector('[data-eng="' + n + '"]') || {}).title || n);
+  function cmpOff() {
+    if (!eng2) return;
+    sndApply(false); const w = view2.parentNode; eng2 = null; if (w && w.classList.contains('wg-e-views')) { w.parentNode.insertBefore(engView, w); w.remove(); } view2 = null;
+    if (eng) { eng.setCompare(false); eng.setLabel(''); }
+    abBtn.hidden = true; abSnd = 'A'; abBtn.textContent = '소리 A'; ewg.classList.remove('e-cmp');
+    const s = ewg.querySelector('[data-act="esnd"]'); if (s.getAttribute('aria-pressed') === 'true') eng.setSound(true);
+  }
+  cmpSel.addEventListener('change', () => {
+    if (!eng || !engM) { cmpSel.value = ''; return; }
+    const n = cmpSel.value;
+    if (!n) { cmpOff(); return; }
+    const a = (ewg.querySelector('.wg-e-tab.on') || {}).dataset.eng;
+    if (!eng2) {
+      const wrap = document.createElement('div'); wrap.className = 'wg-e-views'; engView.parentNode.insertBefore(wrap, engView); wrap.appendChild(engView);
+      view2 = document.createElement('div'); view2.className = 'wg-e-view wg-e-view2'; view2.style.height = engView.offsetHeight + 'px'; wrap.appendChild(view2);
+      new ResizeObserver(() => { if (view2) view2.style.height = engView.offsetHeight + 'px'; }).observe(engView);
+      eng2 = engM.mount(view2, {});
+      if (!eng2) { wrap.parentNode.insertBefore(engView, wrap); wrap.remove(); view2 = null; cmpSel.value = ''; return; }
+      eng2.setRpm(Number(rpmEl.value)); eng2.setSpeed(spdPct); eng2.setCut(Number(ewg.querySelector('.wg-e-cut').value));
+      eng2.setShell(ewg.querySelector('[data-act="eshell"]').getAttribute('aria-pressed') === 'true');
+      eng2.setDamper(ewg.querySelector('[data-act="edamp"]').getAttribute('aria-pressed') === 'true');
+      if (eng.isExploded()) eng2.setExplode(true);
+      if (eng.isPaused() !== eng2.isPaused()) eng2.togglePause();
+      eng.setCompare(true); eng2.setCompare(true); abBtn.hidden = false; ewg.classList.add('e-cmp');
+    }
+    eng2.setEngine(n); eng2.resetRpm(); eng2.setRpm(Number(rpmEl.value));
+    eng.setLabel('A · ' + a); eng2.setLabel('B · ' + n);
   });
   function setDyno(v) {   // 다이노 모드: 엔진 창은 부하를 걸고, 측정은 따로 뜬 다이노 창에서
     const on = eng ? eng.setDyno(v) : false, b = ewg.querySelector('[data-act="edyno"]');
