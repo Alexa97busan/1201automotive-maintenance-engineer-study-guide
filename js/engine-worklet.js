@@ -113,7 +113,7 @@ class EngineSynth {
     this.cy = c.cyl.map((q, i) => {
       const len = runs ? (runs[(q.num || i + 1) - 1] || 0.45) : S.run * (0.96 + 0.08 * this.rng.u());   // 같은 길이라도 제작 오차
       return { f: q.f + (dly ? (dly[(q.num || i + 1) - 1] || 0) : 0), b: q.b, pipe: new Pipe(fs, len, hot, -0.55, 5200 - len * 1500),
-        A: 0.5, bias: 1 + (this.rng.u() - 0.5) * 0.12, lastD: 1e9, lastI: 1e9, lastP: 1e9 };
+        bE: 0, bS: 0, A: 0.5, bias: 1 + (this.rng.u() - 0.5) * 0.12, lastD: 1e9, lastI: 1e9, lastP: 1e9 };
     });
     this.bank = [0, 1].map((k) => new Pipe(fs, S.col * (k ? 1.04 : 1), hot * 0.9, -0.45, 4200));
     this.muf = [0, 1].map((k) => ({
@@ -140,8 +140,14 @@ class EngineSynth {
     this.fin = [new Biquad().set('lp', fs, 11000, 0.7), new Biquad().set('lp', fs, 11000, 0.7)];
     this.dc = [0, 0, 0, 0]; this.fade = 0;   // 켤 때·엔진 바꿀 때 80ms 페이드인(관이 비어 있다 차는 순간의 튐 방지)
     this.load = 0.3; this.rpmS = c.idle; this.boost = 0; this.prevLoad = 0.3;
-    this.mEnv = 0; this.tEnv = 0; this.bEnv = 0; this.cEnv = 0; this.bov = 0; this.pop = 0; this.popT = 0; this.popWait = -1;
+    this.heat = 0.4; this.burb = 0; this.burbT = 0; this.lastPop = 0; this.wasOv = false; this.mEnv = 0; this.tEnv = 0; this.bEnv = 0; this.cEnv = 0; this.bov = 0; this.pop = 0; this.popT = 0; this.popWait = -1;
     this.tPh = 0; this.gPh = 0; this.popPh = 0;
+  }
+
+  bang(q, k) {   // 한 번의 팝: 짧은 "탁" 잡음 + 낮은 "퍽" 압력 덩어리, 세기는 배기관 열기·회전수·무작위
+    const r = this.rng, f = Math.min(1, (this.rpmS - this.c.idle * 1.7) / (this.c.red * 0.3 + 1)) * 0.7 + 0.3;
+    const big = r.u() < 0.1 ? 2 : 1, a = (0.35 + 1.1 * r.u() * r.u()) * (0.45 + 0.8 * this.heat) * f * big * k;
+    q.bE = a; q.bS = a * (0.5 + 0.6 * r.u()); this.lastPop = 1;
   }
 
   amp(i, P) {   // 이번 폭발의 세기
@@ -154,8 +160,18 @@ class EngineSynth {
     if (S.idleBrap && rpm < c.idle * 1.6 && this.rng.u() < 0.3) a *= 0.25 + this.rng.u() * 0.35;   // 로터리: 포트 오버랩 → 공회전 연소가 들쭉날쭉
     if (S.lope && idleF > 0.2 && this.rng.u() < S.lope * 0.12) a *= 0.45;                          // 큰 캠 오버랩: 가끔 약한 폭발("두둥 둥")
     // 오버런 팝: 배기관 안에서 미연소 연료가 터짐
-    if (S.pops && !P.cut && this.load < 0.06 && rpm > c.idle * 1.8 && this.popWait < 0 && this.rng.u() < 0.035 * S.pops) this.popWait = (this.rng.u() * 0.03 + 0.004) * this.fs;
-    if (P.cut && this.rng.u() < 0.05 * (S.pops || 0.3)) this.popWait = 0.004 * this.fs;   // 리미터에서 튀는 소리
+    // 배기 팝: 연료가 남은 가스가 이번 배기 밸브가 열릴 때 뜨거운 관 안에서 타며 터진다 → 폭발 타이밍(점화순서)에 맞춰 실린더별로 터짐
+    const ov = !P.cut && this.load < 0.1 && rpm > c.idle * 1.7, ckA = Math.max(S.pops || 0, S.crk);
+    if (ov || P.cut) {
+      if (P.cut) { if (this.rng.u() < 0.3 * ckA + 0.1) this.bang(q, 0.9); }
+      else {
+        if (!this.wasOv && this.heat > 0.3) this.burb = 1, this.burbT = 0.4 + 0.8 * this.rng.u();   // 스로틀을 막 뗀 순간 첫 팝 무리
+        if (!this.burb && this.rng.u() < 0.006) this.burb = 1, this.burbT = 0.12 + 0.7 * this.rng.u();   // 팝이 몰려 나오는 구간("두두두 타닥")
+        if (this.burb && this.rng.u() < Math.min(0.9, (this.lastPop ? 0.5 : 0.22) * ckA * (0.5 + this.heat))) this.bang(q, 1);
+        else this.lastPop = 0;
+      }
+    } else this.burb = 0;
+    this.wasOv = ov;
     if (S.dry && rpm < 4500 && this.rng.u() < 0.35) this.cEnv = 0.6 + this.rng.u() * 0.4;     // 건식 클러치 찰랑
     return a;
   }
@@ -166,7 +182,7 @@ class EngineSynth {
     const dur = this.dur, ivo = this.ivo, idur = this.idur, rise = S.rise, dispK = S.disp;
     const lerp = 1 / n, aL = 1 - Math.exp(-1 / (0.04 * fs)), aR = 1 - Math.exp(-1 / (0.03 * fs));
     const mDec = Math.exp(-1 / (0.0022 * fs)), tDec = Math.exp(-1 / (0.0012 * fs)), bDec = Math.exp(-1 / (0.006 * fs)), cDec = Math.exp(-1 / (0.02 * fs));
-    const crkDec = Math.exp(-1 / (0.0035 * fs)), bovDec = Math.exp(-1 / (0.3 * fs)), popDec = Math.exp(-1 / (0.018 * fs));
+    const bEdec = Math.exp(-1 / (0.0028 * fs)), bSdec = Math.exp(-1 / (0.014 * fs)), bovDec = Math.exp(-1 / (0.3 * fs)), popDec = Math.exp(-1 / (0.018 * fs));
     const red = c.red || 7000, lim = c.lim || red, cal = this.cal || {};
     const ex = S.ex, wide = ex === 'dual' ? 1 : ex === 'h' ? 0.75 : ex === 'x' ? 0.6 : 0.5;
     for (let s = 0; s < n; s++) {
@@ -178,6 +194,8 @@ class EngineSynth {
       this.load += aL * ((P1.cut ? 0 : P1.load) - this.load);
       const dth = rpm * 6 / fs * (1 + this.rip);   // 크랭크 속도는 폭발·압축마다 출렁인다(공회전일수록 크게)
       let tq = 0;
+      this.heat += ((this.load > 0.3 ? Math.min(1, rpm / red * 1.5) : 0) - this.heat) * (this.load > 0.3 ? 1 / (2.5 * fs) : 1 / (7 * fs));   // 배기관 열: 세게 달릴수록 데워지고 천천히 식음
+      if (this.burb && (this.burbT -= 1 / fs) < 0) this.burb = 0;
       this.th += dth; if (this.th >= cyc) this.th -= cyc;
       const wb = (S.blow * (1 + 0.25 * rpm / red));   // 고회전일수록 블로다운이 크랭크각으로는 조금 길어짐
       let b0 = 0, b1 = 0, intake = 0;
@@ -195,6 +213,7 @@ class EngineSynth {
           src = q.A * ((1 - Math.exp(-d / rise)) * Math.exp(-d / wb) + dispK * Math.sin(Math.PI * d / dur));
           rIn = 0.25;
         }
+        if (q.bE > 0.002) { src += q.bE * 0.6 * rng.w() + q.bS * 0.9; q.bE *= bEdec; q.bS *= bSdec; rIn = Math.min(rIn, 0.5); }   // 팝 중엔 밸브가 닫혀도 관 안에서 계속 울림
         const o = q.pipe.step(src, rIn);
         if (q.b) b1 += o; else b0 += o;
         // 흡기: 밸브가 열린 동안 공기를 빨아들임(음압 펄스)
@@ -212,13 +231,8 @@ class EngineSynth {
         this.rip += (tq - mean) * dth / (1 + this.rip) * kJ - this.rip * dth * 0.03;
         if (this.rip > 0.08) this.rip = 0.08; else if (this.rip < -0.08) this.rip = -0.08;
       }
-      // 배기 크래클: 오버런·리미터에서 미연소 연료가 관 안에서 자잘하게 터짐 → 머플러를 통과하며 질감이 생김
-      let crk = 0;
-      const ckAmt = Math.max(S.pops || 0, S.crk);
-      if (ckAmt > 0 && rpm > c.idle * 1.7 && ((this.load < 0.06 && !P1.cut) || P1.cut) && rng.u() < (P1.cut ? 30 : 14 * Math.min(1, (rpm - c.idle * 1.7) / (red * 0.35))) * ckAmt / fs) this.crkEnv = (0.4 + 0.9 * rng.u() * rng.u() * 2) * (rng.u() < 0.12 ? 2.2 : 1);
-      if (this.crkEnv > 0.001) { crk = this.crkLP.run(rng.w() * this.crkEnv) * this.crkLP.nrm; this.crkEnv *= crkDec; }
       // 컬렉터 → 배기관 두 줄
-      let x0 = this.bank[0].step(b0, 0.35) + crk * 0.7, x1 = this.bank[1].step(b1, 0.35) + crk * 0.55;
+      let x0 = this.bank[0].step(b0, 0.35), x1 = this.bank[1].step(b1, 0.35);
       // 레이아웃: 싱글(한 줄로 합침) · 듀얼(좌우 따로) · X/H 파이프(일부 섞음)
       let m0, m1;
       if (ex === 'dual') { m0 = x0; m1 = x1; }
