@@ -2069,3 +2069,9 @@ html.fb1::view-transition-new(root) { z-index: 1; animation: fbNew 3000ms cubic-
 .dm-wg-engine .wg-e-cmpsel { font-size: 11px; max-width: 110px; }
 .dm-wg-engine.dm-wg-maxi .wg-e-views { flex: 1 1 auto; min-height: 240px; }
 .dm-wg-engine.dm-wg-maxi .wg-e-views > .wg-e-view { height: auto !important; min-height: 240px; }
+
+/* 그림 카드: 창을 끌어 키우면 그림이 남는 높이를 채운다(최대화는 위 58vh 규칙) */
+.dm-wg-figs.dm-wg-sized:not(.dm-wg-maxi) > .dm-wg-b { display: flex; flex-direction: column; }
+.dm-wg-figs.dm-wg-sized:not(.dm-wg-maxi) .wg-g-pic { flex: 1 1 auto; height: auto !important; min-height: 150px; }
+.dm-wg-figs.dm-wg-sized:not(.dm-wg-maxi) .wg-g-pic ~ * { flex: none; }
+.dm-wg-figs .wg-g-pic img { width: 100% !important; height: 100% !important; max-width: 100%; max-height: 100%; object-fit: contain !important; }
