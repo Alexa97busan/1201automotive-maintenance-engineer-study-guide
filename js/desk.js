@@ -6,6 +6,7 @@
     { label: '모의고사', sub: '회차별 시험 풀기', href: '#/exam', img: 'assets/desk/exam.jpg' },
     { label: '단원·오답', sub: '단원별 문제와 틀린 문제 다시 풀기', href: '#/practice', img: 'assets/desk/practice.jpg' },
     { label: '문제 검색', sub: '키워드로 모든 문제·보기·해설 찾기', href: '#/search', img: 'assets/desk-icons/dear-18.png' },
+    { label: 'Car Wiki', sub: '엔진으로 찾는 자동차 백과 · 엔진 3D 위젯과 연동', href: '#/carwiki', img: 'assets/desk-icons/dear-23.png' },
     { label: '계산기', sub: '공식 계산·단위 환산용 계산기', href: '#/calc', img: 'assets/desk-icons/dear-20.png' },
     { label: '정리노트', sub: '카드형 문제, 해설, 복습 간격', href: '#/notes', img: 'assets/desk/notes.jpg' },
     { label: '이론·PDF', sub: '단원 이론과 원본 교재 쪽', href: '#/theory', img: 'assets/desk/theory.jpg' },

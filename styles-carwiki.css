@@ -1,0 +1,64 @@
+/* Car Wiki: 위키백과 같은 밝은 종이 화면. 어느 테마에서도 같은 모양으로 보이도록 .cw 안에서 색을 직접 정한다. */
+#view .cw, .cw { max-width: 980px; margin: 0 auto; background: #fff !important; color: #202122 !important; border: 1px solid #a2a9b1; font: 15px/1.65 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+#view .cw a, .cw a { color: #0645ad !important; text-decoration: none; background: none !important; text-shadow: none !important; } #view .cw a:hover { text-decoration: underline; }
+.cw-top { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 12px 16px; background: #f8f9fa; border-bottom: 1px solid #a2a9b1; }
+.cw .cw-logo { display: flex; align-items: center; gap: 10px; color: #202122; }
+.cw .cw-logo:hover { text-decoration: none; }
+.cw-globe { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #c8d6ee 60%, #7d96c4); border: 1px solid #54595d; font-size: 24px; }
+.cw-logo b { display: block; font: 700 22px/1 Georgia, "Times New Roman", serif; letter-spacing: .08em; }
+.cw-logo i { display: block; font-style: normal; font-size: 11.5px; color: #54595d; margin-top: 3px; }
+.cw-search { flex: 1; min-width: 220px; display: flex; }
+#view .cw .cw-search input { flex: 1; padding: 8px 10px; border: 1px solid #a2a9b1 !important; border-right: 0 !important; border-radius: 2px 0 0 2px; font: inherit; background: #fff !important; color: #202122 !important; -webkit-text-fill-color: #202122; box-shadow: none !important; }
+#view .cw .cw-search button { padding: 8px 14px; border: 1px solid #a2a9b1; background: #eaecf0 !important; color: #202122 !important; text-shadow: none; font: inherit; border-radius: 0 2px 2px 0; cursor: pointer; }
+.cw-search button:hover { background: #dde0e5; }
+.cw-page { padding: 14px 22px 26px; overflow: hidden; }
+.cw .cw-page h1, .cw .cw-page h2, .cw .cw-page p, .cw .cw-page li, .cw .cw-page td, .cw .cw-page th { color: #202122; text-shadow: none; }
+.cw .cw-sub, .cw .cw-s, .cw .cw-count { color: #54595d; }
+.cw-page h1 { font: 400 28px/1.3 Georgia, "Times New Roman", "Noto Serif KR", serif; border-bottom: 1px solid #a2a9b1; margin: 6px 0 4px; padding-bottom: 2px; }
+.cw-page h2 { font: 400 21px/1.3 Georgia, "Times New Roman", "Noto Serif KR", serif; border-bottom: 1px solid #a2a9b1; margin: 22px 0 8px; padding-bottom: 2px; }
+.cw-sub { color: #54595d; font-size: 12.5px; }
+.cw-s { color: #54595d; font-size: 13px; }
+.cw-welcome { border: 1px solid #a3b1cc; background: #f5f8ff; padding: 10px 14px; margin: 6px 0 12px; }
+.cw-pop { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.cw-pop a { border: 1px solid #c8ccd1; border-radius: 14px; padding: 2px 11px; background: #f8f9fa; font-size: 13px; }
+.cw-today { border: 1px solid #c8ccd1; background: #fafafa; padding: 4px 14px 8px; margin: 10px 0; }
+.cw-today h2 { margin-top: 8px; font-size: 18px; }
+.cw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cw-grp { border: 1px solid #c8ccd1; background: #fff; padding: 2px 14px 10px; }
+.cw-grp h3 { font: 700 15px/1.4 sans-serif; margin: 8px 0 4px; padding: 2px 8px; background: #eaf3ff; border-bottom: 1px solid #a3b1cc; }
+.cw-grp h3 small { font-weight: 400; color: #54595d; }
+.cw-grp ul { list-style: none; margin: 0; padding: 0; column-count: 1; }
+.cw-grp li { padding: 1px 0; font-size: 14px; }
+.cw-list { padding-left: 18px; } .cw-list li { margin: 6px 0; }
+.cw-count { color: #54595d; font-size: 13px; margin: 4px 0; }
+.cw-none { padding: 20px 0; color: #54595d; }
+.cw-info { float: right; clear: right; width: 260px; margin: 6px 0 12px 20px; border: 1px solid #a2a9b1; background: #f8f9fa; border-collapse: collapse; font-size: 13.5px; }
+.cw-info caption { caption-side: top; background: #cedff2; border: 1px solid #a2a9b1; border-bottom: 0; font-weight: 700; padding: 6px 8px; text-align: center; }
+.cw-info th { text-align: left; vertical-align: top; width: 76px; padding: 4px 8px; background: #eaecf0; border-top: 1px solid #c8ccd1; font-weight: 700; }
+.cw-info td { padding: 4px 8px; border-top: 1px solid #c8ccd1; }
+.cw-tbl { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 14px; background: #f8f9fa; }
+.cw-tbl th { background: #eaecf0; text-align: left; } .cw-tbl th, .cw-tbl td { border: 1px solid #a2a9b1; padding: 5px 9px; vertical-align: top; }
+.cw-act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0 6px; clear: none; }
+.cw .cw-btn { border: 1px solid #36c; background: #36c !important; color: #fff !important; text-shadow: none; padding: 8px 14px; border-radius: 2px; font: 700 14px sans-serif; cursor: pointer; }
+.cw-btn:hover { background: #2a4b8d; border-color: #2a4b8d; }
+.cw-chips { line-height: 2; }
+.cw-foot { margin-top: 24px; font-size: 12px; color: #72777d; border-top: 1px solid #c8ccd1; padding-top: 6px; }
+@media (max-width: 640px) { .cw-info { float: none; width: auto; margin: 8px 0; } .cw-page { padding: 10px 12px 20px; } .cw-tbl { font-size: 12.5px; } }
+/* 엔진 3D 위젯 안의 Car Wiki 바로가기 */
+.dm-wg-engine .wg-e-wiki { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 700; text-decoration: none; padding: 2px 8px; border: 1px solid currentColor; border-radius: 10px; opacity: .9; }
+/* 어두운 테마(누아르·릴 등)가 표·링크·그림자를 덮어쓰지 못하게 한 번 더 못박는다 */
+html body main#view .cw a { color: #0645ad !important; }
+html body main#view .cw :is(h1, h2, h3, p, li, span, div, td, th, caption) { color: #202122; text-shadow: none !important; }
+html body main#view .cw .cw-sub, html body main#view .cw .cw-s, html body main#view .cw .cw-count, html body main#view .cw .cw-logo i { color: #54595d; }
+html body main#view .cw table { background: #f8f9fa !important; box-shadow: none !important; filter: none !important; }
+html body main#view .cw .cw-info caption { background: #cedff2 !important; color: #202122 !important; }
+html body main#view .cw :is(th) { background: #eaecf0 !important; color: #202122 !important; }
+html body main#view .cw :is(td) { background: transparent !important; color: #202122 !important; border-color: #a2a9b1 !important; }
+html body main#view .cw .cw-tbl :is(th, td) { border: 1px solid #a2a9b1 !important; }
+html body main#view .cw .cw-info :is(th, td) { border: 0 !important; border-top: 1px solid #c8ccd1 !important; }
+html body main#view .cw .cw-grp h3 { background: #eaf3ff !important; color: #202122 !important; }
+html body main#view .cw .cw-welcome { background: #f5f8ff !important; } html body main#view .cw .cw-today { background: #fafafa !important; }
+html body main#view .cw .cw-pop a, html body main#view .cw .cw-top { background: #f8f9fa !important; }
+html body main#view .cw .cw-btn { color: #fff !important; background: #36c !important; }
+html body main#view .cw .cw-search input::placeholder { color: #72777d !important; -webkit-text-fill-color: #72777d; }
+html body main#view .cw .cw-logo b { color: #202122; }

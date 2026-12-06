@@ -10,7 +10,7 @@ python3 scripts/build_theme_icons.py   → assets/desk-icons/<세트>-<nn>.png
   new     올드맥: 1비트 흑백 32px 도트(디더링)
   matrix  매트릭스: 검은 판 + 흰 선(화면에서 형광색으로 곱해짐), 스캔라인, 글자비, 32px 도트
 아이콘 번호: 01 모의고사 07 단원·오답 09 화면설정 10 이론PDF 11 정리노트 12 다른 사이트(회로)
-            13 테마 14 글자크기 15 폴더 16 메모 17 계기판(주관식) 18 문제 검색 22 엔진 3D(V8 정면)
+            13 테마 14 글자크기 15 폴더 16 메모 17 계기판(주관식) 18 문제 검색 22 엔진 3D(V8 정면) 23 Car Wiki(펼친 책+자동차+지구본)
 렌더: 크롬 헤드리스로 SVG → 투명 PNG (CHROME 경로), 도트 세트는 PIL로 32px 양자화 후 64px 확대.
 """
 import math, os, random, subprocess, sys, tempfile
@@ -20,7 +20,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.environ.get('ICON_OUT') or os.path.join(ROOT, 'assets', 'desk-icons')
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 LIGHT = (-0.6, -0.8)  # 왼쪽 위
-NUMS = ['01', '07', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22']
+NUMS = ['01', '07', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23']
 
 # 역할별 색 (모든 세트 공통 이름)
 PAL = {
@@ -385,6 +385,20 @@ def icons(d):
     b += d.circ(64, 90, 14, mr) + d.circ(64, 90, 9, 'none', ink, 1.6) + d.circ(64, 90, 4, cover, ink, 1.6)
     if not px: b += d.rect(90, 4, 34, 20, fill=ink if T != 'matrix' else '#2A2A2A', rx=min(P['rx'], 6), sw=2) + d.text(107, 19, '3D', 14, '#FFFFFF', anchor='middle')
     I['22'] = b
+    # 23 Car Wiki: 펼친 백과사전 — 왼쪽 쪽엔 자동차, 오른쪽 쪽엔 지구본·글줄, 위에 WIKI 배지
+    pg = '#FFFFFF' if T != 'matrix' else '#0A0A0A'
+    car = {'win': '#FF0000', 'new': '#FFFFFF', 'matrix': '#1C1C1C'}.get(T, P['a1'])
+    wh = '#2A2A2A' if T != 'new' else '#FFFFFF'
+    b = d.path('M10,34 Q36,24 63,34 L63,110 Q36,100 10,110 Z', fill=pg) + d.path('M65,34 Q92,24 118,34 L118,110 Q92,100 65,110 Z', fill=pg)
+    b += d.path('M63,34 L65,34 L65,110 L63,110 Z', fill=ink, stroke=ink, w=1)
+    b += d.path('M18,86 L21,76 Q23,71 29,71 L43,71 Q48,71 51,76 L56,79 Q60,80 60,85 L60,89 L18,89 Z', fill=car)
+    b += d.path('M26,76 L29,73 L41,73 L46,78 L26,78 Z', fill='url(#pp)', w=d.sw * .6)
+    b += d.circ(28, 91, 5, wh) + d.circ(50, 91, 5, wh)
+    b += d.line(18, 50, 54, 50, ln, 2.6) + d.line(18, 58, 48, 58, ln, 2.6)
+    b += d.circ(92, 58, 17, 'url(#pp)') + d.path('M75,58 L109,58 M92,41 Q82,58 92,75 M92,41 Q102,58 92,75', stroke=ink, w=d.sw * .6)
+    b += d.line(74, 86, 110, 86, ln, 2.6) + d.line(74, 94, 100, 94, ln, 2.6)
+    b += d.rect(70, 2, 52, 22, fill=ink if T != 'matrix' else '#2A2A2A', rx=min(P['rx'], 6), sw=2) + d.text(96, 19, 'WIKI', 14, '#FFFFFF', anchor='middle', ls=1)
+    I['23'] = b
     return I
 
 
@@ -575,7 +589,7 @@ def pixelize(im, T, size=32):
 def main(sets):
     tmp = tempfile.mkdtemp(prefix='icons-')
     for T in sets:
-        for n in NUMS:
+        for n in ([x for x in NUMS if x in os.environ['ONLY'].split(',')] if os.environ.get('ONLY') else NUMS):
             im = render(svg_for(T, n), tmp, f'{T}-{n}')
             if T in PIXEL:
                 im = pixelize(im, T)

@@ -39,7 +39,7 @@
   const clockEl = document.getElementById('dmClock');
 
   /* 픽셀 아이콘 번호 (노트 사이트의 1비트 아이콘 세트). 새로 세트는 올드맥, 매트릭스 세트는 매트릭스 테마에서 보인다. */
-  const PX = { engine3d: '22', exam: '01', practice: '07', search: '18', calc: '20', 'https://alexa97busan.github.io/GreenAicarmechanic1020/': '19', 'https://alexa97busan.github.io/2025caraptest0901/': '21', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', 'https://alexa97busan.github.io/dr_cockpit_web/web/hub.html': '17', settings: '09', themenext: '13', fontsize: '14' };
+  const PX = { engine3d: '22', exam: '01', practice: '07', search: '18', carwiki: '23', calc: '20', 'https://alexa97busan.github.io/GreenAicarmechanic1020/': '19', 'https://alexa97busan.github.io/2025caraptest0901/': '21', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', 'https://alexa97busan.github.io/dr_cockpit_web/web/hub.html': '17', settings: '09', themenext: '13', fontsize: '14' };
   const MEMO_KEY = 'study-desk-memos-v1';
 
   /* 앱·설정 항목 (시작 메뉴에도 쓴다). 폴더는 사용자가 만든 것이라 따로 저장한다. */

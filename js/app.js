@@ -257,6 +257,7 @@
           return await EXAM.list();
         case 'practice': return await EXAM.practice(a ? { chapter: a } : null);
         case 'search': return await SEARCH.render(a);
+        case 'carwiki': return await CARWIKI_UI.render(a, b);
         case 'calc': return CALC.render();
         case 'ai': return await EXAM.ai(a);
         case 'theory': return a ? await THEORY.section(a) : await THEORY.chapters();
