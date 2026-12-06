@@ -238,41 +238,61 @@ def engine():
 ICONS['22'] = engine
 
 
-# 23 Car Wiki: 남색 광택 판 위에 펼친 백과사전(쪽 가장자리·책갈피) + 옆모습 자동차 + 지구본
-def carwiki():
-    a = '<g filter="url(#soft)">'
-    a += '<path d="M14,70 Q70,48 116,76 L116,186 Q70,160 14,186 Z" fill="url(#pgL)" stroke="#5A6C8C" stroke-width="2.5"/>'
-    a += '<path d="M118,76 Q164,48 218,70 L218,186 Q164,160 118,186 Z" fill="url(#pgR)" stroke="#5A6C8C" stroke-width="2.5"/>'
-    a += '<path d="M18,192 Q70,168 116,192 M118,192 Q164,168 214,192" fill="none" stroke="#C9D3E4" stroke-width="5" stroke-linecap="round"/>'
-    a += '<line x1="117" y1="78" x2="117" y2="186" stroke="#7D8FB0" stroke-width="3"/>'
-    a += '<path d="M150,52 L150,128 L162,114 L174,128 L174,52 Z" fill="url(#rib)" stroke="#7A0E12" stroke-width="1.5"/>'
-    # 자동차
-    a += '<path d="M26,162 L26,146 Q26,138 36,136 L50,134 L60,114 Q64,108 74,108 L94,108 Q104,108 108,116 L116,134 Q118,138 118,146 L118,162 Z" fill="url(#car)" stroke="#7A0E12" stroke-width="2"/>'
-    a += '<path d="M58,133 L65,115 L78,115 L78,133 Z M84,133 L84,115 L96,115 L106,133 Z" fill="url(#gls)" stroke="#33506E" stroke-width="1.5"/>'
-    a += '<line x1="81" y1="115" x2="81" y2="158" stroke="#7A0E12" stroke-width="1.6"/><line x1="68" y1="143" x2="75" y2="143" stroke="#7A0E12" stroke-width="2.4" stroke-linecap="round"/>'
-    a += '<circle cx="112" cy="146" r="4.5" fill="#FFE98A" stroke="#7A6A14" stroke-width="1.2"/><rect x="24" y="142" width="6" height="9" rx="2" fill="#B21E24"/>'
+# 23 Car Wiki: 남색 광택 판 위에 펼친 백과사전(쪽 가장자리·책갈피) + 옆모습 자동차 + 지구본.
+#   carwiki(t): t=0 닫힌 책(앞표지) → t=1 펼친 책. 마우스가 가까이 오면 프레임(ios-23f0..f4, ios-23)을 이어 재생해 책이 펼쳐진다.
+def carwiki(t=1.0):
+    e = t * t * (3 - 2 * t)
+    c = math.cos(math.pi * e)                  # 표지 각도 1(닫힘) → -1(넘어감)
+    xs = 64.5 + (117 - 64.5) * e               # 책등 위치
+    lw = 103 * max(0.0, -c)
+    left = '<path d="M14,70 Q70,48 116,76 L116,186 Q70,160 14,186 Z" fill="url(#pgL)" stroke="#5A6C8C" stroke-width="2.5"/>'
+    left += '<path d="M18,192 Q70,168 116,192" fill="none" stroke="#C9D3E4" stroke-width="5" stroke-linecap="round"/>'
+    left += '<path d="M26,162 L26,146 Q26,138 36,136 L50,134 L60,114 Q64,108 74,108 L94,108 Q104,108 108,116 L116,134 Q118,138 118,146 L118,162 Z" fill="url(#car)" stroke="#7A0E12" stroke-width="2"/>'
+    left += '<path d="M58,133 L65,115 L78,115 L78,133 Z M84,133 L84,115 L96,115 L106,133 Z" fill="url(#gls)" stroke="#33506E" stroke-width="1.5"/>'
+    left += '<line x1="81" y1="115" x2="81" y2="158" stroke="#7A0E12" stroke-width="1.6"/><line x1="68" y1="143" x2="75" y2="143" stroke="#7A0E12" stroke-width="2.4" stroke-linecap="round"/>'
+    left += '<circle cx="112" cy="146" r="4.5" fill="#FFE98A" stroke="#7A6A14" stroke-width="1.2"/><rect x="24" y="142" width="6" height="9" rx="2" fill="#B21E24"/>'
     for cx in (50, 98):
-        a += f'<circle cx="{cx}" cy="164" r="14" fill="#23262B" stroke="#0E1013" stroke-width="2"/><circle cx="{cx}" cy="164" r="8.5" fill="url(#rim2)" stroke="#5A6068" stroke-width="1.2"/>'
+        left += f'<circle cx="{cx}" cy="164" r="14" fill="#23262B" stroke="#0E1013" stroke-width="2"/><circle cx="{cx}" cy="164" r="8.5" fill="url(#rim2)" stroke="#5A6068" stroke-width="1.2"/>'
         for k in range(5):
             ang = math.radians(k * 72 - 90)
-            a += f'<line x1="{cx}" y1="164" x2="{cx + 8 * math.cos(ang):.1f}" y2="{164 + 8 * math.sin(ang):.1f}" stroke="#5A6068" stroke-width="1.6"/>'
-    a += '<line x1="22" y1="179" x2="122" y2="179" stroke="#9FB0CC" stroke-width="3" stroke-linecap="round"/>'
-    # 지구본
-    a += '<circle cx="176" cy="112" r="30" fill="url(#ocn)" stroke="#2F5C98" stroke-width="3"/>'
-    a += '<path d="M146,112 L206,112 M176,82 L176,142 M176,82 Q154,112 176,142 M176,82 Q198,112 176,142 M150,98 Q176,92 202,98 M150,126 Q176,132 202,126" fill="none" stroke="#2F5C98" stroke-width="1.4" opacity=".8"/>'
-    a += '<path d="M157,100 q8,-9 18,-2 q3,8 -6,11 q-9,3 -12,-9 z M180,118 q12,-6 19,3 q1,12 -11,12 q-10,-5 -8,-15 z" fill="#4FAE5A" stroke="#2C7A36" stroke-width="1.4"/>'
-    a += '<ellipse cx="166" cy="98" rx="11" ry="6" fill="#fff" opacity=".5" transform="rotate(-30 166 98)"/>'
-    # 엔진 톱니 + 글줄
-    a += f'<path d="{gear_path(190, 164, 17, 12, 9)}" fill="url(#gr)" stroke="#6A7078" stroke-width="1.6" stroke-linejoin="round"/><circle cx="190" cy="164" r="5" fill="#DDE4EE" stroke="#6A7078" stroke-width="1.4"/>'
-    a += '<line x1="130" y1="154" x2="164" y2="154" stroke="#B8C4D8" stroke-width="3.5" stroke-linecap="round"/><line x1="130" y1="164" x2="154" y2="164" stroke="#B8C4D8" stroke-width="3.5" stroke-linecap="round"/>'
-    # 배너
+            left += f'<line x1="{cx}" y1="164" x2="{cx + 8 * math.cos(ang):.1f}" y2="{164 + 8 * math.sin(ang):.1f}" stroke="#5A6068" stroke-width="1.6"/>'
+    left += '<line x1="22" y1="179" x2="122" y2="179" stroke="#9FB0CC" stroke-width="3" stroke-linecap="round"/>'
+    right = '<path d="M118,76 Q164,48 218,70 L218,186 Q164,160 118,186 Z" fill="url(#pgR)" stroke="#5A6C8C" stroke-width="2.5"/>'
+    right += '<path d="M118,192 Q164,168 214,192" fill="none" stroke="#C9D3E4" stroke-width="5" stroke-linecap="round"/>'
+    right += '<path d="M150,52 L150,128 L162,114 L174,128 L174,52 Z" fill="url(#rib)" stroke="#7A0E12" stroke-width="1.5"/>'
+    right += '<circle cx="176" cy="112" r="30" fill="url(#ocn)" stroke="#2F5C98" stroke-width="3"/>'
+    right += '<path d="M146,112 L206,112 M176,82 L176,142 M176,82 Q154,112 176,142 M176,82 Q198,112 176,142 M150,98 Q176,92 202,98 M150,126 Q176,132 202,126" fill="none" stroke="#2F5C98" stroke-width="1.4" opacity=".8"/>'
+    right += '<path d="M157,100 q8,-9 18,-2 q3,8 -6,11 q-9,3 -12,-9 z M180,118 q12,-6 19,3 q1,12 -11,12 q-10,-5 -8,-15 z" fill="#4FAE5A" stroke="#2C7A36" stroke-width="1.4"/>'
+    right += '<ellipse cx="166" cy="98" rx="11" ry="6" fill="#fff" opacity=".5" transform="rotate(-30 166 98)"/>'
+    right += f'<path d="{gear_path(190, 164, 17, 12, 9)}" fill="url(#gr)" stroke="#6A7078" stroke-width="1.6" stroke-linejoin="round"/><circle cx="190" cy="164" r="5" fill="#DDE4EE" stroke="#6A7078" stroke-width="1.4"/>'
+    right += '<line x1="130" y1="154" x2="164" y2="154" stroke="#B8C4D8" stroke-width="3.5" stroke-linecap="round"/><line x1="130" y1="164" x2="154" y2="164" stroke="#B8C4D8" stroke-width="3.5" stroke-linecap="round"/>'
+    cover = rr(64.5, 52, 103, 140, 10, 'url(#cvr)', 'stroke="#0C1426" stroke-width="1.5"') + rr(64.5, 52, 14, 140, 6, '#14213F')
+    cover += rr(88, 70, 70, 104, 4, 'none', 'stroke="#C9D8F2" stroke-width="2"') + txt(123, 108, 'CAR', 24, '#fff', 800, extra='letter-spacing="2"') + txt(123, 136, 'WIKI', 28, '#fff', 800, extra='letter-spacing="2"')
+    cover += f'<path d="{gear_path(123, 158, 13, 9.5, 8)}" fill="url(#gr)" stroke="#14213F" stroke-width="1.4" stroke-linejoin="round"/>'
+    a = '<g filter="url(#soft)">'
+    a += rr(xs - 8 - lw, 62, (xs + 102) - (xs - 8 - lw), 136, 10, '#1F3768', 'stroke="#0C1426" stroke-width="1.5"')   # 뒷표지
+    if t >= 0.999:
+        a += left + right
+    else:
+        a += f'<g transform="translate({xs - 117:.2f} 0)">{right}</g>'
+    a += f'<line x1="{xs:.1f}" y1="78" x2="{xs:.1f}" y2="186" stroke="#7D8FB0" stroke-width="3"/>' if t > 0.3 else ''
+    if t < 0.999:
+        if c >= 0:
+            a += f'<g transform="matrix({c:.4f},0,0,1,{xs - 64.5 * c:.3f},0)">{cover}</g>'
+        else:
+            sc = -c
+            a += f'<g transform="matrix({sc:.4f},0,0,1,{xs - 117 * sc:.3f},0)">{left}</g>'
+            a += f'<rect x="{xs - lw:.1f}" y="66" width="{lw:.1f}" height="124" fill="#000" opacity="{0.28 * (1 - sc):.2f}"/>'
     a += rr(34, 12, 164, 34, 9, '#1F2B45', 'stroke="#0C1426" stroke-width="1.5"') + txt(116, 38, 'CAR WIKI', 25, '#fff', 800, extra='letter-spacing="2"')
     a += '</g>'
     d = (lg('pgL', [(0, '#FFFFFF'), (1, '#E7EDF7')]) + lg('pgR', [(0, '#FFFFFF'), (1, '#E7EDF7')]) + lg('rib', [(0, '#FF6B6B'), (1, '#B21E24')], 0, 0, 1, 0)
          + lg('car', [(0, '#FF8D8D'), (.5, '#E0242B'), (1, '#A8151A')]) + lg('gls', [(0, '#DFF1FF'), (1, '#86B6E4')]) + rg('rim2', [(0, '#FFFFFF'), (1, '#AEB5BD')])
-         + rg('ocn', [(0, '#CBE8FF'), (1, '#5E9FE0')], .4, .35, .75) + lg('gr', [(0, '#FAFBFC'), (.5, '#C3C9D0'), (1, '#7C848D')]))
+         + rg('ocn', [(0, '#CBE8FF'), (1, '#5E9FE0')], .4, .35, .75) + lg('gr', [(0, '#FAFBFC'), (.5, '#C3C9D0'), (1, '#7C848D')])
+         + lg('cvr', [(0, '#7FA2D8'), (.5, '#3F66AE'), (1, '#2A4A8C')], 0, 0, 1, 1))
     return icon([(0, '#4B6EA8'), (.5, '#2E4F8A'), (.51, '#25427A'), (1, '#1A3262')], a, d)
-ICONS['23'] = carwiki
+ICONS['23'] = lambda: carwiki(1.0)
+for _i, _t in enumerate((0.0, 0.2, 0.4, 0.6, 0.8)):
+    ICONS[f'23f{_i}'] = (lambda tt: (lambda: carwiki(tt)))(_t)
 
 # 15 폴더: 반투명 진회색 판 안에 작은 아이콘 3×3 (다른 아이콘 PNG를 그대로 씀 — 마지막에 만든다)
 def folder():

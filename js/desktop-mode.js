@@ -161,15 +161,16 @@
   function iconImg(it) {
     const n = it.kind === 'folder' ? '15' : it.kind === 'memo' ? '16' : PX[it.key];
     if (!n) return '';
+    const fn = n === '23' ? '23f0' : n;   // Car Wiki: 평소엔 닫힌 책, 마우스가 다가오면 펼쳐진다(아래 책 애니메이션)
     const e = n === '22' ? 'e3' : '';   // 엔진 아이콘 테마별 리디자인(캐시 갱신)
-    return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png?v=51${e}" alt="" />`
-      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png?v=61${e}" alt="" />`
-      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png?v=51${e}" alt="" />`
-      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=71${e}" alt="" />`
-      + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=61${e}" alt="" />`
-      + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=61${e}" alt="" />`
-      + `<img class="dm-px dm-px-ios" draggable="false" src="assets/desk-icons/ios-${n}.png?v=31${e}" alt="" />`
-      + `<img class="dm-px dm-px-reel" draggable="false" src="assets/desk-icons/reel-${n}.png?v=51${e}" alt="" />`
+    return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${fn}.png?v=51${e}" alt="" />`
+      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${fn}.png?v=61${e}" alt="" />`
+      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${fn}.png?v=51${e}" alt="" />`
+      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${fn}.png?v=71${e}" alt="" />`
+      + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${fn}.png?v=61${e}" alt="" />`
+      + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${fn}.png?v=61${e}" alt="" />`
+      + `<img class="dm-px dm-px-ios" draggable="false" src="assets/desk-icons/ios-${fn}.png?v=31${e}" alt="" />`
+      + `<img class="dm-px dm-px-reel" draggable="false" src="assets/desk-icons/reel-${fn}.png?v=51${e}" alt="" />`
       + `<img class="dm-px dm-px-noir" draggable="false" src="assets/desk-icons/noir-${n}.svg?v=3${e}" alt="" />`
       + `<img class="dm-px dm-px-veil" draggable="false" src="assets/desk-icons/veil-${n}.svg?v=3${e}" alt="" />`;
   }
@@ -2544,6 +2545,23 @@
   };
   let mx = -9999, my = -9999, raf = 0, last = new Set(), t0 = performance.now();
   const clear = (el) => { if (el.style.cssText) el.removeAttribute('style'); };
+  // Car Wiki 책: 마우스가 가까워질수록 닫힌 책(f0)→펼친 책(최종) 프레임을 이어 재생. 진행도는 부드럽게 따라가 알아서 펼쳐지고 접힌다
+  const BK = ['23f0', '23f1', '23f2', '23f3', '23f4', '23'], bkPre = new Set();
+  const bookStep = (el, k) => {
+    let o = el._bk;
+    if (o === undefined) { const im = el.querySelector('img[src*="-23"]'); o = el._bk = im ? { p: 0, fi: 0 } : null; }
+    if (!o) return false;
+    if (!bkPre.size) BK.forEach((f) => { bkPre.add(f); ['dear', 'coast', 'nature', 'reel', 'win', 'new', 'matrix', 'ios'].forEach((t) => { const im = new Image(); im.src = `assets/desk-icons/${t}-${f}.png`; }); });
+    const tgt = Math.min(1, Math.max(0, (k - 0.2) / 0.5));
+    o.p += (tgt - o.p) * 0.22;
+    if (Math.abs(tgt - o.p) < 0.012) o.p = tgt;
+    const fi = Math.round(o.p * (BK.length - 1));
+    if (fi !== o.fi) {
+      el.querySelectorAll('img.dm-px').forEach((im) => { im.src = im.src.replace(/-23(?:f\d)?\.png/, `-${BK[fi]}.png`); });
+      o.fi = fi;
+    }
+    return o.p !== tgt;
+  };
   function frame() {
     raf = 0;
     const c = cfg(), now = (performance.now() - t0) / 1000;
@@ -2555,6 +2573,7 @@
       if (!r.width) return;
       const dx = mx - (r.left + r.width / 2), dy = my - (r.top + r.height / 2), d = Math.hypot(dx, dy);
       const k = Math.max(0, 1 - d / R);
+      if (bookStep(el, k)) anim = true;
       const sh = el.parentElement && el.parentElement.querySelector('.dm-sh-win');
       if (k <= 0) { clear(el); if (sh) clear(sh); return; }
       const ux = d ? dx / d : 0, uy = d ? dy / d : 0;
@@ -2592,7 +2611,7 @@
     });
     last.forEach((el) => { if (!cur.has(el)) clear(el); });
     last = cur;
-    if (anim && mx > -9999) raf = requestAnimationFrame(frame);
+    if (anim) raf = requestAnimationFrame(frame);
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
   document.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; kick(); }, { passive: true });
