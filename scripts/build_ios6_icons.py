@@ -237,6 +237,43 @@ def engine():
     return icon([(0, '#5D636B'), (.5, '#40454C'), (.51, '#34383E'), (1, '#24272B')], a, d)
 ICONS['22'] = engine
 
+
+# 23 Car Wiki: 남색 광택 판 위에 펼친 백과사전(쪽 가장자리·책갈피) + 옆모습 자동차 + 지구본
+def carwiki():
+    a = '<g filter="url(#soft)">'
+    a += '<path d="M14,70 Q70,48 116,76 L116,186 Q70,160 14,186 Z" fill="url(#pgL)" stroke="#5A6C8C" stroke-width="2.5"/>'
+    a += '<path d="M118,76 Q164,48 218,70 L218,186 Q164,160 118,186 Z" fill="url(#pgR)" stroke="#5A6C8C" stroke-width="2.5"/>'
+    a += '<path d="M18,192 Q70,168 116,192 M118,192 Q164,168 214,192" fill="none" stroke="#C9D3E4" stroke-width="5" stroke-linecap="round"/>'
+    a += '<line x1="117" y1="78" x2="117" y2="186" stroke="#7D8FB0" stroke-width="3"/>'
+    a += '<path d="M150,52 L150,128 L162,114 L174,128 L174,52 Z" fill="url(#rib)" stroke="#7A0E12" stroke-width="1.5"/>'
+    # 자동차
+    a += '<path d="M26,162 L26,146 Q26,138 36,136 L50,134 L60,114 Q64,108 74,108 L94,108 Q104,108 108,116 L116,134 Q118,138 118,146 L118,162 Z" fill="url(#car)" stroke="#7A0E12" stroke-width="2"/>'
+    a += '<path d="M58,133 L65,115 L78,115 L78,133 Z M84,133 L84,115 L96,115 L106,133 Z" fill="url(#gls)" stroke="#33506E" stroke-width="1.5"/>'
+    a += '<line x1="81" y1="115" x2="81" y2="158" stroke="#7A0E12" stroke-width="1.6"/><line x1="68" y1="143" x2="75" y2="143" stroke="#7A0E12" stroke-width="2.4" stroke-linecap="round"/>'
+    a += '<circle cx="112" cy="146" r="4.5" fill="#FFE98A" stroke="#7A6A14" stroke-width="1.2"/><rect x="24" y="142" width="6" height="9" rx="2" fill="#B21E24"/>'
+    for cx in (50, 98):
+        a += f'<circle cx="{cx}" cy="164" r="14" fill="#23262B" stroke="#0E1013" stroke-width="2"/><circle cx="{cx}" cy="164" r="8.5" fill="url(#rim2)" stroke="#5A6068" stroke-width="1.2"/>'
+        for k in range(5):
+            ang = math.radians(k * 72 - 90)
+            a += f'<line x1="{cx}" y1="164" x2="{cx + 8 * math.cos(ang):.1f}" y2="{164 + 8 * math.sin(ang):.1f}" stroke="#5A6068" stroke-width="1.6"/>'
+    a += '<line x1="22" y1="179" x2="122" y2="179" stroke="#9FB0CC" stroke-width="3" stroke-linecap="round"/>'
+    # 지구본
+    a += '<circle cx="176" cy="112" r="30" fill="url(#ocn)" stroke="#2F5C98" stroke-width="3"/>'
+    a += '<path d="M146,112 L206,112 M176,82 L176,142 M176,82 Q154,112 176,142 M176,82 Q198,112 176,142 M150,98 Q176,92 202,98 M150,126 Q176,132 202,126" fill="none" stroke="#2F5C98" stroke-width="1.4" opacity=".8"/>'
+    a += '<path d="M157,100 q8,-9 18,-2 q3,8 -6,11 q-9,3 -12,-9 z M180,118 q12,-6 19,3 q1,12 -11,12 q-10,-5 -8,-15 z" fill="#4FAE5A" stroke="#2C7A36" stroke-width="1.4"/>'
+    a += '<ellipse cx="166" cy="98" rx="11" ry="6" fill="#fff" opacity=".5" transform="rotate(-30 166 98)"/>'
+    # 엔진 톱니 + 글줄
+    a += f'<path d="{gear_path(190, 164, 17, 12, 9)}" fill="url(#gr)" stroke="#6A7078" stroke-width="1.6" stroke-linejoin="round"/><circle cx="190" cy="164" r="5" fill="#DDE4EE" stroke="#6A7078" stroke-width="1.4"/>'
+    a += '<line x1="130" y1="154" x2="164" y2="154" stroke="#B8C4D8" stroke-width="3.5" stroke-linecap="round"/><line x1="130" y1="164" x2="154" y2="164" stroke="#B8C4D8" stroke-width="3.5" stroke-linecap="round"/>'
+    # 배너
+    a += rr(34, 12, 164, 34, 9, '#1F2B45', 'stroke="#0C1426" stroke-width="1.5"') + txt(116, 38, 'CAR WIKI', 25, '#fff', 800, extra='letter-spacing="2"')
+    a += '</g>'
+    d = (lg('pgL', [(0, '#FFFFFF'), (1, '#E7EDF7')]) + lg('pgR', [(0, '#FFFFFF'), (1, '#E7EDF7')]) + lg('rib', [(0, '#FF6B6B'), (1, '#B21E24')], 0, 0, 1, 0)
+         + lg('car', [(0, '#FF8D8D'), (.5, '#E0242B'), (1, '#A8151A')]) + lg('gls', [(0, '#DFF1FF'), (1, '#86B6E4')]) + rg('rim2', [(0, '#FFFFFF'), (1, '#AEB5BD')])
+         + rg('ocn', [(0, '#CBE8FF'), (1, '#5E9FE0')], .4, .35, .75) + lg('gr', [(0, '#FAFBFC'), (.5, '#C3C9D0'), (1, '#7C848D')]))
+    return icon([(0, '#4B6EA8'), (.5, '#2E4F8A'), (.51, '#25427A'), (1, '#1A3262')], a, d)
+ICONS['23'] = carwiki
+
 # 15 폴더: 반투명 진회색 판 안에 작은 아이콘 3×3 (다른 아이콘 PNG를 그대로 씀 — 마지막에 만든다)
 def folder():
     a = '<rect width="232" height="232" fill="url(#lin)"/>'
