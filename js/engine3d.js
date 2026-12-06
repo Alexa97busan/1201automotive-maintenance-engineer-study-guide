@@ -1034,7 +1034,7 @@ export function mount(view, ui) {
     // 7) 물리 모델 합성기(AudioWorklet): 준비되면 위의 펄스 재생기 대신 이것이 소리를 낸다.
     //    AudioWorklet 을 못 쓰는 환경(오래된 브라우저·file://)이면 위의 재생기가 그대로 쓰인다
     if (ac.audioWorklet && typeof AudioWorkletNode === 'function') {
-      ac.audioWorklet.addModule(new URL('./engine-worklet.js?v=20261206c', import.meta.url)).then(() => {
+      ac.audioWorklet.addModule(new URL('./engine-worklet.js?v=20261206d', import.meta.url)).then(() => {
         const node = new AudioWorkletNode(ac, 'engine-synth', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
         snd.wkGain = ac.createGain(); snd.wkGain.gain.value = 0;
         node.connect(snd.wkGain); snd.wkGain.connect(ac.destination);

@@ -68,7 +68,7 @@ function normBP(bq) {
 
 const DEF = {   // 엔진별 소리 설정 기본값 (engine3d.js 의 SND 가 덮어씀)
   ex: 'single', run: 0.45, col: 1.0, tail: 1.3, mufF: 95, mufG: 6, mufLP: 2200, evo: 130, blow: 30, rise: 4, disp: 0.18,
-  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0.35, turbo: 0, bov: false, whine: 0, tick: 0, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
+  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0.04, turbo: 0, bov: false, whine: 0, tick: 0, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
 };
 
 class EngineSynth {
@@ -166,8 +166,8 @@ class EngineSynth {
       if (P.cut) { if (this.rng.u() < 0.3 * ckA + 0.1) this.bang(q, 0.9); }
       else {
         if (!this.wasOv && this.heat > 0.3) this.burb = 1, this.burbT = 0.4 + 0.8 * this.rng.u();   // 스로틀을 막 뗀 순간 첫 팝 무리
-        if (!this.burb && this.rng.u() < 0.006) this.burb = 1, this.burbT = 0.12 + 0.7 * this.rng.u();   // 팝이 몰려 나오는 구간("두두두 타닥")
-        if (this.burb && this.rng.u() < Math.min(0.9, (this.lastPop ? 0.5 : 0.22) * ckA * (0.5 + this.heat))) this.bang(q, 1);
+        if (!this.burb && this.rng.u() < 0.003) this.burb = 1, this.burbT = 0.12 + 0.7 * this.rng.u();   // 팝이 몰려 나오는 구간("두두두 타닥")
+        if (this.burb && this.rng.u() < Math.min(0.9, (this.lastPop ? 0.3 : 0.12) * ckA * (0.5 + this.heat))) this.bang(q, 1);
         else this.lastPop = 0;
       }
     } else this.burb = 0;
