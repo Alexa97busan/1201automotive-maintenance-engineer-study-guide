@@ -385,19 +385,61 @@ def icons(d):
     b += d.circ(64, 90, 14, mr) + d.circ(64, 90, 9, 'none', ink, 1.6) + d.circ(64, 90, 4, cover, ink, 1.6)
     if not px: b += d.rect(90, 4, 34, 20, fill=ink if T != 'matrix' else '#2A2A2A', rx=min(P['rx'], 6), sw=2) + d.text(107, 19, '3D', 14, '#FFFFFF', anchor='middle')
     I['22'] = b
-    # 23 Car Wiki: 펼친 백과사전 — 왼쪽 쪽엔 자동차, 오른쪽 쪽엔 지구본·글줄, 위에 WIKI 배지
+    # 23 Car Wiki: 펼친 백과사전 — 표지·쪽 가장자리·책갈피 리본, 왼쪽 쪽엔 옆모습 자동차(창·문·헤드램프·바퀴살),
+    #    오른쪽 쪽엔 지구본(경위선·대륙)과 엔진 톱니, 위에 CAR WIKI 배너. 도트 세트(win·new·matrix)는 잔선을 빼고 덩어리만.
+    px = T in PIXEL
     pg = '#FFFFFF' if T != 'matrix' else '#0A0A0A'
-    car = {'win': '#FF0000', 'new': '#FFFFFF', 'matrix': '#1C1C1C'}.get(T, P['a1'])
-    wh = '#2A2A2A' if T != 'new' else '#FFFFFF'
-    b = d.path('M10,34 Q36,24 63,34 L63,110 Q36,100 10,110 Z', fill=pg) + d.path('M65,34 Q92,24 118,34 L118,110 Q92,100 65,110 Z', fill=pg)
-    b += d.path('M63,34 L65,34 L65,110 L63,110 Z', fill=ink, stroke=ink, w=1)
-    b += d.path('M18,86 L21,76 Q23,71 29,71 L43,71 Q48,71 51,76 L56,79 Q60,80 60,85 L60,89 L18,89 Z', fill=car)
-    b += d.path('M26,76 L29,73 L41,73 L46,78 L26,78 Z', fill='url(#pp)', w=d.sw * .6)
-    b += d.circ(28, 91, 5, wh) + d.circ(50, 91, 5, wh)
-    b += d.line(18, 50, 54, 50, ln, 2.6) + d.line(18, 58, 48, 58, ln, 2.6)
-    b += d.circ(92, 58, 17, 'url(#pp)') + d.path('M75,58 L109,58 M92,41 Q82,58 92,75 M92,41 Q102,58 92,75', stroke=ink, w=d.sw * .6)
-    b += d.line(74, 86, 110, 86, ln, 2.6) + d.line(74, 94, 100, 94, ln, 2.6)
-    b += d.rect(70, 2, 52, 22, fill=ink if T != 'matrix' else '#2A2A2A', rx=min(P['rx'], 6), sw=2) + d.text(96, 19, 'WIKI', 14, '#FFFFFF', anchor='middle', ls=1)
+    cover = {'win': '#000080', 'new': '#000000', 'matrix': '#2A2A2A'}.get(T, P['a2'])
+    car = {'win': '#FF0000', 'new': '#FFFFFF', 'matrix': '#FFFFFF'}.get(T, P['a1'])   # 올드맥: 왼쪽 쪽을 검은 사진판으로 두고 흰 자동차 실루엣
+    glass = {'win': '#00FFFF', 'new': '#000000', 'matrix': '#0A0A0A'}.get(T, P['a2'])
+    tire = {'new': '#000000', 'matrix': '#0A0A0A'}.get(T, '#2A2A2A')
+    pgL = pg
+    mr = '#FFFFFF' if T == 'new' else 'url(#mr)'
+    mt = '#FFFFFF' if T == 'new' else 'url(#mt)'
+    b = d.rect(5, 36, 118, 80, fill=cover, rx=min(P['rx'], 8))                                   # 표지
+    b += d.path('M10,40 Q36,31 62,42 L62,108 Q36,98 10,108 Z', fill=pgL) + d.path('M66,42 Q92,31 118,40 L118,108 Q92,98 66,108 Z', fill=pg)   # 두 쪽
+    if not px:
+        b += d.path('M12,111 Q36,102 62,112 M66,112 Q92,102 116,111', stroke=ln, w=2) + d.path('M14,113.5 Q36,105 62,114.5 M66,114.5 Q92,105 114,113.5', stroke=ln, w=1.2)   # 쪽 가장자리
+    b += d.line(64, 44, 64, 108, ink, 2.6)                                                       # 책등 안쪽
+    if not px:
+        b += d.path('M80,34 L80,70 L85,64 L90,70 L90,34 Z', fill=P['no'], w=d.sw * .7)           # 책갈피 리본
+        b += d.line(14, 48, 40, 46.5, ln, 2.2) + d.line(14, 53, 33, 52, ln, 1.8)                  # 왼쪽 쪽 머리글
+    # 자동차(옆모습)
+    if px:   # 32칸 도트에서도 읽히게: 지붕을 높이고 창을 크게, 바퀴를 크게
+        b += d.path('M13,97 L13,85 Q13,81 18,80 L24,79 L30,67 Q32,63 37,63 L49,63 Q54,63 56,67 L61,79 Q62,81 62,85 L62,97 Z', fill=car, w=d.sw + 1.6)
+        b += d.path('M30,78 L34,67 L41,67 L41,78 Z', fill=glass, w=d.sw * .5) + d.path('M44,78 L44,67 L50,67 L55,78 Z', fill=glass, w=d.sw * .5)
+        for cx in (25, 51):
+            b += d.circ(cx, 97, 8.5, tire, ink, 2) + d.circ(cx, 97, 3.6, '#FFFFFF', ink, 1.2)
+    else:
+        b += d.path('M14,94 L14,86 Q14,82 19,81 L25,80 L30,71 Q32,68 37,68 L48,68 Q53,68 55,72 L60,80 Q61,82 61,86 L61,94 Z', fill=car)
+        b += d.path('M31,79 L34,72 L40,72 L40,79 Z', fill=glass, w=d.sw * .5) + d.path('M43,79 L43,72 L49,72 L53,79 Z', fill=glass, w=d.sw * .5)
+    if not px:
+        b += d.line(41.5, 72, 41.5, 92, ink, 1.4) + d.line(36, 83, 39, 83, ink, 1.8)               # 문 틈·손잡이
+        b += d.circ(58.5, 85, 2.3, P['a3'], ink, 1) + d.rect(13, 83, 3.5, 5, fill=P['no'], rx=1, sw=1)   # 헤드램프·테일램프
+        b += d.path('M20,80 L34,71.5', stroke='#FFFFFF', w=1.4) if T != 'new' else ''                # 보닛 반사
+    for cx in (() if px else (25, 50)):
+        b += d.circ(cx, 94, 7.2, tire, ink, 1.4) + d.circ(cx, 94, 4.2, mr, ink, 1.2)
+        if not px:
+            for a in range(5):
+                import math as _m
+                x2, y2 = cx + 4 * _m.cos(_m.radians(a * 72 - 90)), 94 + 4 * _m.sin(_m.radians(a * 72 - 90))
+                b += d.line(cx, 94, x2, y2, ink, 1.1)
+            b += d.circ(cx, 94, 1.2, ink, ink, 0)
+    b += d.line(11, 101, 62, 101, ln, 1.6)                                                      # 지면
+    # 지구본
+    gx, gy, gr = 92, 58, 16
+    b += d.circ(gx, gy, gr, 'url(#p2)' if T not in ('new', 'matrix') else pg, ink, d.sw * .8)
+    b += d.path(f'M{gx-gr},{gy} L{gx+gr},{gy} M{gx},{gy-gr} L{gx},{gy+gr}', stroke=ink, w=d.sw * .5)
+    if not px:
+        b += d.path(f'M{gx},{gy-gr} Q{gx-11},{gy} {gx},{gy+gr} M{gx},{gy-gr} Q{gx+11},{gy} {gx},{gy+gr}', stroke=ink, w=d.sw * .5)
+        b += d.path(f'M{gx-14},{gy-7} Q{gx},{gy-10} {gx+14},{gy-7} M{gx-14},{gy+7} Q{gx},{gy+10} {gx+14},{gy+7}', stroke=ink, w=d.sw * .4)
+        b += d.path(f'M{gx-10},{gy-6} q4,-5 9,-1 q2,4 -3,6 q-5,2 -6,-5 z M{gx+3},{gy+2} q6,-3 9,2 q0,6 -6,6 q-5,-3 -3,-8 z', fill=P['ok'], stroke=ink, w=d.sw * .4)
+    # 엔진 톱니 + 글줄
+    b += f'<path d="{gear(101, 94, 12, 8.6, 8)}" fill="{mr}" stroke="{ink}" stroke-width="{d.sw * .8}" stroke-linejoin="round"/>' + d.circ(101, 94, 3.6, pg, ink, 1.4)
+    if not px:
+        b += d.line(71, 82, 88, 82, ln, 2) + d.line(71, 88, 84, 88, ln, 2) + d.line(71, 94, 80, 94, ln, 2)
+    # 배너
+    b += d.rect(16, 2, 96, 24, fill=ink if T != 'matrix' else '#2A2A2A', rx=min(P['rx'], 7), sw=2) + d.text(64, 22 if px else 20, 'CAR WIKI' if not px else 'WIKI', 14 if not px else 21, '#FFFFFF', anchor='middle', ls=1.2 if not px else 3)
     I['23'] = b
     return I
 

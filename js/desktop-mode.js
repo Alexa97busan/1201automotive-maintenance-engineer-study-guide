@@ -162,9 +162,9 @@
     const n = it.kind === 'folder' ? '15' : it.kind === 'memo' ? '16' : PX[it.key];
     if (!n) return '';
     const e = n === '22' ? 'e3' : '';   // 엔진 아이콘 테마별 리디자인(캐시 갱신)
-    return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png?v=5${e}" alt="" />`
-      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png?v=6${e}" alt="" />`
-      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png?v=5${e}" alt="" />`
+    return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${n}.png?v=51${e}" alt="" />`
+      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${n}.png?v=61${e}" alt="" />`
+      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${n}.png?v=51${e}" alt="" />`
       + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${n}.png?v=7${e}" alt="" />`
       + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${n}.png?v=6${e}" alt="" />`
       + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${n}.png?v=6${e}" alt="" />`
