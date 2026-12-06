@@ -11,6 +11,7 @@ import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 // 블렌더로 만든 실사 부품(scripts/blender_engine_parts.py → assets/engine/parts.glb): 금속 테마에서 피스톤·로드·크랭크를 바꿔 끼운다.
 // 질감(주조 알루미늄·그을음·가공 자국·단조강·청동 베어링)과 오목한 곳의 그늘(AO)은 텍스처에 구워져 있다.
 let PARTS = null, partsP = null;
+const edgeC = new Map();   // 테마 윤곽선 캐시(공유 지오메트리별)
 function loadParts() {
   if (!partsP) partsP = new GLTFLoader().loadAsync(new URL('../assets/engine/parts.glb?v=20261206c', import.meta.url).href).then((g) => {
     const o = {};
@@ -270,7 +271,7 @@ export function mount(view, ui) {
     const out = hpNow / Math.max(1, E.hp || 150), tgt = Math.max(0, Math.min(1, out * (0.3 + 0.9 * real / (E.lim || 7000)) * 1.15));
     heat += (tgt - heat) * (1 - Math.exp(-dt / (tgt > heat ? 7 : 4.5)));
     const h = Math.max(0, (heat - 0.12) / 0.88);
-    exhM.emissive.setRGB(Math.pow(h, 0.65) * 1.7, Math.pow(h, 2.1) * 0.55, Math.pow(h, 5) * 0.12);
+    if (!exhM.emissive) exhM.color.setRGB(Math.pow(h, 0.65) * 0.9, Math.pow(h, 2.1) * 0.25, 0); else exhM.emissive.setRGB(Math.pow(h, 0.65) * 1.7, Math.pow(h, 2.1) * 0.55, Math.pow(h, 5) * 0.12);
     ovH.hidden = false; ovH.textContent = '배기 ' + Math.round(110 + heat * 820) + '℃'; ovH.dataset.lv = heat > 0.55 ? 'hot' : heat > 0.25 ? 'warm' : '';
   }
   function physStep(dt) {
@@ -330,20 +331,21 @@ export function mount(view, ui) {
       scene.environment = envTex;
     }
     // 금속 테마: 블렌더 부품을 쓰고, 오후 햇빛(따뜻한 색·낮은 고도)으로 긴 그림자를 드리워 깊이감을 낸다
-    const G = k === 'metal' && cfg.real ? PARTS : null;
-    if (k === 'metal' && cfg.real && !PARTS) loadParts().then((p) => { if (p && cfg && cfg.real) build(); });
+    const RL = k === 'metal' && cfg.real;   // 질감까지 구운 실사 재질은 기본 금속 테마만. 다른 테마는 같은 형상에 자기 테마 재질을 입힌다
+    const G = PARTS;
+    if (!PARTS) loadParts().then((p) => { if (p && cfg) build(); });
     let headMat = M.head;   // 실사 테마: 헤드·블록은 주조 알루미늄 질감, 실린더 관은 같은 질감의 반투명 재질
-    if (G) {
+    if (RL && G) {
       let hm; G.head_unit.traverse((c) => { if (c.isMesh) hm = c.material; });
       headMat = hm.clone(); headMat.clippingPlanes = CL; headMat.userData.keep = 0;
       M.liner.dispose();
       M.liner = new THREE.MeshStandardMaterial({ map: hm.map, color: 0xb9c6d6, metalness: 0.55, roughness: 0.75, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, clippingPlanes: CL });
       M.spring = new THREE.MeshStandardMaterial({ color: 0x2f4468, metalness: 0.85, roughness: 0.32, clippingPlanes: CL });   // 도장한 스프링 강
     }
-    scene.add(new THREE.HemisphereLight(G ? 0xdfe8ff : 0xffffff, G ? 0x3a3128 : 0x334455, k === 'metal' ? (G ? 0.35 : 0.5) : 1.2));
-    const sun = new THREE.DirectionalLight(G ? 0xfff0dc : 0xffffff, k === 'metal' ? (G ? 2.4 : 1.6) : 1.7);
-    sun.position.set(G ? 5.5 : 4, G ? 6.5 : 9, G ? 4 : 6); sun.castShadow = k !== 'wire'; sun.shadow.mapSize.set(G ? 2048 : 1024, G ? 2048 : 1024);
-    if (G) { sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025; }
+    scene.add(new THREE.HemisphereLight(RL ? 0xdfe8ff : 0xffffff, RL ? 0x3a3128 : 0x334455, k === 'metal' ? (RL ? 0.35 : 0.5) : 1.2));
+    const sun = new THREE.DirectionalLight(RL ? 0xfff0dc : 0xffffff, k === 'metal' ? (RL ? 2.4 : 1.6) : 1.7);
+    sun.position.set(RL ? 5.5 : 4, RL ? 6.5 : 9, RL ? 4 : 6); sun.castShadow = k !== 'wire'; sun.shadow.mapSize.set(RL ? 2048 : 1024, RL ? 2048 : 1024);
+    if (RL) { sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025; }
     Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(sun);
     // 엔진 마운트(고무): 블록 전체가 이 그룹 위에서 중력·관성력·토크 반력으로 출렁인다(physStep)
     mountG = new THREE.Group(); scene.add(mountG);
@@ -359,14 +361,21 @@ export function mount(view, ui) {
       m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, edgeAngle), M.line));
       parent.add(m); return m;
     };
+    const TM = { piston: M.piston, rod_big: M.rod, rod_small: M.rod, rod_beam: M.rod, crank_web: M.crank, crank_pin: M.crank, head_unit: M.head, cam_lobe: M.crank, valve: M.valve, flywheel: M.crank, pulley: M.crank };
     const gmat = new Map();   // 블렌더 재질은 마운트마다 한 번 복제해 단면 슬라이더(clipping)를 붙인다
     const glb = (name, parent = root) => {
       const o = G[name].clone();
       o.traverse((m) => {
         if (!m.isMesh) return;
-        m.castShadow = m.receiveShadow = true;
-        if (!gmat.has(m.material)) { const x = m.material.clone(); x.clippingPlanes = CL; x.userData.keep = 0; gmat.set(m.material, x); }
-        m.material = gmat.get(m.material);
+        m.castShadow = m.receiveShadow = k !== 'wire';
+        if (RL) {
+          if (!gmat.has(m.material)) { const x = m.material.clone(); x.clippingPlanes = CL; x.userData.keep = 0; gmat.set(m.material, x); }
+          m.material = gmat.get(m.material);
+        } else {   // 다른 테마: 형상은 그대로, 재질·윤곽선은 테마 것
+          m.material = TM[name];
+          if (!edgeC.has(m.geometry)) { const eg = new THREE.EdgesGeometry(m.geometry, 30); eg.userData.keep = 1; edgeC.set(m.geometry, eg); }
+          m.add(new THREE.LineSegments(edgeC.get(m.geometry), M.line));
+        }
       });
       parent.add(o); return o;
     };
@@ -425,12 +434,13 @@ export function mount(view, ui) {
         }
         const pl = add(new THREE.CylinderGeometry(0.07, 0.09, 0.42, 8), M.plug); pl.position.copy(at(DECK + 0.48)); pl.quaternion.copy(qa);
         tag(pl, 'plug'); reg(pl, 'plug', ax.clone().multiplyScalar(2.4));
-        if (G) {   // 배기 매니폴드: 배기 포트에서 바깥으로 나와 아래 컬렉터로 모이는 관(고부하에서 붉게 달아오름)
+        {   // 배기 매니폴드: 배기 포트에서 바깥으로 나와 아래 컬렉터로 모이는 관(고부하에서 붉게 달아오름)
           const p0 = at(DECK + 0.22).addScaledVector(exDir, 0.7), b = p0.clone().addScaledVector(exDir, 0.34);
           if (exDir.y > -0.5) b.y -= 0.32;
           const end = new THREE.Vector3(b.x * 0.9, -1.0, z * 0.7);
-          const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, p0.clone().addScaledVector(exDir, 0.18), b, b.clone().lerp(end, 0.55), end]), 28, 0.075, 12), exhM || (exhM = new THREE.MeshStandardMaterial({ color: 0x57524b, metalness: 0.85, roughness: 0.46, emissive: 0x000000, clippingPlanes: CL })));
-          tube.castShadow = tube.receiveShadow = true; root.add(tube); exh.push(tube);
+          const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, p0.clone().addScaledVector(exDir, 0.18), b, b.clone().lerp(end, 0.55), end]), 28, 0.075, 12), exhM || (exhM = RL ? new THREE.MeshStandardMaterial({ color: 0x57524b, metalness: 0.85, roughness: 0.46, emissive: 0x000000, clippingPlanes: CL }) : M.rod.clone()));
+          tube.castShadow = tube.receiveShadow = k !== 'wire'; root.add(tube); exh.push(tube);
+          if (k === 'wire') tube.add(new THREE.LineSegments(new THREE.WireframeGeometry(tube.geometry), M.line));
           tag(tube, 'exh'); reg(tube, 'exh', ax.clone().multiplyScalar(1.7).addScaledVector(exDir, 0.6));
         }
         // 피스톤 + 링 3줄
@@ -612,7 +622,7 @@ export function mount(view, ui) {
     if (E.rotary && rot) { for (const r of rot.rotors) tag(r.rg, 'rotor'); if (crank) tag(crank, 'crank'); }
     // 실사 테마: 배기관이 달아오를 때 위로 피어오르는 아지랑이(열 굴절) 후처리
     if (haze) { haze.rt.dispose(); haze.q.geometry.dispose(); haze.q.material.dispose(); haze = null; }
-    if (k === 'metal' && cfg.real && exh.length) {
+    if (k !== 'dither' && exh.length) {
       const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 });
       const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
         uniforms: { t: { value: rt.texture }, tm: { value: 0 }, hc: { value: new THREE.Vector2(0.5, 0.5) }, hr: { value: new THREE.Vector2(0.3, 0.4) }, h: { value: 0 } },
@@ -1188,7 +1198,7 @@ export function mount(view, ui) {
     togglePause() { paused = !paused; kick(); return paused; },
     setSound,
     isPaused: () => paused,
-    mountState: () => ({ ...phys, parts: !!(PARTS && cfg.real && cfg.kind === 'metal') }),   // 점검용: 엔진 마운트 위치·기울기
+    mountState: () => ({ ...phys, parts: !!PARTS }),   // 점검용: 엔진 마운트 위치·기울기
     step() { paused = true; theta = (Math.floor(theta / 30) * 30 + 30) % 720; poseAll(); draw(); },
     // 분해 보기: 헤드·피스톤·로드·크랭크가 스프링-댐퍼로 떠올라 펼쳐지고 이름표가 붙는다(로터리는 단일 로터라 제외)
     setExplode(v) { if (v && (E.rotary || !exp.length)) return false; explode = !!v; explT = 0; kick(); return explode; },
