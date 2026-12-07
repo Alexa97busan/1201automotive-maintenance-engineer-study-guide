@@ -3,10 +3,11 @@
   const ST = () => STUDY.load();
   const DRAFT_KEY = 'study-unified-exam-draft';
   let questions = null;
-  const FIG_PER = 5;   // 그림 카드: 5장씩 단원으로 나눈다 (201장 → 40단원 + 마지막 1장은 41단원)
+  const FIG_PER = 40;   // 그림 카드: 문제 40개를 한 단원으로 (201장 → 40·40·40·40·마지막 41)
   const FIG_N = (n) => 'fig' + n;
   const isFigCh = (c) => /^fig\d+$/.test(String(c));
-  const figRange = (n) => { const a = (n - 1) * FIG_PER + 1, b = Math.min(n * FIG_PER, 201); return (a === b ? a : a + '~' + b) + '번'; };
+  const figUnits = (total) => Math.max(1, Math.floor(total / FIG_PER));   // 마지막 단원은 나머지를 모두 담는다(201 → 5단원: 40·40·40·40·41)
+  const figRange = (n, total) => { const units = figUnits(total), a = (n - 1) * FIG_PER + 1, b = n === units ? total : n * FIG_PER; return (a === b ? a : a + '~' + b) + '번'; };
   const hashStr = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   let chapterTitles = {};
   let sectionPage = {};
@@ -45,9 +46,9 @@
       const same = figs.filter((g) => g.name !== f.name && g.sec.split('-')[0] === ch), other = figs.filter((g) => g.name !== f.name);
       const distract = (same.length >= 3 ? same : other).slice().sort((a, b) => hashStr(a.name + f.img) - hashStr(b.name + f.img)).slice(0, 3).map((g) => g.name);
       const opts = [f.name].concat(distract).sort((a, b) => hashStr(a + f.img) - hashStr(b + f.img));
-      qs.push({ id: 'fig:' + f.img, exam_no: '그림', q_no: i + 1, chapter_id: FIG_N(Math.floor(i / FIG_PER) + 1), question: '이 그림은 무엇일까요? · ' + f.title, img: f.img, choices: opts, answer: opts.indexOf(f.name) + 1, explanation: f.cap + ' §' + f.sec, section_id: f.sec, fig: true });
+      qs.push({ id: 'fig:' + f.img, exam_no: '그림', q_no: i + 1, chapter_id: FIG_N(Math.min(Math.floor(i / FIG_PER), figUnits(figs.length) - 1) + 1), question: '이 그림은 무엇일까요? · ' + f.title, img: f.img, choices: opts, answer: opts.indexOf(f.name) + 1, explanation: f.cap + ' §' + f.sec, section_id: f.sec, fig: true });
     });
-    for (let n = 1; n <= Math.ceil(figs.length / FIG_PER); n++) chapterTitles[FIG_N(n)] = '그림 카드 ' + n + ' (' + figRange(n) + ')';
+    for (let n = 1; n <= figUnits(figs.length); n++) chapterTitles[FIG_N(n)] = '그림 카드 ' + n + ' (' + figRange(n, figs.length) + ')';
     // 12월 4일 시험(1~4회)도 넣는다: 책 단원(ch)에 맞춰 들어가고, '12월 4일 시험 전체'로도 골라 풀 수 있다
     const MOCK = ['1204-1', '1204-2', '1204-3', '1204-4', 'ext1'];  // ext1 = 과정평가형 외부평가 모의고사
     const mk = await Promise.all(MOCK.map((id) => fetch('data/exam_' + id + '.json?v=20261204f').then((r) => r.json()).catch(() => null)));
@@ -422,7 +423,7 @@
     const cbt = ST().cbt;
     const list = practiceList();
     if (practice.idx >= list.length) practice.idx = 0;
-    const chapterOpts = ['all', MOCK_CH, EXT_CH].concat(Object.keys(chapterTitles).filter((c) => !isFigCh(c)).sort((a, b) => Number(a) - Number(b)), questions.some((q) => q.ai) ? [AI_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)).map((c) => 'ai-' + c).filter((c) => questions.some((q) => q.chapter_id === c))) : [], Array.from({ length: 41 }, (_, k) => FIG_N(k + 1)).filter((c) => questions.some((q) => q.chapter_id === c)));
+    const chapterOpts = ['all', MOCK_CH, EXT_CH].concat(Object.keys(chapterTitles).filter((c) => !isFigCh(c)).sort((a, b) => Number(a) - Number(b)), questions.some((q) => q.ai) ? [AI_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)).map((c) => 'ai-' + c).filter((c) => questions.some((q) => q.chapter_id === c))) : [], Array.from({ length: 10 }, (_, k) => FIG_N(k + 1)).filter((c) => questions.some((q) => q.chapter_id === c)));
     const view = document.getElementById('view');
     const solvedCnt = questions.filter((q) => cbt.attempts[q.id]).length;
     const okCnt = questions.filter((q) => cbt.attempts[q.id] && cbt.attempts[q.id].correct).length;
