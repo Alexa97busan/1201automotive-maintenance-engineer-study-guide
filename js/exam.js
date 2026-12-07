@@ -452,7 +452,6 @@
           ${q.subj ? `<div class="row" style="gap:8px;margin:6px 0">
               <input class="sp-in" id="pr-subj" style="flex:1" placeholder="${q.subj === 'calc' ? '계산식과 정답' : '정답'}" value="${answered ? esc(a.selected) : ''}" ${answered ? 'disabled' : ''} />
               ${answered ? '' : '<button class="btn sm" data-subj="1">⚡ 채점하기</button>'}</div>` : ''}
-          ${answered ? `<p class="pr-res" style="margin:6px 0 8px;font-weight:700;font-size:15px">${a.correct ? '<span style="color:var(--ok,#1E8E3E)">✓ 정답</span>' : '<span style="color:var(--no,#C5221F)">✗ 오답</span> · 정답 ' + (q.subj ? esc(q.answer) : q.answer + '번')}</p>` : ''}
           ${q.choices.map((c, i) => {
             let cls = '';
             if (answered) {
@@ -534,13 +533,7 @@
         c.attempts[cur.id] = { selected: sel, correct: ok, ts: Date.now(), srs: STUDY.normSrs(prev.srs) };
         if (ok) delete c.wrongIds[cur.id]; else c.wrongIds[cur.id] = true;
         STUDY.save(); practice.keep = cur.id;
-        renderPractice();
-        if (window.OFX) {   // 누른 보기에 정답/오답 효과, 틀렸으면 정답 보기에도 정답 효과
-          const v = document.getElementById('view');
-          OFX.at(v && v.querySelector('[data-pick="' + sel + '"]'), ok);
-          if (!ok) OFX.at(v && v.querySelector('[data-pick="' + Number(cur.answer) + '"]'), true);
-        }
-        return;
+        return renderPractice();
       }
     };
   }

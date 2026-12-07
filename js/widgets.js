@@ -164,7 +164,6 @@
     });
     qwg.querySelector('.wg-q-res').textContent = ok ? '✓ 맞았어요' : '✗ 정답 ' + cur.answer + '번';
     qwg.querySelector('.wg-q-res').dataset.ok = ok ? '1' : '0';
-    if (window.OFX) { OFX.at(qwg.querySelector('.wg-ch[data-i="' + n + '"]'), ok); if (!ok) OFX.at(qwg.querySelector('.wg-ch[data-i="' + cur.answer + '"]'), true); }
     const ex = qwg.querySelector('.wg-q-ex'); ex.textContent = cur.explanation || ''; ex.hidden = !cur.explanation;
     try { if (window.FEEDBACK && window.FEEDBACK.play) window.FEEDBACK.play(ok ? 'ok' : 'no'); } catch (e) { /* 피드백 없음 */ }
   }
@@ -551,7 +550,6 @@
     if (b.dataset.gact === 'next') { nextG(); return; }
     if (b.dataset.gn !== undefined && gCur && gwg.querySelector('.wg-g-ex').hidden) {
       const ok = b.dataset.gn === gCur.name; gTot++; if (ok) gRight++;
-      if (window.OFX) { OFX.at(b, ok); if (!ok) OFX.at(gwg.querySelector('.wg-ch[data-gn="' + gCur.name + '"]'), true); }
       try {   // 그림 카드 답도 단원·오답 풀이 집계에 들어가도록 'fig:' 키로 같은 기록에 남긴다
         const S = window.STUDY, c = S.load().cbt, key = 'fig:' + gCur.img, prev = c.attempts[key] || {};
         c.attempts[key] = { selected: b.dataset.gn, correct: ok, ts: Date.now(), srs: S.normSrs(prev.srs) };
