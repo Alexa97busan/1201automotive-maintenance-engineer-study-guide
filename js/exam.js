@@ -3,7 +3,10 @@
   const ST = () => STUDY.load();
   const DRAFT_KEY = 'study-unified-exam-draft';
   let questions = null;
-  const FIG_CH = 'fig';   // 그림 카드 전용 단원(교재 그림 문제)
+  const FIG_PER = 5;   // 그림 카드: 5장씩 단원으로 나눈다 (201장 → 40단원 + 마지막 1장은 41단원)
+  const FIG_N = (n) => 'fig' + n;
+  const isFigCh = (c) => /^fig\d+$/.test(String(c));
+  const figRange = (n) => { const a = (n - 1) * FIG_PER + 1, b = Math.min(n * FIG_PER, 201); return (a === b ? a : a + '~' + b) + '번'; };
   const hashStr = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   let chapterTitles = {};
   let sectionPage = {};
@@ -42,9 +45,9 @@
       const same = figs.filter((g) => g.name !== f.name && g.sec.split('-')[0] === ch), other = figs.filter((g) => g.name !== f.name);
       const distract = (same.length >= 3 ? same : other).slice().sort((a, b) => hashStr(a.name + f.img) - hashStr(b.name + f.img)).slice(0, 3).map((g) => g.name);
       const opts = [f.name].concat(distract).sort((a, b) => hashStr(a + f.img) - hashStr(b + f.img));
-      qs.push({ id: 'fig:' + f.img, exam_no: '그림', q_no: i + 1, chapter_id: FIG_CH, question: '이 그림은 무엇일까요? · ' + f.title, img: f.img, choices: opts, answer: opts.indexOf(f.name) + 1, explanation: f.cap + ' §' + f.sec, section_id: f.sec, fig: true });
+      qs.push({ id: 'fig:' + f.img, exam_no: '그림', q_no: i + 1, chapter_id: FIG_N(Math.floor(i / FIG_PER) + 1), question: '이 그림은 무엇일까요? · ' + f.title, img: f.img, choices: opts, answer: opts.indexOf(f.name) + 1, explanation: f.cap + ' §' + f.sec, section_id: f.sec, fig: true });
     });
-    chapterTitles[FIG_CH] = '그림 카드';
+    for (let n = 1; n <= Math.ceil(figs.length / FIG_PER); n++) chapterTitles[FIG_N(n)] = '그림 카드 ' + n + ' (' + figRange(n) + ')';
     // 12월 4일 시험(1~4회)도 넣는다: 책 단원(ch)에 맞춰 들어가고, '12월 4일 시험 전체'로도 골라 풀 수 있다
     const MOCK = ['1204-1', '1204-2', '1204-3', '1204-4', 'ext1'];  // ext1 = 과정평가형 외부평가 모의고사
     const mk = await Promise.all(MOCK.map((id) => fetch('data/exam_' + id + '.json?v=20261204f').then((r) => r.json()).catch(() => null)));
@@ -390,8 +393,8 @@
   const EXT_CH = 'mockext';   // 외부평가 모의고사만
   // AI 캠퍼스 문제는 책 단원에 맞춰 'ai-<장>' 으로 나눈다. 'ai' 는 AI 캠퍼스 전체.
   const isAiCh = (c) => String(c).indexOf('ai') === 0;
-  const chTitle = (c) => (c === FIG_CH ? '그림 카드' : c === MOCK_CH ? '12월 4일 시험 전체' : c === EXT_CH ? '외부평가 모의고사' : c === AI_CH ? 'AI 캠퍼스 전체' : isAiCh(c) ? 'AI - ' + (chapterTitles[String(c).slice(3)] || '') : chapterTitles[c] || '');
-  const chLabel = (c) => (c === FIG_CH ? '그림 카드 (교재 그림 문제)' : c === MOCK_CH ? '12월 4일 시험 전체 (1~4회)' : c === EXT_CH ? '외부평가 모의고사 전체' : c === AI_CH ? 'AI - 전체 (AI 캠퍼스 문제)' : isAiCh(c) ? chTitle(c) : c + '장 ' + (chapterTitles[c] || ''));
+  const chTitle = (c) => (isFigCh(c) ? chapterTitles[c] : c === MOCK_CH ? '12월 4일 시험 전체' : c === EXT_CH ? '외부평가 모의고사' : c === AI_CH ? 'AI 캠퍼스 전체' : isAiCh(c) ? 'AI - ' + (chapterTitles[String(c).slice(3)] || '') : chapterTitles[c] || '');
+  const chLabel = (c) => (isFigCh(c) ? chapterTitles[c] : c === MOCK_CH ? '12월 4일 시험 전체 (1~4회)' : c === EXT_CH ? '외부평가 모의고사 전체' : c === AI_CH ? 'AI - 전체 (AI 캠퍼스 문제)' : isAiCh(c) ? chTitle(c) : c + '장 ' + (chapterTitles[c] || ''));
   const subjNorm = (s) => String(s || '').toLowerCase().replace(/[\s()]/g, '');
   const subjOk = (q, a) => !!a && (q.accept || []).some((g) => g.every((re) => new RegExp(re).test(subjNorm(a))));
   function practiceList() {
@@ -419,7 +422,7 @@
     const cbt = ST().cbt;
     const list = practiceList();
     if (practice.idx >= list.length) practice.idx = 0;
-    const chapterOpts = ['all', MOCK_CH, EXT_CH].concat(Object.keys(chapterTitles).filter((c) => c !== FIG_CH).sort((a, b) => Number(a) - Number(b)), questions.some((q) => q.ai) ? [AI_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)).map((c) => 'ai-' + c).filter((c) => questions.some((q) => q.chapter_id === c))) : [], questions.some((q) => q.fig) ? [FIG_CH] : []);
+    const chapterOpts = ['all', MOCK_CH, EXT_CH].concat(Object.keys(chapterTitles).filter((c) => !isFigCh(c)).sort((a, b) => Number(a) - Number(b)), questions.some((q) => q.ai) ? [AI_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)).map((c) => 'ai-' + c).filter((c) => questions.some((q) => q.chapter_id === c))) : [], Array.from({ length: 41 }, (_, k) => FIG_N(k + 1)).filter((c) => questions.some((q) => q.chapter_id === c)));
     const view = document.getElementById('view');
     const solvedCnt = questions.filter((q) => cbt.attempts[q.id]).length;
     const okCnt = questions.filter((q) => cbt.attempts[q.id] && cbt.attempts[q.id].correct).length;
