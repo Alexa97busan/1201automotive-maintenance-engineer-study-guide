@@ -193,10 +193,11 @@
     + '<div class="wg-row wg-d-ctl"><span class="wg-d-eng"></span><button type="button" class="wg-btn" data-act="erun" title="풀 스로틀로 낮은 회전부터 리미터까지 올리며 출력 측정">측정</button><button type="button" class="wg-btn" data-act="epdf" disabled title="그래프와 수치를 PDF로 저장">PDF</button></div>');
   dwg.hidden = true;
   // 저장된 크기: 엔진은 [너비, 3D 화면 높이], 나머지는 [너비, 위젯 높이]
+  const ENG_VIEW_DEF = 250, ENG_VIEW_MAX = 300;   // 3D 화면 기본·최대 높이(px)
   const sizeOne = (el) => {
     const z = (st.size || {})[el.dataset.wg];
     el.style.width = z ? z[0] + 'px' : '';
-    if (el === ewg) engView.style.height = z ? z[1] + 'px' : '';
+    if (el === ewg) engView.style.height = (z ? Math.min(z[1], ENG_VIEW_MAX) : ENG_VIEW_DEF) + 'px';   // 3D 화면은 밑의 조작창이 함께 보이도록 낮게 둔다
     else { el.style.height = z ? z[1] + 'px' : ''; el.classList.toggle('dm-wg-sized', !!z); }
   };
   const sizeEng = () => document.querySelectorAll('.dm-widgets .dm-wg').forEach(sizeOne);
@@ -668,7 +669,7 @@
         if (d.includes('s')) dh = dy;
         if (d.includes('n')) dh = -Math.min(dy, T0);
         if (d.includes('n') || d.includes('s')) {
-          if (isE) { const vh = Math.max(minH, Math.min(window.innerHeight - 160, 760, vh0 + dh)); v.style.height = vh + 'px'; if (d.includes('n')) wg.style.top = (T0 - (vh - vh0)) + 'px'; }
+          if (isE) { const vh = Math.max(minH, Math.min(window.innerHeight - 160, ENG_VIEW_MAX, vh0 + dh)); v.style.height = vh + 'px'; if (d.includes('n')) wg.style.top = (T0 - (vh - vh0)) + 'px'; }
           else { const h = Math.max(minH, Math.min(window.innerHeight - 8, h0 + dh)); wg.style.height = h + 'px'; wg.classList.add('dm-wg-sized'); if (d.includes('n')) wg.style.top = (T0 - (h - h0)) + 'px'; }
         }
       };
