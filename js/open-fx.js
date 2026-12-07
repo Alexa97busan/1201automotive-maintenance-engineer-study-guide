@@ -64,9 +64,52 @@
     })(t0);
   }
 
+  // 매트릭스: 창 위로 초록 글자 비가 내리고, 비가 지나간 자리부터 창이 나타난다
+  function rain(el) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 40 || r.height < 40) return fade(el);
+    const k = 'matrix';
+    el.classList.add('ofx', 'ofx-' + k);
+    el.addEventListener('animationend', () => el.classList.remove('ofx', 'ofx-' + k), { once: true });
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), C = 12, DUR = 1100;
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    cv.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none;z-index:99999`;
+    const ctx = cv.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.font = '13px monospace'; ctx.textBaseline = 'top';
+    const chars = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ0123456789ABCDEFZ';
+    const pick = () => chars[Math.floor(Math.random() * chars.length)];
+    const cols = [];
+    for (let x = 0; x < r.width; x += C) {
+      cols.push({ x, y: -Math.random() * r.height * .9, v: 90 + Math.random() * 170, len: 6 + Math.floor(Math.random() * 9), g: [] });
+    }
+    document.body.appendChild(cv);
+    const t0 = performance.now();
+    let last = t0;
+    (function frame(now) {
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      ctx.clearRect(0, 0, r.width, r.height);
+      for (const c of cols) {
+        c.y += c.v * dt;
+        if (c.y - c.len * C > r.height) { c.y = -Math.random() * r.height * .4; c.v = 90 + Math.random() * 170; c.len = 6 + Math.floor(Math.random() * 9); }
+        for (let i = 0; i < c.len; i++) {
+          const yy = c.y - i * C;
+          if (yy < -C || yy > r.height) continue;
+          ctx.fillStyle = i === 0 ? '#E6FFE9' : `rgba(0,255,65,${Math.max(.08, (1 - i / c.len) * .85).toFixed(2)})`;
+          ctx.fillText(Math.random() < .25 ? pick() : (c.g[i] || (c.g[i] = pick())), c.x, yy);
+        }
+      }
+      if (now - t0 < DUR) return requestAnimationFrame(frame);
+      cv.remove();
+    })(t0);
+  }
+
   function open(el) {
     if (!el || el.nodeType !== 1) return;
-    if (isWin()) pixels(el); else fade(el);
+    if (isWin()) pixels(el);
+    else if (kindOf() === 'matrix') rain(el);
+    else fade(el);
   }
   const isWin_ = (n) => n.nodeType === 1 && n.matches && n.matches('.dm-win, .dm-wg');
 
