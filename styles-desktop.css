@@ -2118,37 +2118,46 @@ html[data-theme="ios"] .dm-wg .wg-e-hint, html[data-theme="ios"] .dm-wg .wg-e-vi
 html[data-theme="ios"] .dm-wg .wg-btn { color: #FFFFFF; }
 
 
-/* 바다·나무 테마 전체: 아이폰식 곡률 (한 번만 적용). 큰 면은 22px, 카드·선택지는 14~18px, 버튼·알약은 999px.
- * 제목줄처럼 안쪽에 맞닿는 면은 곡률을 주지 않고 바깥 면이 잘라서(overflow: hidden) 테두리와 겹쳐 보이지 않게 한다. */
-:root { --ios-lg: 22px; --ios-md: 16px; --ios-sm: 10px; }
-html[data-theme="coast"] .dm-win, html[data-theme="nature"] .dm-win { border-radius: var(--ios-lg) !important; overflow: hidden; }   /* 테마 파일의 .dm-win 12px보다 우선 */
-html[data-theme="coast"] .dm-wg, html[data-theme="nature"] .dm-wg { border-radius: var(--ios-lg); overflow: hidden; }
-html[data-theme="coast"] .dm-wg-h, html[data-theme="nature"] .dm-wg-h,
-html[data-theme="coast"] .dm-win-h, html[data-theme="nature"] .dm-win-h,
-html[data-theme="coast"] .card h3, html[data-theme="nature"] .card h3,
-html[data-theme="coast"] .card-title-row, html[data-theme="nature"] .card-title-row { border-radius: 0; }
+
+/* 바다·나무 테마 전체: 아이폰식 곡률 통일. 테마 파일의 개별 모서리 값을 이기도록 !important로 한 곳에서 정한다.
+ * 크기 기준: 창 22px · 카드·선택지·메뉴 16px · 입력칸·작은 상자 10px · 버튼·칩·알림·시작 단추 999px(알약)
+ * · 아이콘 이름표 8px. 안쪽에 맞닿는 제목줄은 곡률 없이 바깥 면이 잘라낸다(이중 선 방지). */
+:root { --ios-lg: 22px; --ios-md: 16px; --ios-sm: 10px; --ios-xs: 8px; }
+html[data-theme="coast"] .dm-win, html[data-theme="nature"] .dm-win,
+html[data-theme="coast"] .dm-wg, html[data-theme="nature"] .dm-wg { border-radius: var(--ios-lg) !important; overflow: hidden; }
 html[data-theme="coast"] .card, html[data-theme="nature"] .card,
 html[data-theme="coast"] .block, html[data-theme="nature"] .block,
-html[data-theme="coast"] .recall, html[data-theme="nature"] .recall { border-radius: var(--ios-md); overflow: hidden; }
-html[data-theme="coast"] .wg-t-card, html[data-theme="nature"] .wg-t-card,
-html[data-theme="coast"] .wg-g-pic, html[data-theme="nature"] .wg-g-pic,
-html[data-theme="coast"] .dm-wg-engine .wg-e-view, html[data-theme="nature"] .dm-wg-engine .wg-e-view,
-html[data-theme="coast"] .wg-c-out, html[data-theme="nature"] .wg-c-out { border-radius: var(--ios-md); }
+html[data-theme="coast"] .recall, html[data-theme="nature"] .recall,
+html[data-theme="coast"] table, html[data-theme="nature"] table,
 html[data-theme="coast"] .choice, html[data-theme="nature"] .choice,
 html[data-theme="coast"] .wg-ch, html[data-theme="nature"] .wg-ch,
+html[data-theme="coast"] .wg-t-card, html[data-theme="nature"] .wg-t-card,
+html[data-theme="coast"] .wg-g-pic, html[data-theme="nature"] .wg-g-pic,
+html[data-theme="coast"] .wg-c-out, html[data-theme="nature"] .wg-c-out,
+html[data-theme="coast"] .wg-e-view, html[data-theme="nature"] .wg-e-view,
 html[data-theme="coast"] .dm-ctx, html[data-theme="nature"] .dm-ctx,
-html[data-theme="coast"].mode-desktop .dm-menu, html[data-theme="nature"].mode-desktop .dm-menu { border-radius: var(--ios-sm); }
+html[data-theme="coast"] .dm-menu, html[data-theme="nature"] .dm-menu,
+html[data-theme="coast"] .wg-e-pop-tip, html[data-theme="nature"] .wg-e-pop-tip { border-radius: var(--ios-md) !important; }
+html[data-theme="coast"] .card, html[data-theme="nature"] .card,
+html[data-theme="coast"] .block, html[data-theme="nature"] .block,
+html[data-theme="coast"] .recall, html[data-theme="nature"] .recall { overflow: hidden; }
+html[data-theme="coast"] input, html[data-theme="nature"] input,
+html[data-theme="coast"] select, html[data-theme="nature"] select,
+html[data-theme="coast"] textarea, html[data-theme="nature"] textarea,
+html[data-theme="coast"] .sp-in, html[data-theme="nature"] .sp-in,
+html[data-theme="coast"] .wg-c-form input, html[data-theme="nature"] .wg-c-form input { border-radius: var(--ios-sm) !important; }
+html[data-theme="coast"] button, html[data-theme="nature"] button,
 html[data-theme="coast"] .btn, html[data-theme="nature"] .btn,
 html[data-theme="coast"] .wg-btn, html[data-theme="nature"] .wg-btn,
+html[data-theme="coast"] .wg-c-tab, html[data-theme="nature"] .wg-c-tab,
+html[data-theme="coast"] .wg-e-tab, html[data-theme="nature"] .wg-e-tab,
+html[data-theme="coast"] .count-opt, html[data-theme="nature"] .count-opt,
 html[data-theme="coast"] .chip, html[data-theme="nature"] .chip,
 html[data-theme="coast"] .toast, html[data-theme="nature"] .toast,
-html[data-theme="coast"].mode-desktop .dm-start, html[data-theme="nature"].mode-desktop .dm-start { border-radius: 999px; }
-html[data-theme="coast"] input[type="search"], html[data-theme="nature"] input[type="search"],
-html[data-theme="coast"] input[type="number"], html[data-theme="nature"] input[type="number"],
-html[data-theme="coast"] input[type="text"], html[data-theme="nature"] input[type="text"],
-html[data-theme="coast"] select, html[data-theme="nature"] select,
-html[data-theme="coast"] .recall textarea, html[data-theme="nature"] .recall textarea,
-html[data-theme="coast"] .wg-c-form input, html[data-theme="nature"] .wg-c-form input,
-html[data-theme="coast"] .dm-wg-h .dm-wg-m, html[data-theme="nature"] .dm-wg-h .dm-wg-m,
+html[data-theme="coast"] .dm-start, html[data-theme="nature"] .dm-start,
+html[data-theme="coast"] .dm-task-btn, html[data-theme="nature"] .dm-task-btn,
 html[data-theme="coast"] .dm-win-btn, html[data-theme="nature"] .dm-win-btn,
-html[data-theme="coast"].mode-desktop .dm-task-btn, html[data-theme="nature"].mode-desktop .dm-task-btn { border-radius: var(--ios-sm); }
+html[data-theme="coast"] .dm-wg-m, html[data-theme="nature"] .dm-wg-m { border-radius: 999px !important; }
+html[data-theme="coast"] .dm-ico-label, html[data-theme="nature"] .dm-ico-label,
+html[data-theme="coast"] .dm-icon.sel, html[data-theme="nature"] .dm-icon.sel,
+html[data-theme="coast"] .dm-icon:hover, html[data-theme="nature"] .dm-icon:hover { border-radius: var(--ios-xs) !important; }
