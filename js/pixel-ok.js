@@ -537,16 +537,30 @@
     }, finish);
   };
 
-  // 테마마다 정답 4가지 · 오답 4가지
+  // 아이폰: 광택 있는 진행 막대가 왼쪽에서 오른쪽으로 부드럽게 차오른다
+  function iosBar(g, W, H, P, finish, dur) {
+    animate(g, W, H, P, dur, (t) => {
+      const w = easeIO(t) * W;
+      g.fillStyle = P[2]; g.fillRect(0, 0, w, H);
+      g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(0, 0, w, H / 2);
+      g.fillStyle = P[0]; g.fillRect(Math.max(0, w - 3), 0, 3, H);
+    }, finish);
+  }
+  METHODS.iosOk = (g, W, H, P, finish) => iosBar(g, W, H, P, finish, 700);
+  METHODS.iosNo = (g, W, H, P, finish) => iosBar(g, W, H, P, finish, 500);
+
+  // 테마마다 정답 1가지 · 오답 1가지로 고정
   const THEME_FX = {
-    matrix: { ok: ['mxRain', 'mxCode', 'mxGrid', 'mxScan'], no: ['mxGlitch', 'mxCorrupt', 'mxStatic', 'mxDenied'] },
-    dear: { ok: ['dearStars', 'dearHearts', 'dearBubbles', 'dearRibbon'], no: ['dearStitch', 'dearTears', 'dearGingham', 'dearScribble'] },
-    mac: { ok: ['macDither', 'macBrush', 'macBucket', 'macStripes'], no: ['macHatch', 'macCrossHatch', 'macChecker', 'macEraser'] },
-    win: { ok: ['winProgress', 'winCards', 'winPipes', 'winWipe'], no: ['winTrail', 'winError', 'winHourglass', 'winBSOD'] },
-    nature: { ok: ['leafGrow', 'flowerBloom', 'grassGrow', 'sunRays'], no: ['leafFall', 'rainDrops', 'mudSplat', 'thornVines'] },
-    coast: { ok: ['waveRise', 'bubblesUp', 'sandRipple', 'tideIn'], no: ['tideCrash', 'stormRain', 'foamBurst', 'whirlpool'] },
-    ios: { ok: ['bubblesUp', 'waveRise', 'tideIn', 'sandRipple'], no: ['stormRain', 'tideCrash', 'foamBurst', 'whirlpool'] },
-    reel: { ok: ['reelSlash', 'reelStripe', 'reelIris', 'reelCard'], no: ['reelSplatter', 'reelBurn', 'reelScratch', 'reelSplit'] },
+    matrix: { ok: ['mxScan'], no: ['mxGlitch'] },
+    dear: { ok: ['dearHearts'], no: ['dearStitch'] },
+    mac: { ok: ['macDither'], no: ['macCrossHatch'] },
+    win: { ok: ['winProgress'], no: ['winError'] },
+    nature: { ok: ['leafGrow'], no: ['leafFall'] },
+    coast: { ok: ['waveRise'], no: ['tideCrash'] },
+    ios: { ok: ['iosOk'], no: ['iosNo'] },
+    reel: { ok: ['reelSlash'], no: ['reelSplatter'] },
+    noir: { ok: ['reelCard'], no: ['reelBurn'] },
+    veil: { ok: ['reelIris'], no: ['reelSplit'] },
   };
   const THEMED = new Set(Object.values(THEME_FX).flatMap((x) => x.ok.concat(x.no)));
   const lastThemed = { ok: null, no: null };
@@ -590,9 +604,10 @@
     // 채우는 방법: 픽셀(70패턴) 또는 그라데이션·물 스밈·그림 그리기 계열 중 하나 (직전과 다르게)
     let mi; if (forcedMethod != null) { mi = forcedMethod; forcedMethod = null; } else do { mi = (Math.random() * METHOD_POOL.length) | 0; } while (METHOD_POOL.length > 1 && METHOD_POOL[mi] === lastMethod);
     let method = METHOD_POOL[mi]; lastMethod = method;
-    // 매트릭스 테마: 70% 확률로 전용 효과 (정답 = 글자 비가 쌓임, 오답 = 깨지는 글리치)
-    const tfx = THEME_FX[document.documentElement.getAttribute('data-theme')];
-    if (tfx && (forcedMx || Math.random() < 0.7)) method = forcedThemed && tfx[kind].includes(forcedThemed) ? forcedThemed : pickThemed(tfx[kind], kind);
+    const root = document.documentElement, variant = root.getAttribute('data-variant') || '';
+    const key = variant.includes('veil') ? 'veil' : variant.includes('noir') ? 'noir' : root.getAttribute('data-theme');
+    const tfx = THEME_FX[key];
+    if (tfx) method = forcedThemed && tfx[kind].includes(forcedThemed) ? forcedThemed : pickThemed(tfx[kind], kind);
     forcedThemed = null;
     forcedMx = false;
     if (method !== 'pixel') { btn.dataset.pixPattern = method; METHODS[method](g, W, H, P, finish); return; }
