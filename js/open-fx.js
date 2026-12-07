@@ -6,9 +6,17 @@
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const isWin = () => document.documentElement.dataset.theme === 'win';
 
+  // 테마별 등장 방식: 아래 CSS의 .ofx-<종류> 애니메이션을 고른다. 윈도우는 pixels()가 맡는다.
+  function kindOf() {
+    const d = document.documentElement.dataset, v = d.variant || '';
+    if (d.theme === 'reel' && /\bnoir\b/.test(v)) return 'noir';
+    if (d.theme === 'reel' && /\bveil\b/.test(v)) return 'veil';
+    return ({ dear: 'dear', coast: 'coast', ios: 'ios', reel: 'reel', nature: 'nature', mac: 'mac', matrix: 'matrix' })[d.theme] || 'fade';
+  }
   function fade(el) {
-    el.classList.add('ofx');
-    el.addEventListener('animationend', () => el.classList.remove('ofx'), { once: true });
+    const k = kindOf();
+    el.classList.add('ofx', 'ofx-' + k);
+    el.addEventListener('animationend', () => el.classList.remove('ofx', 'ofx-' + k), { once: true });
   }
 
   // 윈도우: 창 모양을 작은 픽셀 조각으로 나눠 사방에서 날아와 제자리에 모인다
