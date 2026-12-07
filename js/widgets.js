@@ -165,7 +165,7 @@
   /* ---------- 4. 엔진 3D (three.js, 처음 보일 때 불러옴) ---------- */
   const ewg = make('engine', '엔진 3D', '<div class="wg-e-tabs">' + ['I2', 'I3', 'I4', 'VT', 'I5', 'I6', 'BM6', 'I8', 'V2', 'V4', 'DV4', 'DV4R', 'V4T', 'V4N', 'VR6', 'V6', 'MB6', 'AU6', 'LX6', 'V8', 'V10', 'V12', 'B4', 'B6', 'W12', 'W16', 'R2', 'FP8', 'P2', 'D4', 'HY4', 'S2', 'RAD', 'OP'].map((n) => { const T = { V4: ['V4', '포르쉐 919식 90° V4 · DOHC · 터보 · MGU-K'], V4T: ['60°V4', '포드 타우누스식 60° V4 · 밸런스 샤프트'], V4N: ['협각V4', '란치아 풀비아식 협각 V4'], VR6: ['VR6', '폭스바겐식 협각 V6'], B4: ['수평4', '수평대향(박서) 4기통'], B6: ['수평6', '포르쉐 911식 수평대향 6기통'], W12: ['W12', '폭스바겐 W12 (VR6 × 2)'], W16: ['W16', '부가티 W16 (VR8 × 2)'], R2: ['로터리', '마쓰다 13B 2로터 방켈'], FP8: ['플랫V8', '페라리 458·GT350식 플랫플레인 V8 (크랭크 0·180·180·0°)'], P2: ['270°I2', '야마하 CP2식 270° 크랭크 병렬2기통'], D4: ['디젤I4', '커먼레일 터보 디젤 직렬4 (압축 착화)'], HY4: ['하이브리드', '프리우스식 애트킨슨 사이클 하이브리드 직렬4'], S2: ['2행정', '2행정 단기통 (스쿠터·예초기) · 크랭크 1회전에 1폭발'], RAD: ['성형9', '9기통 성형(레이디얼) 항공기 엔진'], OP: ['대향피스톤', '융커스식 대향 피스톤 2행정 디젤'], VT: ['VTEC', '혼다 B16B 직렬4 DOHC VTEC (시빅 타입R EK9)'], BM6: ['BMW6', 'BMW B58 직렬6 (BMW는 양산 V6 없음)'], MB6: ['벤츠V6', '메르세데스-벤츠 M276 60° V6'], AU6: ['아우디V6', '아우디 EA839 3.0 TFSI 90° V6'], LX6: ['렉서스V6', '렉서스 2GR-FSE 60° V6'], I2: ['I2', '피아트 트윈에어식 병렬 2기통'], I8: ['I8', '직렬 8기통'], DV4: ['두카티V4', '두카티 파니갈레 V4 1,103cc'], DV4R: ['V4R', '두카티 파니갈레 V4R 998cc'] }[n] || [n, '']; return '<button type="button" class="wg-btn wg-e-tab' + (n === 'V8' ? ' on' : '') + '" data-eng="' + n + '" aria-pressed="' + (n === 'V8') + '"' + (T[1] ? ' title="' + T[1] + '"' : '') + '>' + T[0] + '</button>'; }).join('') + '</div>'
     + '<div class="wg-e-view"><span class="wg-e-hint">끌어서 돌리기 · 휠로 확대</span></div>'
-    + '<div class="wg-e-info"></div><a class="wg-e-wiki" href="#/carwiki/e/V8" title="Car Wiki에서 이 엔진을 쓴 차량 보기">📖 Car Wiki: 이 엔진 차량</a> <button type="button" class="wg-btn wg-e-pop" data-act="epop" title="엔진 3D 화면만 큰 창으로 분리해요. 창을 닫으면 제자리로 돌아와요">⧉ 3D 화면 분리</button><div class="wg-e-order"></div><div class="wg-e-leg"></div><p class="wg-e-note"></p><details class="wg-e-more"><summary>더보기 · 스로틀을 끝까지 열어도 최대 마력이 안 나오는 이유</summary>'
+    + '<div class="wg-e-info"></div><a class="wg-e-wiki" href="#/carwiki/e/V8" title="Car Wiki에서 이 엔진을 쓴 차량 보기">📖 Car Wiki: 이 엔진 차량</a><div class="wg-e-order"></div><div class="wg-e-leg"></div><p class="wg-e-note"></p><details class="wg-e-more"><summary>더보기 · 스로틀을 끝까지 열어도 최대 마력이 안 나오는 이유</summary>'
     + '<p>이 위젯의 엔진은 차에 연결되지 않은 채 중립으로 공회전하는 엔진과 같아요.</p><ol>'
     + '<li><b>버티는 짐이 없어요.</b> 출력은 엔진이 바퀴 같은 무게를 이겨낼 때 나와요. 짐이 없으면 회전이 올라가는 동안만 힘을 쓰고, 목표 회전수에 닿으면 그 회전을 유지할 만큼만 연료를 써요. 실제 차도 주차한 채 가속 페달을 밟으면 최대 마력이 나오지 않아요. 최대 마력은 다이노(차대 동력계)에서 짐을 걸고 재야 나와요.</li>'
     + '<li><b>최대 마력은 정해진 회전수에서만 나와요.</b> 예를 들어 B16B는 8,200rpm에서 182마력이에요. 그보다 낮거나 높으면 출력이 줄어들어요.</li>'
@@ -554,7 +554,7 @@
   /* ---------- 엔진 3D 화면 분리 창: 3D 캔버스만 큰 창으로 꺼낸다(같은 엔진 그대로 — 소리·회전수·비교 모드 유지) ---------- */
   const vwg = make('engview', '엔진 3D 화면', '<div class="wg-v-host"></div>');
   vwg.hidden = true;
-  const vHost = vwg.querySelector('.wg-v-host'), popBtn = ewg.querySelector('[data-act="epop"]');
+  const vHost = vwg.querySelector('.wg-v-host');
   let vMark = null, vUnit = null;
   function popOut(on) {
     if (on === !!vUnit) return;
@@ -571,13 +571,10 @@
       vMark.parentNode.insertBefore(vUnit, vMark); vMark.remove(); vMark = vUnit = null;
       vwg.hidden = true; ewg.classList.remove('e-popped');
     }
-    popBtn.textContent = on ? '⧉ 3D 화면 합치기' : '⧉ 3D 화면 분리';
     ewg.querySelector('[data-act="epop2"]').textContent = on ? '⧉ 합치기' : '⧉ 화면 분리';
     popTip();
-    popBtn.setAttribute('aria-pressed', String(on));
     window.dispatchEvent(new Event('resize'));
   }
-  popBtn.addEventListener('click', () => popOut(!vUnit));
   ewg.querySelector('.dm-wg-ctl').insertAdjacentHTML('afterbegin', '<button type="button" class="dm-wg-m dm-wg-pop" data-act="epop2" aria-label="3D 화면 분리" title="3D 화면만 큰 별도 창으로 분리 / 다시 합치기">⧉ 화면 분리</button>');   // 제목줄에도 둬서 늘 보이게
   ewg.querySelector('[data-act="epop2"]').addEventListener('click', (e) => { e.stopPropagation(); popOut(!vUnit); });
   // ① 3D 화면 모서리 '크게 보기' 단추  ② 화면이 작으면 아래에 안내 띠(×로 닫으면 기억)
