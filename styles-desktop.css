@@ -2161,3 +2161,7 @@ html[data-theme="coast"] .dm-wg-m, html[data-theme="nature"] .dm-wg-m { border-r
 html[data-theme="coast"] .dm-ico-label, html[data-theme="nature"] .dm-ico-label,
 html[data-theme="coast"] .dm-icon.sel, html[data-theme="nature"] .dm-icon.sel,
 html[data-theme="coast"] .dm-icon:hover, html[data-theme="nature"] .dm-icon:hover { border-radius: var(--ios-xs) !important; }
+
+/* 창 등장 효과 (js/open-fx.js): 기본은 페이드인·살짝 확대. 윈도우 테마는 js가 픽셀 조립 효과를 쓴다 */
+@keyframes dmFadeIn { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+.dm-win.ofx, .dm-wg.ofx { animation: dmFadeIn .22s cubic-bezier(.2, .8, .2, 1) both; }
