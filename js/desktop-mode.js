@@ -2530,7 +2530,7 @@
     matrix: { lift: 6, pull: 5, tilt: 0, sc: .04, snap: 1, far: .9, blur: .9, col: '0,255,65', a: .85, glitch: true },
     dear:   { lift: 11, pull: 6, tilt: 8, sc: .08, snap: 0, far: .7, blur: 0, col: '38,48,92', a: .35 },
     coast:  { lift: 9, pull: 4, tilt: 3, sc: .04, snap: 0, far: .8, blur: .9, col: '18,52,84', a: .38, bob: true },
-    ios:    { lift: 0, pull: 0, tilt: 0, sc: 0, snap: 0, far: 0, blur: 0, col: '0,0,0', a: 0 },   // 아이폰: 마우스로 뜨거나 기울지 않고, 호버 애니메이션(motStep)만 한다
+    ios:    { lift: 5, pull: 0, tilt: 0, sc: 0, snap: 0, far: 0, blur: 0, col: '0,0,0', a: 0 },   // 아이폰: 마우스가 가면 살며시 뜨기만 한다(기울기·그림자·움직임 없음)
     nature: { lift: 7, pull: 4, tilt: 4, sc: .03, snap: 0, far: .9, blur: .6, col: '22,40,12', a: .42, sway: true },
     reel:   { lift: 8, pull: 7, tilt: -7, sc: .1, snap: 0, far: 1.1, blur: 0, col: '200,16,46', a: .9 },
     noir:   { lift: 9, pull: 3, tilt: 2, sc: .05, snap: 0, far: 1.2, blur: 1.4, col: '0,0,0', a: .8 },
@@ -2568,6 +2568,10 @@
   };
   const FR = new Map([['09', [6, 8]], ['13', [6, 8]], ['14', [6, 8]], ['17', [6, 8]], ['18', [6, 8]], ['22', [6, 8]], ['01', [8, 6]], ['07', [8, 5]], ['10', [8, 6]], ['11', [8, 5]], ['15', [8, 5]], ['16', [8, 7]], ['21', [8, 8]]]), FRS = ['dear', 'coast', 'nature', 'reel', 'win', 'new', 'matrix'], FRP = new Set();
   const motStep = (el, k) => {
+    if (document.documentElement.dataset.theme === 'ios' && !(document.documentElement.dataset.icons || 'auto').match(/^(?!auto)/)) {   // 아이폰 테마: 아이콘 움직임(회전·진동 등) 없이 살며시 뜨기만
+      el.querySelectorAll('img.dm-px').forEach((im) => { if (im.style.transform) im.style.transform = ''; });
+      el._mo = undefined; return false;
+    }
     let o = el._mo;
     if (o === undefined) {
       const im = el.querySelector('img.dm-px'); const m = im && /-(\d\d)(?:f\d)?\.(?:png|svg)/.exec(im.getAttribute('src'));
