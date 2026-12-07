@@ -407,7 +407,7 @@
       else if (practice.chapter !== 'all' && String(q.chapter_id) !== practice.chapter) return false;
       if (practice.mode === 'wrong') return !!cbt.wrongIds[q.id];
       if (practice.mode === 'bookmark') return !!cbt.bookmarks[q.id];
-      if (practice.mode === 'unsolved') return !cbt.attempts[q.id];
+      if (practice.mode === 'unsolved') return !cbt.attempts[q.id] || q.id === practice.keep;   // 방금 푼 문제는 채점 결과를 보도록 남겨 둔다
       return true;
     });
   }
@@ -452,6 +452,7 @@
           ${q.subj ? `<div class="row" style="gap:8px;margin:6px 0">
               <input class="sp-in" id="pr-subj" style="flex:1" placeholder="${q.subj === 'calc' ? '계산식과 정답' : '정답'}" value="${answered ? esc(a.selected) : ''}" ${answered ? 'disabled' : ''} />
               ${answered ? '' : '<button class="btn sm" data-subj="1">⚡ 채점하기</button>'}</div>` : ''}
+          ${answered ? `<p class="pr-res" style="margin:6px 0 8px;font-weight:700;font-size:15px">${a.correct ? '<span style="color:var(--ok,#1E8E3E)">✓ 정답</span>' : '<span style="color:var(--no,#C5221F)">✗ 오답</span> · 정답 ' + (q.subj ? esc(q.answer) : q.answer + '번')}</p>` : ''}
           ${q.choices.map((c, i) => {
             let cls = '';
             if (answered) {
@@ -501,15 +502,15 @@
     });
 
     view.onchange = (e) => {
-      if (e.target.id === 'pr-ch') { practice.chapter = e.target.value; practice.idx = 0; renderPractice(); }
+      if (e.target.id === 'pr-ch') { practice.chapter = e.target.value; practice.idx = 0; practice.keep = null; renderPractice(); }
     };
     view.onclick = (e) => {
       const t = e.target.closest('button');
       if (!t) return;
       const cur = practiceList()[practice.idx];
-      if (t.dataset.pmode) { practice.mode = t.dataset.pmode; practice.idx = 0; return renderPractice(); }
-      if (t.dataset.pprev) { practice.idx = Math.max(0, practice.idx - 1); return renderPractice(); }
-      if (t.dataset.pnext) { practice.idx = practice.idx + 1; return renderPractice(); }
+      if (t.dataset.pmode) { practice.mode = t.dataset.pmode; practice.idx = 0; practice.keep = null; return renderPractice(); }
+      if (t.dataset.pprev) { practice.idx = Math.max(0, practice.idx - 1); practice.keep = null; return renderPractice(); }
+      if (t.dataset.pnext) { practice.idx = practice.idx + 1; practice.keep = null; return renderPractice(); }
       if (t.dataset.bookmark && cur) {
         const c = ST().cbt;
         if (c.bookmarks[cur.id]) delete c.bookmarks[cur.id]; else c.bookmarks[cur.id] = true;
@@ -521,7 +522,7 @@
         const c = ST().cbt; const ok = subjOk(cur, v); const prev = c.attempts[cur.id] || {};
         c.attempts[cur.id] = { selected: v, correct: ok, ts: Date.now(), srs: STUDY.normSrs(prev.srs) };
         if (ok) delete c.wrongIds[cur.id]; else c.wrongIds[cur.id] = true;
-        STUDY.save();
+        STUDY.save(); practice.keep = cur.id;
         if (window.FEEDBACK) FEEDBACK.grade(ok ? 'ok' : 'no');
         return renderPractice();
       }
@@ -532,7 +533,7 @@
         const prev = c.attempts[cur.id] || {};
         c.attempts[cur.id] = { selected: sel, correct: ok, ts: Date.now(), srs: STUDY.normSrs(prev.srs) };
         if (ok) delete c.wrongIds[cur.id]; else c.wrongIds[cur.id] = true;
-        STUDY.save();
+        STUDY.save(); practice.keep = cur.id;
         return renderPractice();
       }
     };
