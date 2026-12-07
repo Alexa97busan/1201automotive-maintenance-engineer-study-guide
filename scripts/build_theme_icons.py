@@ -243,7 +243,7 @@ def icons(d):
     for i, (y, k) in enumerate(((36, 50), (55, 30), (74, 62))):
         if PH is not None: k = max(24, min(78, k + 20 * math.sin(math.tau * PH / 6 + i * 2.1)))   # 줄칸 손잡이가 이리저리
         b += d.line(26, y, 76, y, ink, 3) + d.rect(k - 5, y - 7, 10, 14, fill=(P['a1'], P['a2'], P['a3'])[i], rx=min(P['rx'], 3), sw=2.4)
-    b += f'<g transform="rotate({0 if PH is None else PH * 40 / 6:.1f} 88 84)"><path d="{gear(88, 84, 26, 19, 9)}" fill="url(#mr)" stroke="{ink}" stroke-width="{d.sw}" stroke-linejoin="round"/>' + d.circ(88, 84, 8, P['paper'][0]) + d.line(88, 84, 88, 78, ink, 2.4) + '</g>'   # 나사(톱니)가 돈다
+    b += f'<g><path d="{gear(88, 84, 26, 19, 9)}" fill="url(#mr)" stroke="{ink}" stroke-width="{d.sw}" stroke-linejoin="round"/>' + d.circ(88, 84, 8, P['paper'][0]) + d.line(88, 84, 88, 78, ink, 2.4) + '</g>'   # 나사(톱니)가 돈다
     I['09'] = b
 
     # 10 이론·PDF: 펼친 책 + PDF 꼬리표

@@ -549,6 +549,12 @@
     if (b.dataset.gact === 'next') { nextG(); return; }
     if (b.dataset.gn !== undefined && gCur && gwg.querySelector('.wg-g-ex').hidden) {
       const ok = b.dataset.gn === gCur.name; gTot++; if (ok) gRight++;
+      try {   // 그림 카드 답도 단원·오답 풀이 집계에 들어가도록 'fig:' 키로 같은 기록에 남긴다
+        const S = window.STUDY, c = S.load().cbt, key = 'fig:' + gCur.img, prev = c.attempts[key] || {};
+        c.attempts[key] = { selected: b.dataset.gn, correct: ok, ts: Date.now(), srs: S.normSrs(prev.srs) };
+        if (ok) delete c.wrongIds[key]; else c.wrongIds[key] = true;
+        S.save();
+      } catch (e) { /* 기록 저장 불가 */ }
       gwg.querySelectorAll('.wg-g-ch button').forEach((x) => { x.disabled = true; if (x.dataset.gn === gCur.name) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
       const ex = gwg.querySelector('.wg-g-ex'); ex.hidden = false; ex.innerHTML = (ok ? '<b class="ok">정답!</b> ' : '<b class="no">아쉬워요.</b> ') + esc(gCur.cap) + ' <small>§' + esc(gCur.sec) + '</small>';
       gwg.querySelector('.wg-g-sc').textContent = gRight + ' / ' + gTot + ' 맞힘';

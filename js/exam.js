@@ -3,6 +3,8 @@
   const ST = () => STUDY.load();
   const DRAFT_KEY = 'study-unified-exam-draft';
   let questions = null;
+  let figN = 0;   // 그림 카드(figcards.json) 수: 전체 집계에 함께 센다
+  fetch('data/figcards.json').then((r) => r.json()).then((j) => { figN = Array.isArray(j) ? j.length : 0; }).catch(() => { /* 그림 카드 없음 */ });
   let chapterTitles = {};
   let sectionPage = {};
   let hints = {}; // data/hints.json: 문항 id -> { w: {보기번호: 틀린 이유}, t: 암기 팁 }
@@ -409,8 +411,13 @@
     if (practice.idx >= list.length) practice.idx = 0;
     const chapterOpts = ['all', MOCK_CH, EXT_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)), questions.some((q) => q.ai) ? [AI_CH].concat(Object.keys(chapterTitles).sort((a, b) => Number(a) - Number(b)).map((c) => 'ai-' + c).filter((c) => questions.some((q) => q.chapter_id === c))) : []);
     const view = document.getElementById('view');
-    const solvedCnt = questions.filter((q) => cbt.attempts[q.id]).length;
-    const okCnt = questions.filter((q) => cbt.attempts[q.id] && cbt.attempts[q.id].correct).length;
+    const solvedCnt0 = questions.filter((q) => cbt.attempts[q.id]).length;
+    const okCnt0 = questions.filter((q) => cbt.attempts[q.id] && cbt.attempts[q.id].correct).length;
+    // 전체 단원일 때는 그림 카드 풀이('fig:' 기록)도 풀이·정답 수와 전체 수에 함께 센다
+    const figKeys = practice.chapter === 'all' ? Object.keys(cbt.attempts).filter((k) => k.indexOf('fig:') === 0) : [];
+    const solvedCnt = solvedCnt0 + figKeys.length;
+    const okCnt = okCnt0 + figKeys.filter((k) => cbt.attempts[k].correct).length;
+    const totalCnt = questions.length + (practice.chapter === 'all' ? figN : 0);
     let body = '<div class="card"><p class="muted">조건에 맞는 문항이 없습니다.</p></div>';
     if (list.length) {
       const q = list[practice.idx];
@@ -457,12 +464,12 @@
       <details class="pr-panel" ${practicePanelOpen() ? 'open' : ''}>
         <summary class="pr-sum">
           <span class="pr-sum-arrow" aria-hidden="true">▸</span>
-          <span>풀이 <b>${solvedCnt}/${questions.length}</b></span><span>오답 <b>${Object.keys(cbt.wrongIds).length}</b></span><span>북마크 <b>${Object.keys(cbt.bookmarks).length}</b></span>
+          <span>풀이 <b>${solvedCnt}/${totalCnt}</b></span><span>오답 <b>${Object.keys(cbt.wrongIds).length}</b></span><span>북마크 <b>${Object.keys(cbt.bookmarks).length}</b></span>
           <span class="pr-sum-filter">${practice.chapter === 'all' ? '전체 단원' : esc(chLabel(practice.chapter))} · ${({ all: '전체', wrong: '오답', bookmark: '북마크', unsolved: '미풀이' })[practice.mode] || '전체'}</span>
           <span class="pr-sum-hint">${practicePanelOpen() ? '접기' : '펼치기'}</span>
         </summary>
       <div class="grid" style="margin-bottom:14px">
-        <div class="card"><div class="label">풀이</div><div class="stat-num">${solvedCnt}/${questions.length}</div><div class="stat-sub">정답 ${okCnt}</div></div>
+        <div class="card"><div class="label">풀이</div><div class="stat-num">${solvedCnt}/${totalCnt}</div><div class="stat-sub">정답 ${okCnt}</div></div>
         <div class="card"><div class="label">오답노트</div><div class="stat-num">${Object.keys(cbt.wrongIds).length}</div></div>
         <div class="card"><div class="label">북마크</div><div class="stat-num">${Object.keys(cbt.bookmarks).length}</div></div>
       </div>

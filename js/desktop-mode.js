@@ -2528,14 +2528,14 @@
     win:    { pixel: true },
     mac:    { lift: 6, pull: 4, tilt: 0, sc: 0, snap: 2, far: 1.0, blur: 0, col: '0,0,0', a: 1 },
     matrix: { lift: 6, pull: 5, tilt: 0, sc: .04, snap: 1, far: .9, blur: .9, col: '0,255,65', a: .85, glitch: true },
-    dear:   { lift: 11, pull: 6, tilt: 8, sc: .08, snap: 0, far: .7, blur: 0, col: '38,48,92', a: .35 },
-    coast:  { lift: 9, pull: 4, tilt: 3, sc: .04, snap: 0, far: .8, blur: .9, col: '18,52,84', a: .38, bob: true },
+    dear:   { lift: 11, pull: 6, tilt: 0, sc: .08, snap: 0, far: .7, blur: 0, col: '38,48,92', a: .35 },
+    coast:  { lift: 9, pull: 4, tilt: 0, sc: .04, snap: 0, far: .8, blur: .9, col: '18,52,84', a: .38, bob: true },
     ios:    { lift: 5, pull: 0, tilt: 0, sc: 0, snap: 0, far: 0, blur: 0, col: '0,0,0', a: 0 },   // 아이폰: 마우스가 가면 살며시 뜨기만 한다(기울기·그림자·움직임 없음)
-    nature: { lift: 7, pull: 4, tilt: 4, sc: .03, snap: 0, far: .9, blur: .6, col: '22,40,12', a: .42, sway: true },
-    reel:   { lift: 8, pull: 7, tilt: -7, sc: .1, snap: 0, far: 1.1, blur: 0, col: '200,16,46', a: .9 },
-    noir:   { lift: 9, pull: 3, tilt: 2, sc: .05, snap: 0, far: 1.2, blur: 1.4, col: '0,0,0', a: .8 },
-    veil:   { lift: 7, pull: 3, tilt: 2, sc: .04, snap: 0, far: 1.0, blur: 1.2, col: '29,78,216', a: .26 },
-    _:      { lift: 8, pull: 4, tilt: 4, sc: .05, snap: 0, far: .9, blur: .8, col: '0,0,0', a: .3 }
+    nature: { lift: 7, pull: 4, tilt: 0, sc: .03, snap: 0, far: .9, blur: .6, col: '22,40,12', a: .42 },
+    reel:   { lift: 8, pull: 7, tilt: 0, sc: .1, snap: 0, far: 1.1, blur: 0, col: '200,16,46', a: .9 },
+    noir:   { lift: 9, pull: 3, tilt: 0, sc: .05, snap: 0, far: 1.2, blur: 1.4, col: '0,0,0', a: .8 },
+    veil:   { lift: 7, pull: 3, tilt: 0, sc: .04, snap: 0, far: 1.0, blur: 1.2, col: '29,78,216', a: .26 },
+    _:      { lift: 8, pull: 4, tilt: 0, sc: .05, snap: 0, far: .9, blur: .8, col: '0,0,0', a: .3 }
   };
   const cfg = () => {
     const d = document.documentElement.dataset, set = d.icons && d.icons !== 'auto' ? d.icons : d.theme;
@@ -2549,8 +2549,8 @@
   const BK = ['23f0', '23f1', '23f2', '23f3', '23f4', '23'], bkPre = new Set();
   // 아이콘별 고유 동작: 마우스가 다가오면(p 0→1) 아이콘 안 그림이 제 기능답게 움직인다. 시험지 펄럭·돋보기 훑기·톱니 회전 등
   const MOT = {
-    '01': (p, t) => `rotate(${(Math.sin(t * 7) * 5 * p).toFixed(2)}deg) translateY(${(-2 * p).toFixed(1)}px)`,                      // 시험지 펄럭
-    '07': (p, t) => `rotate(${(-8 * p + Math.sin(t * 9) * 3 * p).toFixed(2)}deg)`,                                                  // 연필로 쓰듯
+    '01': (p) => `translateY(${(-2 * p).toFixed(1)}px)`,                      // 시험지 펄럭
+    '07': (p) => `translate(${(-2 * p).toFixed(1)}px,${(-1 * p).toFixed(1)}px)`,                                                  // 연필로 쓰듯
     '18': (p, t) => `translate(${(Math.cos(t * 5) * 5 * p).toFixed(1)}px,${(Math.sin(t * 5) * 5 * p).toFixed(1)}px)`,                // 돋보기가 훑는다
     '20': (p, t) => `scale(${(1 + .06 * p).toFixed(3)},${(1 - Math.abs(Math.sin(t * 8)) * .09 * p).toFixed(3)})`,                    // 계산기 키 누르듯 눌림
     '19': (p) => `perspective(260px) rotateY(${(-32 * p).toFixed(1)}deg)`,                                                          // 노트 쪽 넘김
@@ -2559,12 +2559,12 @@
     '10': (p) => `perspective(260px) rotateY(${(-32 * p).toFixed(1)}deg)`,
     '12': (p, t) => `translateX(${(Math.sin(t * 22) * 2 * p).toFixed(1)}px)`,                                                       // 회로 떨림
     '17': (p, t) => `translateX(${(Math.sin(t * 22) * 2 * p).toFixed(1)}px)`,
-    '09': (p, t) => `rotate(${(p * 120 + t * 40 * p).toFixed(1)}deg)`,                                                               // 설정 톱니 회전
-    '13': (p) => `rotate(${(p * 360).toFixed(1)}deg)`,                                                                              // 테마 전환 한 바퀴
+    '09': (p) => `scale(${(1 + .05 * p).toFixed(3)})`,                                                               // 설정 톱니 회전
+    '13': (p) => `scale(${(1 + .05 * p).toFixed(3)})`,                                                                              // 테마 전환 한 바퀴
     '14': (p, t) => `scale(${(1 + .2 * p + Math.sin(t * 6) * .03 * p).toFixed(3)})`,                                                 // 글자 크기 커짐
     '22': (p, t) => `translate(${(Math.sin(t * 61) * 1.6 * p).toFixed(1)}px,${(Math.cos(t * 53) * 1.6 * p).toFixed(1)}px)`,        // 엔진 시동 진동
     '15': (p) => `perspective(240px) rotateX(${(-26 * p).toFixed(1)}deg)`,                                                          // 폴더 열림
-    '16': (p, t) => `rotate(${(Math.sin(t * 6) * 6 * p).toFixed(2)}deg)`,                                                           // 메모 흔들
+    '16': (p) => `translateY(${(-2 * p).toFixed(1)}px)`,                                                           // 메모 흔들
   };
   const FR = new Map([['09', [6, 8]], ['13', [6, 8]], ['14', [6, 8]], ['17', [6, 8]], ['18', [6, 8]], ['22', [6, 8]], ['01', [8, 6]], ['07', [8, 5]], ['10', [8, 6]], ['11', [8, 5]], ['15', [8, 5]], ['16', [8, 7]], ['21', [8, 8]]]), FRS = ['dear', 'coast', 'nature', 'reel', 'win', 'new', 'matrix'], FRP = new Set();
   const motStep = (el, k) => {
