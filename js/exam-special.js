@@ -108,7 +108,7 @@
     if (graded) {
       const v = verdict(q, h);
       const subj = !['mc', 'ox', 'match'].includes(q.type);
-      gradeHtml = `<div class="answer-line">${v === null ? '직접 판정해 주세요' : v ? '<span class="verdict v-ok">✓ 맞았습니다</span>' : '<span class="verdict v-no">✗ 틀렸습니다</span>'}${subj ? ` · 내 답: ${esc(answerText(q, a))}` : ''}</div>
+      gradeHtml = `<div class="answer-line">${v === null ? '직접 판정해 주세요' : v ? '<span class="verdict v-ok">맞았습니다</span>' : '<span class="verdict v-no">틀렸습니다</span>'}${subj ? ` · 내 답: ${esc(answerText(q, a))}` : ''}</div>
         <div class="answer-line">정답: <span class="ans">${correctText(q)}</span></div>
         <div class="explain"><p style="white-space:pre-line">${esc(q.explanation)}</p></div>
         ${subj ? `<div class="row" style="margin-top:8px;gap:6px"><span class="muted">채점 고치기</span>

@@ -253,7 +253,7 @@
       if (graded) cls = i + 1 === Number(q.answer) ? 'ok' : (myPick === i + 1 ? 'no-ok' : '');
       return `<button class="choice ${cls}" data-choice="${i + 1}" ${graded ? 'disabled' : ''}><span class="no">${i + 1}</span><span class="txt">${esc(c)}</span></button>`;
     }).join('');
-    const gradeHtml = graded ? `<div class="answer-line">정답: <span class="ans">${q.answer}</span> · ${myPick === Number(q.answer) ? '<span class="verdict v-ok">✓ 맞았습니다</span>' : '<span class="verdict v-no">✗ 틀렸습니다</span>'}</div>
+    const gradeHtml = graded ? `<div class="answer-line">정답: <span class="ans">${q.answer}</span> · ${myPick === Number(q.answer) ? '<span class="verdict v-ok">맞았습니다</span>' : '<span class="verdict v-no">틀렸습니다</span>'}</div>
         <div class="explain"><p>${esc(q.explanation)}</p></div>${hintHtml(q, myPick)}` : '';
     view.innerHTML = `
       <div class="page-title"><span class="label">${no}회 · ${list.length}문항 · 진행 중</span>실전 모의고사 ${no}회</div>
@@ -460,7 +460,7 @@
             }
             return `<button class="choice ${cls}" data-pick="${i + 1}" ${answered ? 'disabled' : ''}><span class="no">${i + 1}</span><span class="txt">${esc(c)}</span></button>`;
           }).join('')}
-          ${answered ? `<div class="answer-line">정답: <span class="ans">${q.subj ? esc(q.answer) : (q.ai || q.mock) && q.choices.length === 2 && q.choices[0] === 'O' ? q.choices[q.answer - 1] : q.answer}</span> · ${a.correct ? '<span class="verdict v-ok">✓ 맞았습니다</span>' : '<span class="verdict v-no">✗ 틀렸습니다</span>'}</div>
+          ${answered ? `<div class="answer-line">정답: <span class="ans">${q.subj ? esc(q.answer) : (q.ai || q.mock) && q.choices.length === 2 && q.choices[0] === 'O' ? q.choices[q.answer - 1] : q.answer}</span> · ${a.correct ? '<span class="verdict v-ok">맞았습니다</span>' : '<span class="verdict v-no">틀렸습니다</span>'}</div>
             <div class="explain"><p>${esc(q.explanation)}</p></div>${hintHtml(q, a.selected)}` : ''}
           <div class="row" style="margin-top:14px">
             ${q.section_id ? `<a class="btn sm" href="${theoryPdfHref(q.section_id)}" data-theory-win="이론 ${esc(q.section_id)}">이론 ${esc(q.section_id)}</a>` : ''}
