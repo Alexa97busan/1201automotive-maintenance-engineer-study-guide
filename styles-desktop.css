@@ -2111,8 +2111,8 @@ html[data-theme="reel"] .wg-e-pop-ov { border-radius: 0; background: #111; color
 .dm-wg-engine.dm-wg-maxi > .dm-wg-b { overflow-y: auto; }
 
 /* 아이폰 테마: 위젯은 밝은 하늘빛 그레이(아이폰 설정 밝은 배경 느낌), 글자는 진한 남색. 시계 카드만 어두운 바탕이라 흰 글자 유지 */
-html[data-theme="ios"] .dm-wg-h { color: #14202F; text-shadow: 0 1px 0 rgba(255,255,255,.6); }
-html[data-theme="ios"] .dm-wg-h .dm-wg-m, html[data-theme="ios"] .dm-wg-h .dm-wg-x { color: #14202F; }
+html[data-theme="ios"] .dm-wg-h { color: #FFFFFF; text-shadow: 0 -1px 0 rgba(0,0,0,.55); }
+html[data-theme="ios"] .dm-wg-h .dm-wg-m, html[data-theme="ios"] .dm-wg-h .dm-wg-x { color: #FFFFFF; text-shadow: 0 -1px 0 rgba(0,0,0,.55); }
 html[data-theme="ios"] .dm-wg .wg-e-tab { color: #1B2636; }
 html[data-theme="ios"] .dm-wg .wg-e-hint, html[data-theme="ios"] .dm-wg .wg-e-view .wg-e-hint { color: #FFFFFF; }
 html[data-theme="ios"] .dm-wg .wg-btn { color: #FFFFFF; }
