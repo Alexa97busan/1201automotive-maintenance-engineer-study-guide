@@ -2118,9 +2118,8 @@ html[data-theme="ios"] .dm-wg .wg-e-hint, html[data-theme="ios"] .dm-wg .wg-e-vi
 html[data-theme="ios"] .dm-wg .wg-btn { color: #FFFFFF; }
 
 /* 바다·나무 테마: 아이폰식 곡률. 창·카드·버튼 모서리를 크게 둥글리고, 지원 브라우저(Chrome 등)에서는 squircle(부드러운 곡선)로 */
-html[data-theme="coast"] .dm-wg, html[data-theme="nature"] .dm-wg { border-radius: 24px; overflow: hidden; }
-html[data-theme="coast"] .dm-wg, html[data-theme="nature"] .dm-wg { corner-shape: squircle; }
-html[data-theme="coast"] .dm-wg-h, html[data-theme="nature"] .dm-wg-h { border-radius: 24px 24px 0 0; }
+/* 창 곡률: 바깥 창만 둥글리고, 제목줄은 창 안쪽에서 잘리게 둔다(제목줄에 따로 곡률을 주면 테두리 안쪽에 흰 선이 겹쳐 보임) */
+html[data-theme="coast"] .dm-wg, html[data-theme="nature"] .dm-wg { border-radius: 20px; overflow: hidden; }
 html[data-theme="coast"] .wg-ch, html[data-theme="nature"] .wg-ch { border-radius: 16px; corner-shape: squircle; }
 html[data-theme="coast"] .wg-btn, html[data-theme="nature"] .wg-btn { border-radius: 999px; corner-shape: squircle; }
 html[data-theme="coast"] .dm-wg .wg-t-card, html[data-theme="nature"] .dm-wg .wg-t-card { border-radius: 20px; corner-shape: squircle; }
