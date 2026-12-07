@@ -2184,3 +2184,54 @@ html[data-theme="coast"] .dm-icon:hover, html[data-theme="nature"] .dm-icon:hove
 .dm-win.ofx-mac, .dm-wg.ofx-mac { animation: ofxMac .26s cubic-bezier(.2, .7, .3, 1) both; }
 .dm-win.ofx-noir, .dm-wg.ofx-noir { animation: ofxNoir .6s cubic-bezier(.4, 0, .2, 1) both; }
 .dm-win.ofx-veil, .dm-wg.ofx-veil { animation: ofxVeil .5s ease-out both; }
+
+/* 정답·오답 표시 애니메이션: 테마마다 다르게 (선택지의 ✓/✗ 표시와 "맞았습니다/틀렸습니다" 표시). 마스크 모양은 공통, 색과 움직임은 테마별 */
+.choice.ok, .choice.no-ok, .verdict.v-ok, .verdict.v-no { position: relative; }
+.choice.ok::before, .choice.no-ok::before { content: ""; position: absolute; right: 14px; top: 50%; width: 1.3em; height: 1.3em; margin-top: -.65em; background: currentColor; pointer-events: none; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
+.verdict.v-ok::before, .verdict.v-no::before { content: ""; display: inline-block; width: 1em; height: 1em; margin-right: .25em; vertical-align: -.14em; background: currentColor; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
+.choice.ok::before, .verdict.v-ok::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.8l5 5L20 6' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.8l5 5L20 6' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.choice.no-ok::before, .verdict.v-no::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6L18 18M18 6L6 18' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6L18 18M18 6L6 18' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E"); }
+html[data-theme="dear"] .choice.ok::before, html[data-theme="dear"] .verdict.v-ok::before { background: #3BAA7A; animation: ckDearOk .5s cubic-bezier(.3,1.4,.5,1) both; }
+html[data-theme="dear"] .choice.no-ok::before, html[data-theme="dear"] .verdict.v-no::before { background: #E0557A; animation: ckDearNo .55s cubic-bezier(.3,1.2,.5,1) both; }
+html[data-theme="coast"] .choice.ok::before, html[data-theme="coast"] .verdict.v-ok::before { background: #2D8CC8; animation: ckCoastOk .7s ease-out both; }
+html[data-theme="coast"] .choice.no-ok::before, html[data-theme="coast"] .verdict.v-no::before { background: #E0785A; animation: ckCoastNo .6s ease-out both; }
+html[data-theme="nature"] .choice.ok::before, html[data-theme="nature"] .verdict.v-ok::before { background: #6C963C; animation: ckNatureOk .8s ease-out both; }
+html[data-theme="nature"] .choice.no-ok::before, html[data-theme="nature"] .verdict.v-no::before { background: #B5552E; animation: ckNatureNo .8s ease-in-out both; }
+html[data-theme="ios"] .choice.ok::before, html[data-theme="ios"] .verdict.v-ok::before { background: #2FB34A; animation: ckIosOk .4s cubic-bezier(.2,.9,.3,1.2) both; }
+html[data-theme="ios"] .choice.no-ok::before, html[data-theme="ios"] .verdict.v-no::before { background: #E0463A; animation: ckIosNo .4s cubic-bezier(.2,.9,.3,1.2) both; }
+html[data-theme="win"] .choice.ok::before, html[data-theme="win"] .verdict.v-ok::before { background: #008000; animation: ckWinOk .42s steps(6,end) both; }
+html[data-theme="win"] .choice.no-ok::before, html[data-theme="win"] .verdict.v-no::before { background: #FF0000; animation: ckWinNo .5s steps(1,end) both; }
+html[data-theme="mac"] .choice.ok::before, html[data-theme="mac"] .verdict.v-ok::before { background: #000000; animation: ckMacOk .4s steps(1,end) both; }
+html[data-theme="mac"] .choice.no-ok::before, html[data-theme="mac"] .verdict.v-no::before { background: #000000; animation: ckMacNo .4s steps(1,end) both; }
+html[data-theme="matrix"] .choice.ok::before, html[data-theme="matrix"] .verdict.v-ok::before { background: #00FF41; animation: ckMatrixOk .6s steps(10,end) both; }
+html[data-theme="matrix"] .choice.no-ok::before, html[data-theme="matrix"] .verdict.v-no::before { background: #5CCB6B; animation: ckMatrixNo .6s steps(8,end) both; }
+html[data-theme="matrix"] .choice.ok::before,html[data-theme="matrix"] .verdict.v-ok::before{filter:drop-shadow(0 0 3px #00FF41) drop-shadow(0 0 6px rgba(0,255,65,.6))}
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .choice.ok::before, html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .verdict.v-ok::before { background: #FFD400; animation: ckReelOk .32s ease-in both; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .choice.no-ok::before, html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .verdict.v-no::before { background: #E10600; animation: ckReelNo .32s ease-in both; }
+html[data-theme="reel"] .choice.no-ok::before,html[data-theme="reel"] .verdict.v-no::before{filter:drop-shadow(0 0 3px #E10600)}
+html[data-variant~="noir"] .choice.ok::before, html[data-variant~="noir"] .verdict.v-ok::before { background: #E8CA48; animation: ckNoirOk .5s cubic-bezier(.3,.8,.3,1) both; }
+html[data-variant~="noir"] .choice.no-ok::before, html[data-variant~="noir"] .verdict.v-no::before { background: #C8102E; animation: ckNoirNo .5s ease-out both; }
+html[data-variant~="noir"] .choice.ok::before{filter:drop-shadow(0 0 4px rgba(232,202,72,.8))}
+html[data-variant~="veil"] .choice.ok::before, html[data-variant~="veil"] .verdict.v-ok::before { background: #0A0A0A; animation: ckVeilOk .55s ease-out both; }
+html[data-variant~="veil"] .choice.no-ok::before, html[data-variant~="veil"] .verdict.v-no::before { background: #B3122E; animation: ckVeilNo .5s ease-out both; }
+/* 키프레임 */
+@keyframes ckDearOk{0%{transform:scale(0) rotate(-40deg)}55%{transform:scale(1.35) rotate(8deg)}75%{transform:scale(.92) rotate(-3deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes ckDearNo{0%{transform:scale(0) rotate(30deg)}50%{transform:scale(1.3) rotate(-10deg)}65%{transform:rotate(8deg)}80%{transform:rotate(-5deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes ckCoastOk{0%{clip-path:inset(0 100% 0 0);transform:scale(.7);filter:drop-shadow(0 0 0 rgba(45,140,200,.8))}60%{filter:drop-shadow(0 0 7px rgba(45,140,200,.9))}100%{clip-path:inset(0 0 0 0);transform:none;filter:drop-shadow(0 0 0 transparent)}}
+@keyframes ckCoastNo{0%{transform:translateY(-12px) scale(.8);opacity:0}50%{transform:translateY(3px) scale(1.1);opacity:1}70%{transform:translateY(-1px)}100%{transform:none;opacity:1}}
+@keyframes ckNatureOk{0%{clip-path:inset(100% 0 0 0);transform:rotate(-8deg)}60%{transform:rotate(5deg)}80%{transform:rotate(-2deg)}100%{clip-path:inset(0 0 0 0);transform:none}}
+@keyframes ckNatureNo{0%{transform:none;opacity:1}30%{transform:rotate(-14deg)}60%{transform:rotate(9deg)}80%{transform:rotate(-4deg)}100%{transform:rotate(0) scale(.94);opacity:.85}}
+@keyframes ckIosOk{0%{transform:scale(.35);opacity:0}60%{transform:scale(1.14);opacity:1}100%{transform:scale(1)}}
+@keyframes ckIosNo{0%{transform:scale(.35);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+@keyframes ckWinOk{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes ckWinNo{0%{opacity:0}20%{opacity:1}40%{opacity:0}60%{opacity:1}80%{opacity:0}100%{opacity:1}}
+@keyframes ckMacOk{0%{opacity:0}25%{opacity:1;filter:invert(1)}50%{filter:none}75%{filter:invert(1)}100%{opacity:1;filter:none}}
+@keyframes ckMacNo{0%{opacity:1}25%{opacity:0}50%{opacity:1}75%{opacity:0}100%{opacity:1}}
+@keyframes ckMatrixOk{0%{opacity:0;transform:translateX(-6px)}15%{opacity:1;transform:translateX(3px)}25%{opacity:.2}40%{opacity:1;transform:translateX(-2px)}55%{transform:none}100%{opacity:1;transform:none}}
+@keyframes ckMatrixNo{0%{opacity:0}10%{opacity:1;transform:translateX(4px)}20%{transform:translateX(-4px)}30%{transform:none;opacity:.35}45%{opacity:1}100%{opacity:1}}
+@keyframes ckReelOk{0%{transform:scale(2.4);opacity:0}45%{transform:scale(.9);opacity:1}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes ckReelNo{0%{transform:scale(2.4);opacity:0}45%{transform:scale(.9);opacity:1}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes ckNoirOk{0%{transform:rotate(-25deg) scale(1.8);opacity:0}50%{transform:rotate(4deg) scale(.92);opacity:1}100%{transform:rotate(0) scale(1)}}
+@keyframes ckNoirNo{from{clip-path:inset(0 100% 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes ckVeilOk{from{clip-path:inset(0 100% 0 0);filter:blur(1.5px)}to{clip-path:inset(0 0 0 0);filter:blur(0)}}
+@keyframes ckVeilNo{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
