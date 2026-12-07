@@ -64,44 +64,58 @@
     })(t0);
   }
 
-  // 매트릭스: 창 위로 초록 글자 비가 내리고, 비가 지나간 자리부터 창이 나타난다
+  // 매트릭스: 창은 검은 막에 가려져 있다가, 열 한 줄(레인)마다 글자 줄기가 내려가며 그 자리만 창이 드러난다.
+  // 드러나는 순간 가로 잘림·밀림(글리치)을 섞고, 끝나면 막을 걷는다.
   function rain(el) {
     const r = el.getBoundingClientRect();
     if (r.width < 40 || r.height < 40) return fade(el);
-    const k = 'matrix';
-    el.classList.add('ofx', 'ofx-' + k);
-    el.addEventListener('animationend', () => el.classList.remove('ofx', 'ofx-' + k), { once: true });
-    const dpr = Math.min(window.devicePixelRatio || 1, 2), C = 12, DUR = 1100;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), C = 12, W = Math.round(r.width), H = Math.round(r.height), DUR = 1300;
     const cv = document.createElement('canvas');
-    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-    cv.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none;z-index:99999`;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cv.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${W}px;height:${H}px;pointer-events:none;z-index:99999`;
     const ctx = cv.getContext('2d');
     ctx.scale(dpr, dpr);
     ctx.font = '13px monospace'; ctx.textBaseline = 'top';
     const chars = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ0123456789ABCDEFZ';
     const pick = () => chars[Math.floor(Math.random() * chars.length)];
     const cols = [];
-    for (let x = 0; x < r.width; x += C) {
-      cols.push({ x, y: -Math.random() * r.height * .9, v: 90 + Math.random() * 170, len: 6 + Math.floor(Math.random() * 9), g: [] });
+    for (let x = 0; x < W; x += C) {
+      const head0 = -Math.random() * H * .35;
+      cols.push({ x, head: head0, v: H * 1.35 * (1 + Math.random() * .3), len: 6 + Math.floor(Math.random() * 9), g: [] });
     }
     document.body.appendChild(cv);
     const t0 = performance.now();
-    let last = t0;
+    let last = t0, nextGlitch = 0, wobble = 0;
     (function frame(now) {
       const dt = Math.min(.05, (now - last) / 1000); last = now;
-      ctx.clearRect(0, 0, r.width, r.height);
+      const t = now - t0;
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);            // 아직 안 드러난 곳은 검은 막
       for (const c of cols) {
-        c.y += c.v * dt;
-        if (c.y - c.len * C > r.height) { c.y = -Math.random() * r.height * .4; c.v = 90 + Math.random() * 170; c.len = 6 + Math.floor(Math.random() * 9); }
-        for (let i = 0; i < c.len; i++) {
-          const yy = c.y - i * C;
-          if (yy < -C || yy > r.height) continue;
-          ctx.fillStyle = i === 0 ? '#E6FFE9' : `rgba(0,255,65,${Math.max(.08, (1 - i / c.len) * .85).toFixed(2)})`;
+        c.head += c.v * dt;
+        const h = Math.max(0, Math.min(H, c.head));
+        ctx.clearRect(c.x, 0, C, h);                               // 레인이 지나간 자리는 창이 보인다
+        for (let i = 0; i < c.len; i++) {                          // 레인 줄기(머리는 밝게, 꼬리는 흐리게)
+          const yy = c.head - i * C;
+          if (yy < -C || yy > H) continue;
+          ctx.fillStyle = i === 0 ? '#E6FFE9' : `rgba(0,255,65,${Math.max(.1, (1 - i / c.len) * .9).toFixed(2)})`;
           ctx.fillText(Math.random() < .25 ? pick() : (c.g[i] || (c.g[i] = pick())), c.x, yy);
         }
       }
-      if (now - t0 < DUR) return requestAnimationFrame(frame);
-      cv.remove();
+      // 글리치: 가로 조각을 옆으로 밀고, 창 자체도 잠깐 떨리게
+      if (t > nextGlitch && t < DUR - 150 && Math.random() < .5) {
+        nextGlitch = t + 70 + Math.random() * 120;
+        for (let k = 0; k < 2 + Math.floor(Math.random() * 3); k++) {
+          const y = Math.random() * H, bh = 2 + Math.random() * 10, dx = (Math.random() - .5) * 46;
+          ctx.drawImage(cv, 0, y * dpr, cv.width, bh * dpr, dx, y, W, bh);
+        }
+        wobble = (Math.random() - .5) * 8;
+        el.style.transform = `translateX(${wobble.toFixed(1)}px)`;
+        el.style.filter = Math.random() < .5 ? 'hue-rotate(70deg) brightness(1.25)' : 'saturate(2.2) contrast(1.2)';
+      } else if (t > nextGlitch - 40) {
+        el.style.transform = ''; el.style.filter = '';
+      }
+      if (t < DUR) return requestAnimationFrame(frame);
+      cv.remove(); el.style.transform = ''; el.style.filter = '';
     })(t0);
   }
 
