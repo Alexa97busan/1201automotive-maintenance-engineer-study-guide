@@ -2116,3 +2116,15 @@ html[data-theme="ios"] .dm-wg-h .dm-wg-m, html[data-theme="ios"] .dm-wg-h .dm-wg
 html[data-theme="ios"] .dm-wg .wg-e-tab { color: #1B2636; }
 html[data-theme="ios"] .dm-wg .wg-e-hint, html[data-theme="ios"] .dm-wg .wg-e-view .wg-e-hint { color: #FFFFFF; }
 html[data-theme="ios"] .dm-wg .wg-btn { color: #FFFFFF; }
+
+/* 바다·나무 테마: 아이폰식 곡률. 창·카드·버튼 모서리를 크게 둥글리고, 지원 브라우저(Chrome 등)에서는 squircle(부드러운 곡선)로 */
+html[data-theme="coast"] .dm-wg, html[data-theme="nature"] .dm-wg { border-radius: 24px; overflow: hidden; }
+html[data-theme="coast"] .dm-wg, html[data-theme="nature"] .dm-wg { corner-shape: squircle; }
+html[data-theme="coast"] .dm-wg-h, html[data-theme="nature"] .dm-wg-h { border-radius: 24px 24px 0 0; }
+html[data-theme="coast"] .wg-ch, html[data-theme="nature"] .wg-ch { border-radius: 16px; corner-shape: squircle; }
+html[data-theme="coast"] .wg-btn, html[data-theme="nature"] .wg-btn { border-radius: 999px; corner-shape: squircle; }
+html[data-theme="coast"] .dm-wg .wg-t-card, html[data-theme="nature"] .dm-wg .wg-t-card { border-radius: 20px; corner-shape: squircle; }
+html[data-theme="coast"] .dm-wg .wg-g-pic, html[data-theme="nature"] .dm-wg .wg-g-pic { border-radius: 18px; corner-shape: squircle; }
+html[data-theme="coast"] .dm-wg-engine .wg-e-view, html[data-theme="nature"] .dm-wg-engine .wg-e-view { border-radius: 18px; corner-shape: squircle; }
+html[data-theme="coast"] .dm-wg .wg-c-form input, html[data-theme="nature"] .dm-wg .wg-c-form input { border-radius: 12px; }
+html[data-theme="coast"] .dm-wg .wg-c-out, html[data-theme="nature"] .dm-wg .wg-c-out { border-radius: 16px; }
