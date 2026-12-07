@@ -2104,3 +2104,8 @@ html[data-theme="reel"] .wg-e-pop-ov { border-radius: 0; background: #111; color
 .wg-e-pop-tip[hidden] { display: none; }
 .wg-e-pop-tip span { flex: 1; }
 .wg-e-pop-tip button { cursor: pointer; font: inherit; font-size: 11px; padding: 1px 7px; }
+
+/* 엔진 창이 화면보다 길면 창 안에서 스크롤 */
+.dm-wg-engine { display: flex; flex-direction: column; }
+.dm-wg-engine > .dm-wg-b { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+.dm-wg-engine.dm-wg-maxi > .dm-wg-b { overflow-y: auto; }

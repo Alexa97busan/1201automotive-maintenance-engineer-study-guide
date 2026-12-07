@@ -612,7 +612,16 @@
       if (!p) y += el.offsetHeight + GAP;
     });
     dwg.hidden = ewg.hidden || !ewg.classList.contains('e-dyno');
+    fitEng();
   }
+  // 엔진 창이 화면보다 길면 잘리지 않게 창 안에서 스크롤: 창 아래쪽을 화면 끝에 맞춘다
+  function fitEng() {
+    if (isPhone() || ewg.parentNode !== layer || ewg.classList.contains('dm-wg-maxi')) { ewg.style.maxHeight = ''; ewg.classList.remove('e-scroll'); return; }
+    const top = ewg.offsetTop, mh = Math.max(220, window.innerHeight - top - 8);
+    ewg.style.maxHeight = mh + 'px'; ewg.classList.toggle('e-scroll', ewg.scrollHeight > mh + 1 || ewg.querySelector('.dm-wg-b').scrollHeight > ewg.querySelector('.dm-wg-b').clientHeight + 1);
+  }
+  layer.addEventListener('pointerup', () => requestAnimationFrame(fitEng));
+  new ResizeObserver(() => fitEng()).observe(ewg);
   const barBtn = document.getElementById('dmWidgets');   // 아래 작업표시줄의 켜고 끄기 단추
   const isPhone = () => document.documentElement.classList.contains('dm-phone') || window.innerWidth <= 760;
   // 폰 화면: 위젯은 위에서 내려오는 판(알림 센터처럼)으로 연다. 단추·바깥 빈 곳·×로 닫는다
