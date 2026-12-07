@@ -1,12 +1,15 @@
-/* 창·위젯이 나타날 때의 등장 효과.
- * 기본(모든 테마): 살짝 작은 상태에서 페이드인·확대. 윈도우 테마: 픽셀이 흩어져 있다가 모여서 창이 생긴다.
- * 움직임 줄이기 설정이 켜져 있으면 아무 효과 없이 바로 나온다. 창을 만드는 코드는 건드리지 않고, DOM 변화를 보고 실행한다.
+/* 창·위젯이 나타날 때의 등장 효과 (테마별).
+ * 기본: 페이드인·확대 계열(테마마다 다름). 윈도우: 픽셀 조각이 모여 창이 생김. 매트릭스: 검은 막이 레인을 따라 걷히며 창이 드러나고, 글리치가 섞임.
+ * 움직임 줄이기 설정이면 효과 없이 바로 나온다. 창을 만드는 코드는 건드리지 않고 DOM 변화를 보고 실행한다.
+ * 부하 관리: 효과는 창 크기만큼만 그리고(전체 화면 캔버스 X), 페이지를 처음 열 때(1.5초)는 가벼운 페이드만 쓴다.
  */
 (function () {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const isWin = () => document.documentElement.dataset.theme === 'win';
+  const BOOT_MS = 1500;
+  const booting = () => performance.now() < BOOT_MS;
 
-  // 테마별 등장 방식: 아래 CSS의 .ofx-<종류> 애니메이션을 고른다. 윈도우는 pixels()가 맡는다.
+  // 테마별 등장 방식: 아래 CSS의 .ofx-<종류> 애니메이션을 고른다.
   function kindOf() {
     const d = document.documentElement.dataset, v = d.variant || '';
     if (d.theme === 'reel' && /\bnoir\b/.test(v)) return 'noir';
@@ -18,111 +21,106 @@
     el.classList.add('ofx', 'ofx-' + k);
     el.addEventListener('animationend', () => el.classList.remove('ofx', 'ofx-' + k), { once: true });
   }
-
-  // 윈도우: 창 모양을 작은 픽셀 조각으로 나눠 사방에서 날아와 제자리에 모인다
-  function pixels(el) {
-    const r = el.getBoundingClientRect();
-    if (r.width < 40 || r.height < 40) return;
-    const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const S = 8;                                    // 조각 크기(px)
+  // 캔버스를 창 주변(여유 pad)만큼만 만든다. 화면 전체 캔버스는 쓰지 않는다.
+  function overlay(r, pad) {
+    const L = Math.max(0, r.left - pad), T = Math.max(0, r.top - pad);
+    const R = Math.min(window.innerWidth, r.right + pad), B = Math.min(window.innerHeight, r.bottom + pad);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cv = document.createElement('canvas');
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;z-index:99999`;
+    cv.width = Math.round((R - L) * dpr); cv.height = Math.round((B - T) * dpr);
+    cv.style.cssText = `position:fixed;left:${L}px;top:${T}px;width:${R - L}px;height:${B - T}px;pointer-events:none;z-index:99999`;
     const ctx = cv.getContext('2d');
     ctx.scale(dpr, dpr);
-    const cells = [];
+    return { cv, ctx, L, T, W: R - L, H: B - T, dpr };
+  }
+
+  // 윈도우: 창을 작은 픽셀 조각으로 나눠 사방에서 날아와 제자리에 모인다
+  function pixels(el) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 40 || r.height < 40) return fade(el);
+    const S = 10, PAD = 150, o = overlay(r, PAD), dur = 640, cells = [];
     for (let y = 0; y < r.height; y += S) {
       for (let x = 0; x < r.width; x += S) {
-        const top = y < 22;                         // 제목줄은 남색, 나머지는 윈도우 회색(모서리 밝기 차이 포함)
+        const top = y < 24;
         const edge = x < S || y < S * 2;
         const col = top ? (x > r.width * .75 ? '#C0C0C0' : '#000080') : (edge ? '#FFFFFF' : (x > r.width - S * 2 || y > r.height - S * 2 ? '#808080' : '#C0C0C0'));
-        const tx = r.left + x, ty = r.top + y;
-        const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 260;
-        cells.push({ col, tx, ty, sx: tx + Math.cos(a) * d, sy: ty + Math.sin(a) * d, t0: Math.random() * 260, s: S });
+        const tx = r.left + x - o.L, ty = r.top + y - o.T;
+        const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 90;
+        cells.push({ col, tx, ty, sx: tx + Math.cos(a) * d, sy: ty + Math.sin(a) * d, t0: Math.random() * 240 });
       }
     }
-    el.style.visibility = 'hidden';
-    document.body.appendChild(cv);
-    const DUR = 620, t0 = performance.now();
-    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    document.body.appendChild(o.cv);
+    const t0 = performance.now(), ease = (t) => 1 - Math.pow(1 - t, 3);
     (function frame(now) {
       const t = now - t0;
-      ctx.clearRect(0, 0, W, H);
-      let done = true;
+      o.ctx.clearRect(0, 0, o.W, o.H);
       for (const c of cells) {
-        const k = Math.max(0, Math.min(1, (t - c.t0) / (DUR - 260)));
-        if (k < 1) done = false;
+        const k = Math.max(0, Math.min(1, (t - c.t0) / (dur - 240)));
+        if (k <= 0) continue;
         const e = ease(k);
-        const x = c.sx + (c.tx - c.sx) * e, y = c.sy + (c.ty - c.sy) * e;
-        ctx.globalAlpha = k <= 0 ? 0 : Math.min(1, k * 2.5);
-        ctx.fillStyle = c.col;
-        ctx.fillRect(Math.round(x), Math.round(y), c.s, c.s);
+        o.ctx.fillStyle = c.col;
+        o.ctx.fillRect(Math.round(c.sx + (c.tx - c.sx) * e), Math.round(c.sy + (c.ty - c.sy) * e), S, S);
       }
-      if (!done && t < DUR + 200) return requestAnimationFrame(frame);
-      cv.remove();
-      el.style.visibility = '';
+      if (t < dur + 120) return requestAnimationFrame(frame);
+      o.cv.remove();
     })(t0);
   }
 
-  // 매트릭스: 창은 검은 막에 가려져 있다가, 열 한 줄(레인)마다 글자 줄기가 내려가며 그 자리만 창이 드러난다.
-  // 드러나는 순간 가로 잘림·밀림(글리치)을 섞고, 끝나면 막을 걷는다.
-  function rain(el) {
+  // 매트릭스: 검은 막이 창을 덮고 있다가, 열 줄(레인)마다 막이 걷히며 창이 드러난다. 드러날 때 글리치가 섞인다.
+  function matrix(el) {
     const r = el.getBoundingClientRect();
     if (r.width < 40 || r.height < 40) return fade(el);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2), C = 12, W = Math.round(r.width), H = Math.round(r.height), DUR = 1300;
-    const cv = document.createElement('canvas');
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    cv.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${W}px;height:${H}px;pointer-events:none;z-index:99999`;
-    const ctx = cv.getContext('2d');
-    ctx.scale(dpr, dpr);
-    ctx.font = '13px monospace'; ctx.textBaseline = 'top';
-    const chars = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ0123456789ABCDEFZ';
-    const pick = () => chars[Math.floor(Math.random() * chars.length)];
+    const C = 14, DUR = 1150, o = overlay(r, 0), W = o.W, H = o.H;
     const cols = [];
     for (let x = 0; x < W; x += C) {
-      const head0 = -Math.random() * H * .35;
-      cols.push({ x, head: head0, v: H * 1.35 * (1 + Math.random() * .3), len: 6 + Math.floor(Math.random() * 9), g: [] });
+      cols.push({ x, head: -Math.random() * H * .3, v: H * 1.3 * (1 + Math.random() * .25) });
     }
-    document.body.appendChild(cv);
+    document.body.appendChild(o.cv);
     const t0 = performance.now();
-    let last = t0, nextGlitch = 0, wobble = 0;
+    let nextBurst = 0, lastFrame = t0, burst = false;
     (function frame(now) {
-      const dt = Math.min(.05, (now - last) / 1000); last = now;
-      const t = now - t0;
-      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);            // 아직 안 드러난 곳은 검은 막
+      const t = now - t0, p = Math.min(1, t / DUR);
+      const amp = Math.sin(Math.PI * p);                              // 글리치 세기: 가운데에서 가장 세고 끝에서 0
+      const dt = Math.min(.05, (now - lastFrame) / 1000); lastFrame = now;
+      o.ctx.globalCompositeOperation = 'source-over';
+      o.ctx.fillStyle = '#000'; o.ctx.fillRect(0, 0, W, H);            // 막
       for (const c of cols) {
         c.head += c.v * dt;
         const h = Math.max(0, Math.min(H, c.head));
-        ctx.clearRect(c.x, 0, C, h);                               // 레인이 지나간 자리는 창이 보인다
-        for (let i = 0; i < c.len; i++) {                          // 레인 줄기(머리는 밝게, 꼬리는 흐리게)
-          const yy = c.head - i * C;
-          if (yy < -C || yy > H) continue;
-          ctx.fillStyle = i === 0 ? '#E6FFE9' : `rgba(0,255,65,${Math.max(.1, (1 - i / c.len) * .9).toFixed(2)})`;
-          ctx.fillText(Math.random() < .25 ? pick() : (c.g[i] || (c.g[i] = pick())), c.x, yy);
+        o.ctx.clearRect(c.x, 0, C, h);                                  // 레인이 지나간 자리 드러남
+        if (c.head > 0 && c.head < H) {                                 // 레인 머리의 밝은 띠
+          o.ctx.fillStyle = 'rgba(180,255,190,.55)';
+          o.ctx.fillRect(c.x, c.head - 2, C, 2);
         }
       }
-      // 글리치: 가로 조각을 옆으로 밀고, 창 자체도 잠깐 떨리게
-      if (t > nextGlitch && t < DUR - 150 && Math.random() < .5) {
-        nextGlitch = t + 70 + Math.random() * 120;
-        for (let k = 0; k < 2 + Math.floor(Math.random() * 3); k++) {
-          const y = Math.random() * H, bh = 2 + Math.random() * 10, dx = (Math.random() - .5) * 46;
-          ctx.drawImage(cv, 0, y * dpr, cv.width, bh * dpr, dx, y, W, bh);
+      // 글리치: 세기에 따라 가끔, 가로 조각을 밀고, 밝은 주사선과 창의 짧은 떨림을 준다
+      if (t > nextBurst && t < DUR - 120 && Math.random() < .25 + amp * .5) {
+        burst = true;
+        nextBurst = t + 60 + Math.random() * 140;
+        const n = 1 + Math.floor(Math.random() * (1 + amp * 4));
+        for (let k = 0; k < n; k++) {
+          const y = Math.random() * H, bh = 2 + Math.random() * 7 * (.4 + amp), dx = (Math.random() - .5) * 36 * amp;
+          o.ctx.drawImage(o.cv, 0, y * o.dpr, o.cv.width, bh * o.dpr, dx, y, W, bh);
         }
-        wobble = (Math.random() - .5) * 8;
-        el.style.transform = `translateX(${wobble.toFixed(1)}px)`;
-        el.style.filter = Math.random() < .5 ? 'hue-rotate(70deg) brightness(1.25)' : 'saturate(2.2) contrast(1.2)';
-      } else if (t > nextGlitch - 40) {
-        el.style.transform = ''; el.style.filter = '';
+        if (Math.random() < amp * .5) {                                 // 밝은 주사선 한 줄
+          o.ctx.fillStyle = 'rgba(0,255,65,.45)';
+          o.ctx.fillRect(0, Math.random() * H, W, 1);
+        }
+        el.style.transform = `translateX(${((Math.random() - .5) * 10 * amp).toFixed(1)}px)`;
+        el.style.opacity = (1 - Math.random() * .35 * amp).toFixed(2);
+      } else if (burst && t > nextBurst - 30) {
+        burst = false; el.style.transform = ''; el.style.opacity = '';
       }
       if (t < DUR) return requestAnimationFrame(frame);
-      cv.remove(); el.style.transform = ''; el.style.filter = '';
+      o.cv.remove(); el.style.transform = ''; el.style.opacity = '';
     })(t0);
   }
 
   function open(el) {
     if (!el || el.nodeType !== 1) return;
+    if (booting()) return fade(el);                                     // 처음 열 때는 가볍게
     if (isWin()) pixels(el);
-    else if (kindOf() === 'matrix') rain(el);
+    else if (kindOf() === 'matrix') matrix(el);
     else fade(el);
   }
   const isWin_ = (n) => n.nodeType === 1 && n.matches && n.matches('.dm-win, .dm-wg');
@@ -135,7 +133,7 @@
           else if (n.nodeType === 1 && n.querySelectorAll) n.querySelectorAll('.dm-win, .dm-wg').forEach(open);
         });
       } else if (m.type === 'attributes' && m.attributeName === 'hidden' && isWin_(m.target) && !m.target.hidden) {
-        open(m.target);   // 숨겨 둔 위젯을 다시 켤 때
+        open(m.target);
       }
     }
   });
