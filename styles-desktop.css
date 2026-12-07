@@ -2192,24 +2192,24 @@ html[data-theme="coast"] .dm-icon:hover, html[data-theme="nature"] .dm-icon:hove
 .verdict.v-ok::before, .verdict.v-no::before { content: ""; display: inline-block; width: 1em; height: 1em; margin-right: .25em; vertical-align: -.14em; background: currentColor; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
 .choice.ok::before, .verdict.v-ok::before, .wg-ch.ok::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.8l5 5L20 6' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.8l5 5L20 6' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .choice.no-ok::before, .verdict.v-no::before, .wg-ch.no::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6L18 18M18 6L6 18' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6L18 18M18 6L6 18' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E"); }
-html[data-theme="dear"] .choice.ok::before, html[data-theme="dear"] .verdict.v-ok::before { background: #3BAA7A; animation: ckDearOk .5s cubic-bezier(.3,1.4,.5,1) both; }
-html[data-theme="dear"] .wg-ch.ok::before { background: #3BAA7A; animation: ckDearOk .5s cubic-bezier(.3,1.4,.5,1) both; }
-html[data-theme="dear"] .choice.no-ok::before, html[data-theme="dear"] .verdict.v-no::before { background: #E0557A; animation: ckDearNo .55s cubic-bezier(.3,1.2,.5,1) both; }
-html[data-theme="dear"] .wg-ch.no::before { background: #E0557A; animation: ckDearNo .55s cubic-bezier(.3,1.2,.5,1) both; }
-html[data-theme="coast"] .choice.ok::before, html[data-theme="coast"] .verdict.v-ok::before { background: #2D8CC8; animation: ckCoastOk .7s ease-out both; }
-html[data-theme="coast"] .wg-ch.ok::before { background: #2D8CC8; animation: ckCoastOk .7s ease-out both; }
+html[data-theme="dear"] .choice.ok::before, html[data-theme="dear"] .verdict.v-ok::before { background: #3E9A76; animation: ckDearOk .5s cubic-bezier(.3,1.4,.5,1) both; }
+html[data-theme="dear"] .wg-ch.ok::before { background: #3E9A76; animation: ckDearOk .5s cubic-bezier(.3,1.4,.5,1) both; }
+html[data-theme="dear"] .choice.no-ok::before, html[data-theme="dear"] .verdict.v-no::before { background: #D6567F; animation: ckDearNo .55s cubic-bezier(.3,1.2,.5,1) both; }
+html[data-theme="dear"] .wg-ch.no::before { background: #D6567F; animation: ckDearNo .55s cubic-bezier(.3,1.2,.5,1) both; }
+html[data-theme="coast"] .choice.ok::before, html[data-theme="coast"] .verdict.v-ok::before { background: #2A8CB8; animation: ckCoastOk .7s ease-out both; }
+html[data-theme="coast"] .wg-ch.ok::before { background: #2A8CB8; animation: ckCoastOk .7s ease-out both; }
 html[data-theme="coast"] .choice.no-ok::before, html[data-theme="coast"] .verdict.v-no::before { background: #E0785A; animation: ckCoastNo .6s ease-out both; }
 html[data-theme="coast"] .wg-ch.no::before { background: #E0785A; animation: ckCoastNo .6s ease-out both; }
-html[data-theme="nature"] .choice.ok::before, html[data-theme="nature"] .verdict.v-ok::before { background: #6C963C; animation: ckNatureOk .8s ease-out both; }
-html[data-theme="nature"] .wg-ch.ok::before { background: #6C963C; animation: ckNatureOk .8s ease-out both; }
-html[data-theme="nature"] .choice.no-ok::before, html[data-theme="nature"] .verdict.v-no::before { background: #B5552E; animation: ckNatureNo .8s ease-in-out both; }
-html[data-theme="nature"] .wg-ch.no::before { background: #B5552E; animation: ckNatureNo .8s ease-in-out both; }
-html[data-theme="ios"] .choice.ok::before, html[data-theme="ios"] .verdict.v-ok::before { background: #2FB34A; animation: ckIosOk .4s cubic-bezier(.2,.9,.3,1.2) both; }
-html[data-theme="ios"] .wg-ch.ok::before { background: #2FB34A; animation: ckIosOk .4s cubic-bezier(.2,.9,.3,1.2) both; }
-html[data-theme="ios"] .choice.no-ok::before, html[data-theme="ios"] .verdict.v-no::before { background: #E0463A; animation: ckIosNo .4s cubic-bezier(.2,.9,.3,1.2) both; }
-html[data-theme="ios"] .wg-ch.no::before { background: #E0463A; animation: ckIosNo .4s cubic-bezier(.2,.9,.3,1.2) both; }
-html[data-theme="win"] .choice.ok::before, html[data-theme="win"] .verdict.v-ok::before { background: #008000; animation: ckWinOk .42s steps(6,end) both; }
-html[data-theme="win"] .wg-ch.ok::before { background: #008000; animation: ckWinOk .42s steps(6,end) both; }
+html[data-theme="nature"] .choice.ok::before, html[data-theme="nature"] .verdict.v-ok::before { background: #4E7F2E; animation: ckNatureOk .8s ease-out both; }
+html[data-theme="nature"] .wg-ch.ok::before { background: #4E7F2E; animation: ckNatureOk .8s ease-out both; }
+html[data-theme="nature"] .choice.no-ok::before, html[data-theme="nature"] .verdict.v-no::before { background: #A8512E; animation: ckNatureNo .8s ease-in-out both; }
+html[data-theme="nature"] .wg-ch.no::before { background: #A8512E; animation: ckNatureNo .8s ease-in-out both; }
+html[data-theme="ios"] .choice.ok::before, html[data-theme="ios"] .verdict.v-ok::before { background: #34C759; animation: ckIosOk .4s cubic-bezier(.2,.9,.3,1.2) both; }
+html[data-theme="ios"] .wg-ch.ok::before { background: #34C759; animation: ckIosOk .4s cubic-bezier(.2,.9,.3,1.2) both; }
+html[data-theme="ios"] .choice.no-ok::before, html[data-theme="ios"] .verdict.v-no::before { background: #FF3B30; animation: ckIosNo .4s cubic-bezier(.2,.9,.3,1.2) both; }
+html[data-theme="ios"] .wg-ch.no::before { background: #FF3B30; animation: ckIosNo .4s cubic-bezier(.2,.9,.3,1.2) both; }
+html[data-theme="win"] .choice.ok::before, html[data-theme="win"] .verdict.v-ok::before { background: #000080; animation: ckWinOk .42s steps(6,end) both; }
+html[data-theme="win"] .wg-ch.ok::before { background: #000080; animation: ckWinOk .42s steps(6,end) both; }
 html[data-theme="win"] .choice.no-ok::before, html[data-theme="win"] .verdict.v-no::before { background: #FF0000; animation: ckWinNo .5s steps(1,end) both; }
 html[data-theme="win"] .wg-ch.no::before { background: #FF0000; animation: ckWinNo .5s steps(1,end) both; }
 html[data-theme="mac"] .choice.ok::before, html[data-theme="mac"] .verdict.v-ok::before { background: #000000; animation: ckMacOk .4s steps(1,end) both; }
@@ -2218,23 +2218,23 @@ html[data-theme="mac"] .choice.no-ok::before, html[data-theme="mac"] .verdict.v-
 html[data-theme="mac"] .wg-ch.no::before { background: #000000; animation: ckMacNo .4s steps(1,end) both; }
 html[data-theme="matrix"] .choice.ok::before, html[data-theme="matrix"] .verdict.v-ok::before { background: #00FF41; animation: ckMatrixOk .6s steps(10,end) both; }
 html[data-theme="matrix"] .wg-ch.ok::before { background: #00FF41; animation: ckMatrixOk .6s steps(10,end) both; }
-html[data-theme="matrix"] .choice.no-ok::before, html[data-theme="matrix"] .verdict.v-no::before { background: #5CCB6B; animation: ckMatrixNo .6s steps(8,end) both; }
-html[data-theme="matrix"] .wg-ch.no::before { background: #5CCB6B; animation: ckMatrixNo .6s steps(8,end) both; }
+html[data-theme="matrix"] .choice.no-ok::before, html[data-theme="matrix"] .verdict.v-no::before { background: #2A9D4B; animation: ckMatrixNo .6s steps(8,end) both; }
+html[data-theme="matrix"] .wg-ch.no::before { background: #2A9D4B; animation: ckMatrixNo .6s steps(8,end) both; }
 html[data-theme="matrix"] .choice.ok::before,html[data-theme="matrix"] .verdict.v-ok::before{filter:drop-shadow(0 0 3px #00FF41) drop-shadow(0 0 6px rgba(0,255,65,.6))}
 html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .choice.ok::before, html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .verdict.v-ok::before { background: #FFD400; animation: ckReelOk .32s ease-in both; }
 html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-ch.ok::before { background: #FFD400; animation: ckReelOk .32s ease-in both; }
-html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .choice.no-ok::before, html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .verdict.v-no::before { background: #E10600; animation: ckReelNo .32s ease-in both; }
-html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-ch.no::before { background: #E10600; animation: ckReelNo .32s ease-in both; }
-html[data-theme="reel"] .choice.no-ok::before,html[data-theme="reel"] .verdict.v-no::before{filter:drop-shadow(0 0 3px #E10600)}
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .choice.no-ok::before, html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .verdict.v-no::before { background: #C1121F; animation: ckReelNo .32s ease-in both; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .wg-ch.no::before { background: #C1121F; animation: ckReelNo .32s ease-in both; }
+html[data-theme="reel"] .choice.no-ok::before,html[data-theme="reel"] .verdict.v-no::before{filter:drop-shadow(0 0 3px #C1121F)}
 html[data-variant~="noir"] .choice.ok::before, html[data-variant~="noir"] .verdict.v-ok::before { background: #E8CA48; animation: ckNoirOk .5s cubic-bezier(.3,.8,.3,1) both; }
 html[data-variant~="noir"] .wg-ch.ok::before { background: #E8CA48; animation: ckNoirOk .5s cubic-bezier(.3,.8,.3,1) both; }
-html[data-variant~="noir"] .choice.no-ok::before, html[data-variant~="noir"] .verdict.v-no::before { background: #C8102E; animation: ckNoirNo .5s ease-out both; }
-html[data-variant~="noir"] .wg-ch.no::before { background: #C8102E; animation: ckNoirNo .5s ease-out both; }
+html[data-variant~="noir"] .choice.no-ok::before, html[data-variant~="noir"] .verdict.v-no::before { background: #B80F14; animation: ckNoirNo .5s ease-out both; }
+html[data-variant~="noir"] .wg-ch.no::before { background: #B80F14; animation: ckNoirNo .5s ease-out both; }
 html[data-variant~="noir"] .choice.ok::before{filter:drop-shadow(0 0 4px rgba(232,202,72,.8))}
 html[data-variant~="veil"] .choice.ok::before, html[data-variant~="veil"] .verdict.v-ok::before { background: #0A0A0A; animation: ckVeilOk .55s ease-out both; }
 html[data-variant~="veil"] .wg-ch.ok::before { background: #0A0A0A; animation: ckVeilOk .55s ease-out both; }
-html[data-variant~="veil"] .choice.no-ok::before, html[data-variant~="veil"] .verdict.v-no::before { background: #B3122E; animation: ckVeilNo .5s ease-out both; }
-html[data-variant~="veil"] .wg-ch.no::before { background: #B3122E; animation: ckVeilNo .5s ease-out both; }
+html[data-variant~="veil"] .choice.no-ok::before, html[data-variant~="veil"] .verdict.v-no::before { background: #1D4ED8; animation: ckVeilNo .5s ease-out both; }
+html[data-variant~="veil"] .wg-ch.no::before { background: #1D4ED8; animation: ckVeilNo .5s ease-out both; }
 /* 키프레임 */
 @keyframes ckDearOk{0%{transform:scale(0) rotate(-40deg)}55%{transform:scale(1.35) rotate(8deg)}75%{transform:scale(.92) rotate(-3deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes ckDearNo{0%{transform:scale(0) rotate(30deg)}50%{transform:scale(1.3) rotate(-10deg)}65%{transform:rotate(8deg)}80%{transform:rotate(-5deg)}100%{transform:scale(1) rotate(0)}}
