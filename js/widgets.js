@@ -576,6 +576,8 @@
     window.dispatchEvent(new Event('resize'));
   }
   popBtn.addEventListener('click', () => popOut(!vUnit));
+  ewg.querySelector('.dm-wg-ctl').insertAdjacentHTML('afterbegin', '<button type="button" class="dm-wg-m dm-wg-pop" data-act="epop2" aria-label="3D 화면 분리" title="3D 화면만 큰 창으로 분리 / 다시 합치기">⧉</button>');   // 제목줄에도 둬서 늘 보이게
+  ewg.querySelector('[data-act="epop2"]').addEventListener('click', (e) => { e.stopPropagation(); popOut(!vUnit); });
   vwg.addEventListener('click', (e) => { const x = e.target.closest('.dm-wg-x'); if (x) { e.stopPropagation(); e.preventDefault(); popOut(false); } }, true);
 
   /* ---------- 배치·끌기·숨기기 ---------- */
