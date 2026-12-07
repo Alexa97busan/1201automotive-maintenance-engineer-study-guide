@@ -150,6 +150,12 @@
     if (!cur || qwg.classList.contains('done')) return;
     qwg.classList.add('done');
     const ok = n === cur.answer;
+    try {   // 단원·오답 풀이와 같은 기록(attempts·wrongIds)에 남겨서 풀이 수·오답·정답 집계에 함께 센다
+      const S = window.STUDY, c = S.load().cbt, prev = c.attempts[cur.id] || {};
+      c.attempts[cur.id] = { selected: n, correct: ok, ts: Date.now(), srs: S.normSrs(prev.srs) };
+      if (ok) delete c.wrongIds[cur.id]; else c.wrongIds[cur.id] = true;
+      S.save();
+    } catch (e) { /* 기록 저장 불가 */ }
     qwg.querySelectorAll('.wg-ch').forEach((b) => {
       const i = Number(b.dataset.i);
       b.disabled = true;
