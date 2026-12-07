@@ -2530,7 +2530,7 @@
     matrix: { lift: 6, pull: 5, tilt: 0, sc: .04, snap: 1, far: .9, blur: .9, col: '0,255,65', a: .85, glitch: true },
     dear:   { lift: 11, pull: 6, tilt: 8, sc: .08, snap: 0, far: .7, blur: 0, col: '38,48,92', a: .35 },
     coast:  { lift: 9, pull: 4, tilt: 3, sc: .04, snap: 0, far: .8, blur: .9, col: '18,52,84', a: .38, bob: true },
-    ios:    { lift: 7, pull: 3, tilt: 0, sc: .08, snap: 0, far: .7, blur: 1.1, col: '0,0,0', a: .55 },
+    ios:    { lift: 0, pull: 0, tilt: 0, sc: 0, snap: 0, far: 0, blur: 0, col: '0,0,0', a: 0 },   // 아이폰: 마우스로 뜨거나 기울지 않고, 호버 애니메이션(motStep)만 한다
     nature: { lift: 7, pull: 4, tilt: 4, sc: .03, snap: 0, far: .9, blur: .6, col: '22,40,12', a: .42, sway: true },
     reel:   { lift: 8, pull: 7, tilt: -7, sc: .1, snap: 0, far: 1.1, blur: 0, col: '200,16,46', a: .9 },
     noir:   { lift: 9, pull: 3, tilt: 2, sc: .05, snap: 0, far: 1.2, blur: 1.4, col: '0,0,0', a: .8 },
