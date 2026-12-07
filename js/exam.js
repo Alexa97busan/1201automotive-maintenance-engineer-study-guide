@@ -534,7 +534,13 @@
         c.attempts[cur.id] = { selected: sel, correct: ok, ts: Date.now(), srs: STUDY.normSrs(prev.srs) };
         if (ok) delete c.wrongIds[cur.id]; else c.wrongIds[cur.id] = true;
         STUDY.save(); practice.keep = cur.id;
-        return renderPractice();
+        renderPractice();
+        if (window.OFX) {   // 누른 보기에 정답/오답 효과, 틀렸으면 정답 보기에도 정답 효과
+          const v = document.getElementById('view');
+          OFX.at(v && v.querySelector('[data-pick="' + sel + '"]'), ok);
+          if (!ok) OFX.at(v && v.querySelector('[data-pick="' + Number(cur.answer) + '"]'), true);
+        }
+        return;
       }
     };
   }
