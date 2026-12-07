@@ -572,12 +572,24 @@
       vwg.hidden = true; ewg.classList.remove('e-popped');
     }
     popBtn.textContent = on ? '⧉ 3D 화면 합치기' : '⧉ 3D 화면 분리';
+    ewg.querySelector('[data-act="epop2"]').textContent = on ? '⧉ 합치기' : '⧉ 화면 분리';
+    popTip();
     popBtn.setAttribute('aria-pressed', String(on));
     window.dispatchEvent(new Event('resize'));
   }
   popBtn.addEventListener('click', () => popOut(!vUnit));
-  ewg.querySelector('.dm-wg-ctl').insertAdjacentHTML('afterbegin', '<button type="button" class="dm-wg-m dm-wg-pop" data-act="epop2" aria-label="3D 화면 분리" title="3D 화면만 큰 창으로 분리 / 다시 합치기">⧉</button>');   // 제목줄에도 둬서 늘 보이게
+  ewg.querySelector('.dm-wg-ctl').insertAdjacentHTML('afterbegin', '<button type="button" class="dm-wg-m dm-wg-pop" data-act="epop2" aria-label="3D 화면 분리" title="3D 화면만 큰 별도 창으로 분리 / 다시 합치기">⧉ 화면 분리</button>');   // 제목줄에도 둬서 늘 보이게
   ewg.querySelector('[data-act="epop2"]').addEventListener('click', (e) => { e.stopPropagation(); popOut(!vUnit); });
+  // ① 3D 화면 모서리 '크게 보기' 단추  ② 화면이 작으면 아래에 안내 띠(×로 닫으면 기억)
+  const ov = document.createElement('button'); ov.type = 'button'; ov.className = 'wg-e-pop-ov'; ov.textContent = '⧉ 크게 보기'; ov.title = '3D 화면만 큰 별도 창으로 분리해요';
+  ov.addEventListener('click', (e) => { e.stopPropagation(); popOut(true); }); engView.appendChild(ov);
+  const tip = document.createElement('div'); tip.className = 'wg-e-pop-tip'; tip.hidden = true;
+  tip.innerHTML = '<span>3D 화면이 작아요 — <b>⧉ 별도 창으로 분리</b>하면 크게 볼 수 있어요</span><button type="button" data-t="go">분리하기</button><button type="button" data-t="x" aria-label="안내 닫기">×</button>';
+  engView.parentNode.insertBefore(tip, engView.nextSibling);
+  let tipOff = false; try { tipOff = localStorage.getItem('wg-pop-tip-off') === '1'; } catch (e) { /* 저장 불가 */ }
+  function popTip() { tip.hidden = tipOff || !!vUnit || engView.offsetHeight >= 300 || !engView.offsetHeight; }
+  tip.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.t === 'go') popOut(true); else { tipOff = true; try { localStorage.setItem('wg-pop-tip-off', '1'); } catch (e2) { /* 저장 불가 */ } popTip(); } });
+  new ResizeObserver(popTip).observe(engView);
   vwg.addEventListener('click', (e) => { const x = e.target.closest('.dm-wg-x'); if (x) { e.stopPropagation(); e.preventDefault(); popOut(false); } }, true);
 
   /* ---------- 배치·끌기·숨기기 ---------- */
