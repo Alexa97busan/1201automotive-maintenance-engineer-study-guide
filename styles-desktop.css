@@ -2121,7 +2121,7 @@ html[data-theme="ios"] .dm-wg .wg-btn { color: #FFFFFF; }
 /* 바다·나무 테마 전체: 아이폰식 곡률 (한 번만 적용). 큰 면은 22px, 카드·선택지는 14~18px, 버튼·알약은 999px.
  * 제목줄처럼 안쪽에 맞닿는 면은 곡률을 주지 않고 바깥 면이 잘라서(overflow: hidden) 테두리와 겹쳐 보이지 않게 한다. */
 :root { --ios-lg: 22px; --ios-md: 16px; --ios-sm: 10px; }
-html[data-theme="coast"] .dm-win, html[data-theme="nature"] .dm-win,
+html[data-theme="coast"] .dm-win, html[data-theme="nature"] .dm-win { border-radius: var(--ios-lg) !important; overflow: hidden; }   /* 테마 파일의 .dm-win 12px보다 우선 */
 html[data-theme="coast"] .dm-wg, html[data-theme="nature"] .dm-wg { border-radius: var(--ios-lg); overflow: hidden; }
 html[data-theme="coast"] .dm-wg-h, html[data-theme="nature"] .dm-wg-h,
 html[data-theme="coast"] .dm-win-h, html[data-theme="nature"] .dm-win-h,
