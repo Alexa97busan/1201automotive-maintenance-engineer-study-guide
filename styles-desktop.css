@@ -2117,13 +2117,38 @@ html[data-theme="ios"] .dm-wg .wg-e-tab { color: #1B2636; }
 html[data-theme="ios"] .dm-wg .wg-e-hint, html[data-theme="ios"] .dm-wg .wg-e-view .wg-e-hint { color: #FFFFFF; }
 html[data-theme="ios"] .dm-wg .wg-btn { color: #FFFFFF; }
 
-/* 바다·나무 테마: 아이폰식 곡률. 창·카드·버튼 모서리를 크게 둥글리고, 지원 브라우저(Chrome 등)에서는 squircle(부드러운 곡선)로 */
-/* 창 곡률: 바깥 창만 둥글리고, 제목줄은 창 안쪽에서 잘리게 둔다(제목줄에 따로 곡률을 주면 테두리 안쪽에 흰 선이 겹쳐 보임) */
-html[data-theme="coast"] .dm-wg, html[data-theme="nature"] .dm-wg { border-radius: 20px; overflow: hidden; }
-html[data-theme="coast"] .wg-ch, html[data-theme="nature"] .wg-ch { border-radius: 16px; corner-shape: squircle; }
-html[data-theme="coast"] .wg-btn, html[data-theme="nature"] .wg-btn { border-radius: 999px; corner-shape: squircle; }
-html[data-theme="coast"] .dm-wg .wg-t-card, html[data-theme="nature"] .dm-wg .wg-t-card { border-radius: 20px; corner-shape: squircle; }
-html[data-theme="coast"] .dm-wg .wg-g-pic, html[data-theme="nature"] .dm-wg .wg-g-pic { border-radius: 18px; corner-shape: squircle; }
-html[data-theme="coast"] .dm-wg-engine .wg-e-view, html[data-theme="nature"] .dm-wg-engine .wg-e-view { border-radius: 18px; corner-shape: squircle; }
-html[data-theme="coast"] .dm-wg .wg-c-form input, html[data-theme="nature"] .dm-wg .wg-c-form input { border-radius: 12px; }
-html[data-theme="coast"] .dm-wg .wg-c-out, html[data-theme="nature"] .dm-wg .wg-c-out { border-radius: 16px; }
+
+/* 바다·나무 테마 전체: 아이폰식 곡률 (한 번만 적용). 큰 면은 22px, 카드·선택지는 14~18px, 버튼·알약은 999px.
+ * 제목줄처럼 안쪽에 맞닿는 면은 곡률을 주지 않고 바깥 면이 잘라서(overflow: hidden) 테두리와 겹쳐 보이지 않게 한다. */
+:root { --ios-lg: 22px; --ios-md: 16px; --ios-sm: 10px; }
+html[data-theme="coast"] .dm-win, html[data-theme="nature"] .dm-win,
+html[data-theme="coast"] .dm-wg, html[data-theme="nature"] .dm-wg { border-radius: var(--ios-lg); overflow: hidden; }
+html[data-theme="coast"] .dm-wg-h, html[data-theme="nature"] .dm-wg-h,
+html[data-theme="coast"] .dm-win-h, html[data-theme="nature"] .dm-win-h,
+html[data-theme="coast"] .card h3, html[data-theme="nature"] .card h3,
+html[data-theme="coast"] .card-title-row, html[data-theme="nature"] .card-title-row { border-radius: 0; }
+html[data-theme="coast"] .card, html[data-theme="nature"] .card,
+html[data-theme="coast"] .block, html[data-theme="nature"] .block,
+html[data-theme="coast"] .recall, html[data-theme="nature"] .recall { border-radius: var(--ios-md); overflow: hidden; }
+html[data-theme="coast"] .wg-t-card, html[data-theme="nature"] .wg-t-card,
+html[data-theme="coast"] .wg-g-pic, html[data-theme="nature"] .wg-g-pic,
+html[data-theme="coast"] .dm-wg-engine .wg-e-view, html[data-theme="nature"] .dm-wg-engine .wg-e-view,
+html[data-theme="coast"] .wg-c-out, html[data-theme="nature"] .wg-c-out { border-radius: var(--ios-md); }
+html[data-theme="coast"] .choice, html[data-theme="nature"] .choice,
+html[data-theme="coast"] .wg-ch, html[data-theme="nature"] .wg-ch,
+html[data-theme="coast"] .dm-ctx, html[data-theme="nature"] .dm-ctx,
+html[data-theme="coast"].mode-desktop .dm-menu, html[data-theme="nature"].mode-desktop .dm-menu { border-radius: var(--ios-sm); }
+html[data-theme="coast"] .btn, html[data-theme="nature"] .btn,
+html[data-theme="coast"] .wg-btn, html[data-theme="nature"] .wg-btn,
+html[data-theme="coast"] .chip, html[data-theme="nature"] .chip,
+html[data-theme="coast"] .toast, html[data-theme="nature"] .toast,
+html[data-theme="coast"].mode-desktop .dm-start, html[data-theme="nature"].mode-desktop .dm-start { border-radius: 999px; }
+html[data-theme="coast"] input[type="search"], html[data-theme="nature"] input[type="search"],
+html[data-theme="coast"] input[type="number"], html[data-theme="nature"] input[type="number"],
+html[data-theme="coast"] input[type="text"], html[data-theme="nature"] input[type="text"],
+html[data-theme="coast"] select, html[data-theme="nature"] select,
+html[data-theme="coast"] .recall textarea, html[data-theme="nature"] .recall textarea,
+html[data-theme="coast"] .wg-c-form input, html[data-theme="nature"] .wg-c-form input,
+html[data-theme="coast"] .dm-wg-h .dm-wg-m, html[data-theme="nature"] .dm-wg-h .dm-wg-m,
+html[data-theme="coast"] .dm-win-btn, html[data-theme="nature"] .dm-win-btn,
+html[data-theme="coast"].mode-desktop .dm-task-btn, html[data-theme="nature"].mode-desktop .dm-task-btn { border-radius: var(--ios-sm); }
