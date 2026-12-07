@@ -118,6 +118,7 @@
 
   function open(el) {
     if (!el || el.nodeType !== 1) return;
+    shown.add(el);
     if (booting()) return fade(el);                                     // 처음 열 때는 가볍게
     if (isWin()) pixels(el);
     else if (kindOf() === 'matrix') matrix(el);
@@ -125,18 +126,25 @@
   }
   const isWin_ = (n) => n.nodeType === 1 && n.matches && n.matches('.dm-win, .dm-wg');
 
+  // 이미 나타난 창을 다시 붙이는 것(끌 때 맨 위로 올리기 등)은 새 등장이 아니다
+  const shown = new WeakSet();
+  const added = (el) => { if (!shown.has(el)) open(el); };
+
   const mo = new MutationObserver((muts) => {
     for (const m of muts) {
       if (m.type === 'childList') {
         m.addedNodes.forEach((n) => {
-          if (isWin_(n)) open(n);
-          else if (n.nodeType === 1 && n.querySelectorAll) n.querySelectorAll('.dm-win, .dm-wg').forEach(open);
+          if (isWin_(n)) added(n);
+          else if (n.nodeType === 1 && n.querySelectorAll) n.querySelectorAll('.dm-win, .dm-wg').forEach(added);
         });
       } else if (m.type === 'attributes' && m.attributeName === 'hidden' && isWin_(m.target) && !m.target.hidden) {
         open(m.target);
       }
     }
   });
-  const start = () => mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  const start = () => {
+    document.querySelectorAll('.dm-win, .dm-wg').forEach((el) => shown.add(el));   // 감시 전에 이미 있던 창
+    mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
