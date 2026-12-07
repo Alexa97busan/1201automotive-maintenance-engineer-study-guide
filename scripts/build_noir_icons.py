@@ -309,6 +309,23 @@ def build(P):
     b = '<g transform="translate(2 4) scale(.94)">' + v8(dict(line=P['outline'] if not P['outline'].startswith('url') else P['line'], metal='url(#mt)', metalR='url(#mtR)', cover='url(#acL)', plenum='url(#bd)', pan='url(#bd)', hub='url(#ac)', sw=1.1)) + '</g>'
     b += text(108, 20, '3D', 15, P['line'], SERIF, 400, 0, 'middle', True) + lace(P, 94, 122, 26)
     I['22'] = b
+
+    # 23 Car Wiki: 펼친 책(두 쪽 + 금 줄) + 옆모습 자동차(금속 테) + 지구본(크림슨 점) + 상단 세리프 배너
+    b = panel(P, 14, 40, 50, 76, 'url(#pp)', 3, 3) + panel(P, 64, 40, 50, 76, 'url(#pp)', 3, 3)
+    for i in range(4):
+        b += f'<path d="M22,{60 + i * 9} H{54 - (i % 2) * 6} M72,{60 + i * 9} H{104 - (i % 2) * 6}" stroke="{L}" stroke-width=".9" opacity=".7"/>'
+    b += f'<path d="M14,116 Q39,108 64,116 Q89,108 114,116" fill="none" stroke="{L}" stroke-width="1.4"/>'
+    b += f'<path d="M20,94 L20,88 Q20,84 25,83 L31,82 L37,72 Q39,68 44,68 L53,68 Q57,68 59,72 L64,82 Q66,84 66,88 L66,94 Z" fill="url(#mt)" stroke="{P["outline"]}" stroke-width="1.2"/>'
+    b += f'<path d="M36,82 L40,74 L46,74 L46,82 Z M49,82 L49,74 L55,74 L59,82 Z" fill="{P["paper"][2]}" stroke="{L}" stroke-width=".8"/>'
+    for cx in (30, 56):
+        b += f'<circle cx="{cx}" cy="95" r="6" fill="{P["ito"]}" stroke="{L}" stroke-width="1"/><circle cx="{cx}" cy="95" r="2.6" fill="url(#mtR)"/>'
+    b += f'<circle cx="92" cy="78" r="15" fill="url(#mtR)" stroke="{P["outline"]}" stroke-width="1"/>'
+    b += f'<path d="M77,78 H107 M92,63 V93 M92,63 Q84,78 92,93 M92,63 Q100,78 92,93" fill="none" stroke="{L}" stroke-width=".7"/>'
+    b += f'<circle cx="87" cy="72" r="3.4" fill="{A[0]}"/><circle cx="97" cy="86" r="2.6" fill="{A[0]}"/>'
+    b += f'<path d="M64,40 V116" stroke="{L}" stroke-width="1.2"/>'
+    b += f'<path d="M96,28 L96,46 L100,42 L104,46 L104,28 Z" fill="url(#ac)" stroke="{P["outline"]}" stroke-width=".8"/>'
+    b += panel(P, 14, 6, 100, 24, 'url(#bd)', 3, 2) + text(64, 23, 'CAR WIKI', 12.5, P['line'], SERIF, 400, 1.2, 'middle', False)
+    I['23'] = b
     return I
 
 
