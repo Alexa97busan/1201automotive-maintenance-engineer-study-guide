@@ -2075,3 +2075,19 @@ html.fb1::view-transition-new(root) { z-index: 1; animation: fbNew 3000ms cubic-
 .dm-wg-figs.dm-wg-sized:not(.dm-wg-maxi) .wg-g-pic { flex: 1 1 auto; height: auto !important; min-height: 150px; }
 .dm-wg-figs.dm-wg-sized:not(.dm-wg-maxi) .wg-g-pic ~ * { flex: none; }
 .dm-wg-figs .wg-g-pic img { width: 100% !important; height: 100% !important; max-width: 100%; max-height: 100%; object-fit: contain !important; }
+
+/* 엔진 3D 화면 분리 창 */
+.dm-wg-engview { display: flex; flex-direction: column; min-width: 320px; min-height: 240px; }
+.dm-wg-engview .wg-v-host { flex: 1 1 auto; min-height: 0; display: flex; padding: 4px; box-sizing: border-box; }
+.dm-wg-engview .wg-v-host > .wg-e-view, .dm-wg-engview .wg-v-host > .wg-e-views { flex: 1 1 auto; height: 100% !important; min-height: 0; width: 100%; }
+.dm-wg-engview .wg-e-view { position: relative; border-radius: 8px; overflow: hidden; background: linear-gradient(180deg, #3A5580, #1A2D4E 55%, #0C1628); }
+.dm-wg-engview .wg-e-views { display: flex; gap: 4px; }
+.dm-wg-engview .wg-e-views .wg-e-view { flex: 1 1 0; height: 100% !important; }
+.dm-wg-engview .wg-e-view canvas { display: block; }
+html[data-theme="win"] .dm-wg-engview .wg-e-view, html[data-theme="mac"] .dm-wg-engview .wg-e-view { background: #FFFFFF; border-radius: 0; }
+html[data-theme="matrix"] .dm-wg-engview .wg-e-view { background: #000; border-radius: 0; }
+html[data-theme="reel"] .dm-wg-engview .wg-e-view { background: #0A0A0A; border-radius: 0; }
+.dm-wg-engine.e-popped .wg-e-view-ph { display: none; }
+.wg-e-pop { margin-left: 6px; }
+.dm-wg-engview > .dm-wg-b { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; padding: 0; }
+.dm-wg-engview .wg-v-host { width: 100%; }
