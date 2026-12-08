@@ -51,6 +51,7 @@
     }
     cells.sort((a, b) => (a.col < b.col ? -1 : a.col > b.col ? 1 : 0));     // 색별로 모아 그려 부하를 줄인다
     document.body.appendChild(o.cv);
+    el.style.opacity = '0';                                            // 픽셀이 다 모일 때까지 진짜 창은 숨긴다(겹쳐 보임 방지)
     const t0 = performance.now(), ease = (t) => 1 - Math.pow(1 - t, 3);
     (function frame(now) {
       const t = now - t0;
@@ -63,8 +64,10 @@
         if (c.col !== last) o.ctx.fillStyle = last = c.col;
         o.ctx.fillRect(Math.round(c.sx + (c.tx - c.sx) * e), Math.round(c.sy + (c.ty - c.sy) * e), S, S);
       }
-      if (t < dur + 120) return requestAnimationFrame(frame);
-      o.cv.remove();
+      if (t < dur) return requestAnimationFrame(frame);
+      el.style.opacity = '';
+      o.cv.style.transition = 'opacity .14s linear'; o.cv.style.opacity = '0';
+      setTimeout(() => o.cv.remove(), 160);
     })(t0);
   }
 
@@ -117,6 +120,10 @@
       o.cv.remove(); el.style.transform = ''; el.style.opacity = '';
     })(t0);
   }
+
+  // 창 안 앱은 효과가 끝난 뒤에 불러온다(불러오는 작업이 효과와 겹치면 프레임이 멈춘다)
+  const CSS_MS = { fade: 220, dear: 420, coast: 550, nature: 700, ios: 400, reel: 550, mac: 260, noir: 600, veil: 500 };
+  window.OPENFX = { delay: () => (booting() ? 240 : isWin() ? 820 : kindOf() === 'matrix' ? 1180 : (CSS_MS[kindOf()] || 220) + 30) };
 
   function open(el) {
     if (!el || el.nodeType !== 1) return;

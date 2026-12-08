@@ -2291,3 +2291,7 @@ html[data-theme][data-theme] body .choice.ok.pix-run, html[data-theme][data-them
 .choice > .pix-ok-cv.pix-back { opacity: .38; transform: translate(5px, 4px); }
 .choice > .pix-ok-cv.pix-front { opacity: .74; filter: drop-shadow(0 2px 0 rgba(0,0,0,.14)) drop-shadow(0 6px 5px rgba(0,0,0,.16)); }
 .choice > .pix-ok-cv { border-radius: inherit; }
+
+/* 창 안 앱은 불러온 뒤 서서히 나타난다 */
+.dm-win-body > iframe { transition: opacity .25s ease; }
+.dm-win-body > iframe.dm-loading { opacity: 0; }
