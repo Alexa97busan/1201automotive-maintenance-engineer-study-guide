@@ -1,11 +1,10 @@
 /* 창·위젯이 나타날 때의 등장 효과 (테마별).
- * 기본: 페이드인·확대 계열(테마마다 다름). 윈도우: 픽셀 조각이 모여 창이 생김. 매트릭스: 검은 막이 레인을 따라 걷히며 창이 드러나고, 글리치가 섞임.
+ * 기본: 페이드인·확대 계열(테마마다 다름). 윈도우·복수극 필름(노랑): 단순히 서서히 나타남. 매트릭스: 검은 막이 레인을 따라 걷히며 창이 드러나고, 글리치가 섞임.
  * 움직임 줄이기 설정이면 효과 없이 바로 나온다. 창을 만드는 코드는 건드리지 않고 DOM 변화를 보고 실행한다.
  * 부하 관리: 효과는 창 크기만큼만 그리고(전체 화면 캔버스 X), 페이지를 처음 열 때(1.5초)는 가벼운 페이드만 쓴다.
  */
 (function () {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const isWin = () => document.documentElement.dataset.theme === 'win';
   const BOOT_MS = 1500;
   const booting = () => performance.now() < BOOT_MS;
 
@@ -14,7 +13,7 @@
     const d = document.documentElement.dataset, v = d.variant || '';
     if (d.theme === 'reel' && /\bnoir\b/.test(v)) return 'noir';
     if (d.theme === 'reel' && /\bveil\b/.test(v)) return 'veil';
-    return ({ dear: 'dear', coast: 'coast', ios: 'ios', reel: 'reel', nature: 'nature', mac: 'mac', matrix: 'matrix' })[d.theme] || 'fade';
+    return ({ dear: 'dear', coast: 'coast', ios: 'ios', reel: 'soft', win: 'soft', nature: 'nature', mac: 'mac', matrix: 'matrix' })[d.theme] || 'fade';
   }
   function fade(el) {
     const k = kindOf();
@@ -32,43 +31,6 @@
     const ctx = cv.getContext('2d');
     ctx.scale(dpr, dpr);
     return { cv, ctx, L, T, W: R - L, H: B - T, dpr };
-  }
-
-  // 윈도우: 창을 작은 픽셀 조각으로 나눠 사방에서 날아와 제자리에 모인다
-  function pixels(el) {
-    const r = el.getBoundingClientRect();
-    if (r.width < 40 || r.height < 40) return fade(el);
-    const S = 4, PAD = 150, o = overlay(r, PAD), dur = 640, cells = [];
-    for (let y = 0; y < r.height; y += S) {
-      for (let x = 0; x < r.width; x += S) {
-        const top = y < 24;
-        const edge = x < 10 || y < 20;
-        const col = top ? (x > r.width * .75 ? '#C0C0C0' : '#000080') : (edge ? '#FFFFFF' : (x > r.width - 20 || y > r.height - 20 ? '#808080' : '#C0C0C0'));
-        const tx = r.left + x - o.L, ty = r.top + y - o.T;
-        const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 90;
-        cells.push({ col, tx, ty, sx: tx + Math.cos(a) * d, sy: ty + Math.sin(a) * d, t0: Math.random() * 240 });
-      }
-    }
-    cells.sort((a, b) => (a.col < b.col ? -1 : a.col > b.col ? 1 : 0));     // 색별로 모아 그려 부하를 줄인다
-    document.body.appendChild(o.cv);
-    el.style.opacity = '0';                                            // 픽셀이 다 모일 때까지 진짜 창은 숨긴다(겹쳐 보임 방지)
-    const t0 = performance.now(), ease = (t) => 1 - Math.pow(1 - t, 3);
-    (function frame(now) {
-      const t = now - t0;
-      o.ctx.clearRect(0, 0, o.W, o.H);
-      let last = '';
-      for (const c of cells) {
-        const k = Math.max(0, Math.min(1, (t - c.t0) / (dur - 240)));
-        if (k <= 0) continue;
-        const e = ease(k);
-        if (c.col !== last) o.ctx.fillStyle = last = c.col;
-        o.ctx.fillRect(Math.round(c.sx + (c.tx - c.sx) * e), Math.round(c.sy + (c.ty - c.sy) * e), S, S);
-      }
-      if (t < dur) return requestAnimationFrame(frame);
-      el.style.opacity = '';
-      o.cv.style.transition = 'opacity .14s linear'; o.cv.style.opacity = '0';
-      setTimeout(() => o.cv.remove(), 160);
-    })(t0);
   }
 
   // 매트릭스: 검은 막이 창을 덮고 있다가, 열 줄(레인)마다 막이 걷히며 창이 드러난다. 드러날 때 글리치가 섞인다.
@@ -122,15 +84,14 @@
   }
 
   // 창 안 앱은 효과가 끝난 뒤에 불러온다(불러오는 작업이 효과와 겹치면 프레임이 멈춘다)
-  const CSS_MS = { fade: 220, dear: 420, coast: 550, nature: 700, ios: 400, reel: 550, mac: 260, noir: 600, veil: 500 };
-  window.OPENFX = { delay: () => (booting() ? 240 : isWin() ? 820 : kindOf() === 'matrix' ? 1180 : (CSS_MS[kindOf()] || 220) + 30) };
+  const CSS_MS = { fade: 220, dear: 420, coast: 550, nature: 700, ios: 400, soft: 450, mac: 260, noir: 600, veil: 500 };
+  window.OPENFX = { delay: () => (booting() ? 240 : kindOf() === 'matrix' ? 1180 : (CSS_MS[kindOf()] || 220) + 30) };
 
   function open(el) {
     if (!el || el.nodeType !== 1) return;
     shown.add(el);
     if (booting()) return fade(el);                                     // 처음 열 때는 가볍게
-    if (isWin()) pixels(el);
-    else if (kindOf() === 'matrix') matrix(el);
+    if (kindOf() === 'matrix') matrix(el);
     else fade(el);
   }
   const isWin_ = (n) => n.nodeType === 1 && n.matches && n.matches('.dm-win, .dm-wg');
