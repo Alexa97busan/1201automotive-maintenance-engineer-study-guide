@@ -38,27 +38,29 @@
   function pixels(el) {
     const r = el.getBoundingClientRect();
     if (r.width < 40 || r.height < 40) return fade(el);
-    const S = 10, PAD = 150, o = overlay(r, PAD), dur = 640, cells = [];
+    const S = 4, PAD = 150, o = overlay(r, PAD), dur = 640, cells = [];
     for (let y = 0; y < r.height; y += S) {
       for (let x = 0; x < r.width; x += S) {
         const top = y < 24;
-        const edge = x < S || y < S * 2;
-        const col = top ? (x > r.width * .75 ? '#C0C0C0' : '#000080') : (edge ? '#FFFFFF' : (x > r.width - S * 2 || y > r.height - S * 2 ? '#808080' : '#C0C0C0'));
+        const edge = x < 10 || y < 20;
+        const col = top ? (x > r.width * .75 ? '#C0C0C0' : '#000080') : (edge ? '#FFFFFF' : (x > r.width - 20 || y > r.height - 20 ? '#808080' : '#C0C0C0'));
         const tx = r.left + x - o.L, ty = r.top + y - o.T;
         const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 90;
         cells.push({ col, tx, ty, sx: tx + Math.cos(a) * d, sy: ty + Math.sin(a) * d, t0: Math.random() * 240 });
       }
     }
+    cells.sort((a, b) => (a.col < b.col ? -1 : a.col > b.col ? 1 : 0));     // 색별로 모아 그려 부하를 줄인다
     document.body.appendChild(o.cv);
     const t0 = performance.now(), ease = (t) => 1 - Math.pow(1 - t, 3);
     (function frame(now) {
       const t = now - t0;
       o.ctx.clearRect(0, 0, o.W, o.H);
+      let last = '';
       for (const c of cells) {
         const k = Math.max(0, Math.min(1, (t - c.t0) / (dur - 240)));
         if (k <= 0) continue;
         const e = ease(k);
-        o.ctx.fillStyle = c.col;
+        if (c.col !== last) o.ctx.fillStyle = last = c.col;
         o.ctx.fillRect(Math.round(c.sx + (c.tx - c.sx) * e), Math.round(c.sy + (c.ty - c.sy) * e), S, S);
       }
       if (t < dur + 120) return requestAnimationFrame(frame);
