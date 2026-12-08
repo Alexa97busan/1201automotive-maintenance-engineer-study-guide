@@ -37,10 +37,10 @@
   function matrix(el) {
     const r = el.getBoundingClientRect();
     if (r.width < 40 || r.height < 40) return fade(el);
-    const C = 14, DUR = 1150, o = overlay(r, 0), W = o.W, H = o.H;
+    const C = 14, DUR = 1900, o = overlay(r, 0), W = o.W, H = o.H;
     const cols = [];
     for (let x = 0; x < W; x += C) {
-      cols.push({ x, head: -Math.random() * H * .3, v: H * 1.3 * (1 + Math.random() * .25) });
+      cols.push({ x, head: -Math.random() * H * .3, v: H * .78 * (1 + Math.random() * .25) });
     }
     document.body.appendChild(o.cv);
     const t0 = performance.now();
@@ -84,8 +84,8 @@
   }
 
   // 창 안 앱은 효과가 끝난 뒤에 불러온다(불러오는 작업이 효과와 겹치면 프레임이 멈춘다)
-  const CSS_MS = { fade: 220, dear: 420, coast: 550, nature: 700, ios: 400, soft: 450, mac: 260, noir: 600, veil: 500 };
-  window.OPENFX = { delay: () => (booting() ? 240 : kindOf() === 'matrix' ? 1180 : (CSS_MS[kindOf()] || 220) + 30) };
+  const CSS_MS = { fade: 600, dear: 1000, coast: 1100, nature: 1300, ios: 950, soft: 1000, mac: 800, noir: 1200, veil: 1100 };
+  window.OPENFX = { delay: () => (booting() ? 240 : kindOf() === 'matrix' ? 1930 : (CSS_MS[kindOf()] || 600) + 30) };
 
   function open(el) {
     if (!el || el.nodeType !== 1) return;
