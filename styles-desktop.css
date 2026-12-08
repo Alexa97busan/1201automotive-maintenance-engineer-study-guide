@@ -2270,3 +2270,24 @@ html[data-theme="mac"] .choice.no-ok::before, html[data-theme="mac"] .verdict.v-
 html[data-theme][data-theme] body .choice.ok::before, html[data-theme][data-theme] body .verdict.v-ok::before { background: var(--ok-fg) !important; }
 html[data-theme][data-theme] body .choice.no-ok::before, html[data-theme][data-theme] body .verdict.v-no::before { background: var(--no-fg) !important; }
 html[data-theme][data-theme] body .wg-ch.ok::before, html[data-theme][data-theme] body .wg-ch.no::before { background: currentColor !important; }
+
+/* 채점 칸: 채도를 낮춘 반투명 색 + 겹층 그림자로 깊이감 */
+html[data-theme="dear"] { --okm: 60,95,73; --nom: 149,63,81; }
+html[data-theme="mac"] { --okm: 25,100,60; --nom: 154,59,63; }
+html[data-theme="win"] { --okm: 26,102,26; --nom: 154,38,38; }
+html[data-theme="nature"] { --okm: 63,96,55; --nom: 128,75,64; }
+html[data-theme="coast"] { --okm: 43,98,82; --nom: 155,59,53; }
+html[data-theme="ios"] { --okm: 52,98,50; --nom: 148,64,59; }
+html[data-theme="matrix"] { --okm: 65,187,124; --nom: 220,117,134; }
+html[data-theme="reel"] { --okm: 198,168,59; --nom: 158,53,61; }
+html[data-variant~="noir"] { --okm: 200,182,104; --nom: 150,49,52; }
+html[data-variant~="veil"] { --okm: 10,10,10; --nom: 58,84,156; }
+html[data-theme][data-theme] body .choice.ok { background-color: rgba(var(--okm), 0.8) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -3px 7px rgba(0,0,0,.14), 0 3px 0 rgba(var(--okm), .36), 0 6px 0 rgba(var(--okm), .16), 0 14px 20px -10px rgba(0,0,0,.4) !important; }
+html[data-theme][data-theme] body .choice.no-ok { background-color: rgba(var(--nom), 0.8) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -3px 7px rgba(0,0,0,.14), 0 3px 0 rgba(var(--nom), .36), 0 6px 0 rgba(var(--nom), .16), 0 14px 20px -10px rgba(0,0,0,.4) !important; }
+html[data-theme][data-theme] body .verdict.v-ok { background-color: rgba(var(--okm), 0.8) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -3px 7px rgba(0,0,0,.14), 0 3px 0 rgba(var(--okm), .36), 0 6px 0 rgba(var(--okm), .16), 0 14px 20px -10px rgba(0,0,0,.4) !important; }
+html[data-theme][data-theme] body .verdict.v-no { background-color: rgba(var(--nom), 0.8) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -3px 7px rgba(0,0,0,.14), 0 3px 0 rgba(var(--nom), .36), 0 6px 0 rgba(var(--nom), .16), 0 14px 20px -10px rgba(0,0,0,.4) !important; }
+html[data-theme]:not([data-theme="reel"]) body .choice.ok, html[data-theme]:not([data-theme="reel"]) body .choice.no-ok, html[data-theme][data-theme] body .verdict { background-image: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.04) 48%, rgba(0,0,0,.06)) !important; }
+html[data-theme][data-theme] body .choice.ok.pix-run, html[data-theme][data-theme] body .choice.no-ok.pix-run { background-color: transparent !important; background-image: none !important; }
+.choice > .pix-ok-cv.pix-back { opacity: .38; transform: translate(5px, 4px); }
+.choice > .pix-ok-cv.pix-front { opacity: .74; filter: drop-shadow(0 2px 0 rgba(0,0,0,.14)) drop-shadow(0 6px 5px rgba(0,0,0,.16)); }
+.choice > .pix-ok-cv { border-radius: inherit; }

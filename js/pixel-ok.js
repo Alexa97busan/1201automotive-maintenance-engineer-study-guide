@@ -575,7 +575,7 @@
   function unifySat(pal) {
     if (!pal[2]) return pal;
     const base = rgbHsl(hexRgb(pal[2]));
-    return pal.map((c) => { const h = rgbHsl(hexRgb(c)); return hslHex([h[0], base[1], h[2]]); });
+    return pal.map((c) => { const h = rgbHsl(hexRgb(c)); return hslHex([h[0], base[1] * 0.55, h[2]]); });   // 채도 낮춤
   }
 
   function play(btn, kind) {
@@ -587,9 +587,25 @@
     const cv = document.createElement('canvas');
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-    cv.className = 'pix-ok-cv';
+    cv.className = 'pix-ok-cv pix-back';
     btn.classList.add('pix-run');
     btn.appendChild(cv);
+    // 두 겹: 뒤층(cv)이 먼저 차고, 앞층(front)이 조금 늦게 따라오며 깊이감을 만든다
+    const front = document.createElement('canvas');
+    front.width = cv.width; front.height = cv.height;
+    front.className = 'pix-ok-cv pix-front';
+    btn.appendChild(front);
+    const fg = front.getContext('2d'), queue = [], LAG = 130;
+    (function follow(now) {
+      if (!front.isConnected) return;
+      const snap = document.createElement('canvas');
+      snap.width = cv.width; snap.height = cv.height;
+      if (cv.isConnected) { snap.getContext('2d').drawImage(cv, 0, 0); queue.push([now, snap]); }
+      let show = null;
+      while (queue.length && now - queue[0][0] >= LAG) show = queue.shift()[1];
+      if (show) { fg.clearRect(0, 0, front.width, front.height); fg.drawImage(show, 0, 0); }
+      requestAnimationFrame(follow);
+    })(performance.now());
     const g = cv.getContext('2d');
     g.scale(dpr, dpr);
     const W = r.width, H = r.height;
@@ -597,10 +613,9 @@
     const P = unifySat(cssPal.length ? cssPal : PAL[kind]);
     const finish = () => setTimeout(() => {
       btn.classList.remove('pix-run');
-      cv.style.transition = 'opacity .35s';
-      cv.style.opacity = '0';
-      setTimeout(() => cv.remove(), 380);
-    }, 140);
+      for (const c of [cv, front]) { c.style.transition = 'opacity .35s'; c.style.opacity = '0'; }
+      setTimeout(() => { cv.remove(); front.remove(); }, 380);
+    }, 140 + LAG);
     // 채우는 방법: 픽셀(70패턴) 또는 그라데이션·물 스밈·그림 그리기 계열 중 하나 (직전과 다르게)
     let mi; if (forcedMethod != null) { mi = forcedMethod; forcedMethod = null; } else do { mi = (Math.random() * METHOD_POOL.length) | 0; } while (METHOD_POOL.length > 1 && METHOD_POOL[mi] === lastMethod);
     let method = METHOD_POOL[mi]; lastMethod = method;
