@@ -1305,13 +1305,7 @@
     const body = el.querySelector('.dm-win-body');
     if (opt.src) {
       const f = document.createElement('iframe');
-      // 등장 효과가 끝난 뒤에 불러오고, 다 불러오면 서서히 보여 준다. 그 사이 다른 곳에서 src 를 정했으면 그대로 둔다
-      const load = () => {
-        if (!f.getAttribute('src')) f.src = opt.src;
-        f.addEventListener('load', () => f.classList.remove('dm-loading'), { once: true });
-      };
-      f.className = 'dm-loading';
-      setTimeout(load, window.OPENFX ? window.OPENFX.delay() : 0);
+      f.src = opt.src;
       f.title = title;
       f.allow = 'fullscreen';  // 창 안 PDF 를 전체 화면으로 볼 수 있게
       f.allowFullscreen = true;

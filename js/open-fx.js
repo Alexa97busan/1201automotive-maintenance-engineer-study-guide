@@ -83,16 +83,40 @@
     })(t0);
   }
 
-  // 창 안 앱은 효과가 끝난 뒤에 불러온다(불러오는 작업이 효과와 겹치면 프레임이 멈춘다)
-  const CSS_MS = { fade: 600, dear: 1000, coast: 1100, nature: 1300, ios: 950, soft: 1000, mac: 800, noir: 1200, veil: 1100 };
-  window.OPENFX = { delay: () => (booting() ? 240 : kindOf() === 'matrix' ? 1930 : (CSS_MS[kindOf()] || 600) + 30) };
+  // 창 안 앱이 글자까지 그려진 뒤에 효과를 시작한다. 그래야 창과 글자가 함께 나타나고, 불러오는 작업이 효과와 겹치지 않는다.
+  const WAIT_MS = 1200;                                                 // 이보다 오래 걸리면 그냥 보여 준다
+  function ready(f) {
+    try {
+      const d = f.contentDocument;
+      if (!d) return false;                                             // 다른 사이트는 load 이벤트로 판단
+      if (d.URL === 'about:blank' || d.readyState !== 'complete') return false;
+      const v = d.getElementById('view');
+      return !v || (v.children.length > 0 && !v.textContent.includes('불러오는 중'));
+    } catch (e) { return false; }
+  }
+  function whenReady(el, f, run) {
+    el.style.visibility = 'hidden';
+    const t0 = performance.now();
+    let loaded = false;
+    f.addEventListener('load', () => { loaded = true; }, { once: true });
+    (function check() {
+      let foreign = false;
+      try { foreign = !f.contentDocument; } catch (e) { foreign = true; }
+      if (ready(f) || (foreign && loaded) || performance.now() - t0 > WAIT_MS) { el.style.visibility = ''; run(); return; }
+      setTimeout(check, 30);
+    })();
+  }
 
   function open(el) {
     if (!el || el.nodeType !== 1) return;
     shown.add(el);
-    if (booting()) return fade(el);                                     // 처음 열 때는 가볍게
-    if (kindOf() === 'matrix') matrix(el);
-    else fade(el);
+    const run = () => {
+      if (booting()) return fade(el);                                   // 처음 열 때는 가볍게
+      if (kindOf() === 'matrix') matrix(el);
+      else fade(el);
+    };
+    const f = el.querySelector('.dm-win-body > iframe');
+    if (f && !ready(f)) whenReady(el, f, run); else run();
   }
   const isWin_ = (n) => n.nodeType === 1 && n.matches && n.matches('.dm-win, .dm-wg');
 

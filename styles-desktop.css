@@ -2292,10 +2292,6 @@ html[data-theme][data-theme] body .choice.ok.pix-run, html[data-theme][data-them
 .choice > .pix-ok-cv.pix-front { opacity: .74; filter: drop-shadow(0 2px 0 rgba(0,0,0,.14)) drop-shadow(0 6px 5px rgba(0,0,0,.16)); }
 .choice > .pix-ok-cv { border-radius: inherit; }
 
-/* 창 안 앱은 불러온 뒤 서서히 나타난다 */
-.dm-win-body > iframe { transition: opacity .25s ease; }
-.dm-win-body > iframe.dm-loading { opacity: 0; }
-
 /* 윈도우·복수극 필름(노랑): 움직임 없이 서서히 나타나기 */
 @keyframes ofxSoft { from { opacity: 0; } to { opacity: 1; } }
 .dm-win.ofx-soft, .dm-wg.ofx-soft { animation: ofxSoft 1s ease-out both; }
