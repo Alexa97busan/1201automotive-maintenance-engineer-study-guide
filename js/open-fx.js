@@ -84,7 +84,7 @@
   }
 
   // 창 안 앱이 글자까지 그려진 뒤에 효과를 시작한다. 그래야 창과 글자가 함께 나타나고, 불러오는 작업이 효과와 겹치지 않는다.
-  const WAIT_MS = 1200;                                                 // 이보다 오래 걸리면 그냥 보여 준다
+  const WAIT_MS = 2500;                                                 // 이보다 오래 걸리면 그냥 보여 준다
   function ready(f) {
     try {
       const d = f.contentDocument;
