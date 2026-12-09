@@ -1058,7 +1058,7 @@ export function mount(view, ui) {
     P.get('load').setTargetAtTime(load, now, 0.03);
     P.get('cut').setValueAtTime(lim ? 1 : 0, now);
     P.get('vt').setValueAtTime(vt ? 1 : 0, now);
-    snd.wkGain.gain.setTargetAtTime(paused || !snd.on ? 0 : 1.1 * vol(), now, 0.04);
+    snd.wkGain.gain.setTargetAtTime(paused || !snd.on ? 0 : 1.375 * vol(), now, 0.04);
   }
 
   function pulseBuf(f, isRotary) {
@@ -1197,7 +1197,7 @@ export function mount(view, ui) {
     snd.lp.frequency.setTargetAtTime(targetCutoff, now, 0.06);
 
     const loadBoost = 1.0 + Math.max(0, snd.load) * 0.35;
-    snd.out.gain.setTargetAtTime(paused ? 0 : 0.9 * v * loadBoost, now, 0.04);
+    snd.out.gain.setTargetAtTime(paused ? 0 : 1.125 * v * loadBoost, now, 0.04);
     snd.air.gain.setTargetAtTime(paused ? 0 : (0.02 + 0.06 * r240 / 240) * (SS.induct || 1) * (vt ? 1.8 : 1), now, 0.08);   // 흡기음(VTEC 때 커짐)
 
     // 레이스 터보 & 직선 기어 와인
