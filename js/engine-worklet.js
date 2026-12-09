@@ -68,7 +68,7 @@ function normBP(bq) {
 
 const DEF = {   // 엔진별 소리 설정 기본값 (engine3d.js 의 SND 가 덮어씀)
   ex: 'single', run: 0.45, col: 1.0, tail: 1.3, mufF: 95, mufG: 6, mufLP: 2200, evo: 130, blow: 30, rise: 4, disp: 0.18,
-  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0, turbo: 0, bov: false, whine: 0, tick: 0, tickF: 7200, howl: 0, howlK: 3, shudder: 0, shudderF: 100, judder: 0, knock: 0, knockF: 1700, knockQ: 1.1, pilot: 0, thump: 0, thumpF: 150, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
+  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0, turbo: 0, bov: false, whine: 0, tick: 0, tickF: 7200, howl: 0, howlK: 3, shudder: 0, shudderF: 100, judder: 0, roar: 0, roarF: 1100, body: 0, bodyF: 650, knock: 0, knockF: 1700, knockQ: 1.1, pilot: 0, thump: 0, thumpF: 150, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
 };
 
 class EngineSynth {
@@ -131,7 +131,7 @@ class EngineSynth {
     this.hpIn = [new Biquad().set('hp', fs, 22, 0.7), new Biquad().set('hp', fs, 22, 0.7)];   // 흐름의 직류(평균 배기 유량)는 소리가 아님
     this.intk = new Biquad().set('bp', fs, S.intakeF, 2.2); this.intk2 = new Biquad().set('lp', fs, 1600, 0.7);
     this.hiss = normBP(new Biquad().set('bp', fs, 2600, 0.7));
-    this.mechBP = normBP(new Biquad().set('bp', fs, S.mechF, 1.3)); this.tickBP = normBP(new Biquad().set('bp', fs, S.tickF, 2)); this.thBP = normBP(new Biquad().set('bp', fs, S.thumpF, 1.2)); this.pil = []; this.shBP = normBP(new Biquad().set('bp', fs, S.shudderF, 1.4)); this.shN = 0;
+    this.mechBP = normBP(new Biquad().set('bp', fs, S.mechF, 1.3)); this.tickBP = normBP(new Biquad().set('bp', fs, S.tickF, 2)); this.thBP = normBP(new Biquad().set('bp', fs, S.thumpF, 1.2)); this.pil = []; this.shBP = normBP(new Biquad().set('bp', fs, S.shudderF, 1.4)); this.shN = 0; this.roBP = normBP(new Biquad().set('bp', fs, S.roarF, 0.45)); this.roHP = normBP(new Biquad().set('hp', fs, 3500, 0.6)); this.bdBP = normBP(new Biquad().set('bp', fs, S.bodyF, 0.7)); this.rEnv = 0;
     this.knBP = normBP(new Biquad().set('bp', fs, S.knockF, S.knockQ)); this.blkBP = normBP(new Biquad().set('bp', fs, 1300, 0.8)); this.clBP = normBP(new Biquad().set('bp', fs, 2600, 5));
     this.bovBP = normBP(new Biquad().set('bp', fs, 3800, 0.9)); this.popLP = normBP(new Biquad().set('lp', fs, 2400, 0.7));
     this.bLP = [new Biquad().set('lp', fs, 210, 0.7), new Biquad().set('lp', fs, 210, 0.7)];   // 저음 보강: 낮은 대역에서 2·3배음을 만들어 작은 스피커에서도 기본음이 "들리게"
@@ -140,7 +140,7 @@ class EngineSynth {
     this.fin = [new Biquad().set('lp', fs, 11000, 0.7), new Biquad().set('lp', fs, 11000, 0.7)];
     this.dc = [0, 0, 0, 0]; this.fade = 0;   // 켤 때·엔진 바꿀 때 80ms 페이드인(관이 비어 있다 차는 순간의 튐 방지)
     this.load = 0.3; this.rpmS = c.idle; this.boost = 0; this.prevLoad = 0.3;
-    this.heat = 0.4; this.burb = 0; this.burbT = 0; this.lastPop = 0; this.wasOv = false; this.mEnv = 0; this.kEnv = 0; this.tEnv = 0; this.bEnv = 0; this.cEnv = 0; this.bov = 0; this.pop = 0; this.popT = 0; this.popWait = -1;
+    this.heat = 0.4; this.burb = 0; this.burbT = 0; this.lastPop = 0; this.wasOv = false; this.mEnv = 0; this.kEnv = 0; this.rEnv = 0; this.tEnv = 0; this.bEnv = 0; this.cEnv = 0; this.bov = 0; this.pop = 0; this.popT = 0; this.popWait = -1;
     this.tPh = 0; this.tPh2 = 0; this.gPh = 0; this.popPh = 0;
   }
 
@@ -224,6 +224,7 @@ class EngineSynth {
         q.lastI = e;
         if (S.tick && q.lastP < 400 && p >= 400) this.tEnv += 1;   // 직분사 인젝터
         if (q.lastP > p) this.bEnv += 0.5 + this.load;
+        if (S.roar && q.lastP > p) this.rEnv += 0.6 + 0.8 * this.load;   // 디젤 연소 소음 "쏴": 폭발 때마다 터지는 광대역 소음
         if (S.knock && q.lastP > p) {   // 디젤 노크: 폭발마다 세기가 들쭉날쭉, 부하가 낮을수록(공회전·가벼운 가속) 또렷. pilot: 파일럿 분사의 작은 "타" 뒤에 본 연소 "탁"이 따라와 "타-탁" 두 박자
           const ka = (0.55 + 0.9 * rng.u()) * (1.25 - 0.75 * Math.min(1, this.load));
           if (S.pilot) { this.kEnv += S.pilot * 0.45 * ka; this.pil.push({ n: Math.round(fs * (0.0008 + 0.0009 * rng.u())), a: ka }); } else this.kEnv += ka;
@@ -294,6 +295,12 @@ class EngineSynth {
         const sh = 0.55 * Math.sin(ph) + 0.45 * Math.sin(0.5 * ph + 0.7) + 0.5 * Math.sin(2 * ph + 0.3);
         ctr += this.shBP.run(Math.tanh(2.2 * sh * (0.75 + 9 * this.shN))) * this.shBP.nrm * REF * 0.05 * S.shudder * (idle2 * idle2 + 0.7 * lug);
       }
+      if (S.roar) {   // 광대역 연소·기계 소음(참고 녹음: 디젤은 400Hz~10kHz가 고르게 깔림). 부하·회전수가 오를수록 커지고 폭발마다 맥동
+        const rl = 0.3 + 0.7 * this.load, rr = 0.45 + 0.55 * Math.min(1, rpm / red), rn = rng.w() * (this.rEnv * 0.45 + 0.7 * rl * rr);
+        ctr += (this.roBP.run(rn) * this.roBP.nrm + this.roHP.run(rn) * this.roHP.nrm * 0.6) * REF * 0.35 * S.roar * rl * rr * (1 + 1.4 * this.load * rr) / Math.sqrt(nc);
+        this.rEnv *= 0.9985;
+      }
+      if (S.body) ctr += this.bdBP.run(rng.w() * this.kEnv) * this.bdBP.nrm * REF * 0.55 * S.body * (1 - 0.25 * Math.min(1, rpm / red)) / Math.sqrt(nc);   // 블록·헤드 몸통 울림(500~800Hz)
       if (S.thump) ctr += this.thBP.run(rng.w() * this.kEnv) * this.thBP.nrm * REF * 0.5 * S.thump / Math.sqrt(nc);   // 연소가 블록을 때리는 저음 "쿵"(대배기량일수록 두드러짐)
       if (S.knock) ctr += this.knBP.run(rng.w() * this.kEnv) * this.knBP.nrm * REF * 0.5 * S.knock * mask / Math.sqrt(nc);   // 디젤 연소 노크: 폭발마다 블록을 때리는 "딸" (저회전일수록 뚜렷)
       if (this.cEnv > 0.001) { ctr += this.clBP.run(rng.w() * this.cEnv) * this.clBP.nrm * REF * 0.35; this.cEnv *= cDec; }
