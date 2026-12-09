@@ -91,4 +91,4 @@ html body main#view .cw .cw-wphome { border: 1px solid #a2a9b1; border-radius: 1
 html body main#view .cw a.cw-btn-a { display: inline-block; background: #36c !important; color: #fff !important; padding: 8px 14px; border-radius: 2px; font-weight: 700; }
 html body main#view .cw .cw-wpbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 6px 2px; font-size: 13.5px; }
 html body main#view .cw .cw-wpx { margin-left: auto; }
-html body main#view .cw .cw-wpframe { width: 100%; height: 78vh; min-height: 480px; border: 1px solid #a2a9b1; background: #fff; }
+html body main#view .cw .cw-wpframe { width: 100%; height: 88vh; min-height: 600px; border: 1px solid #a2a9b1; background: #fff; }

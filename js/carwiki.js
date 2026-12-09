@@ -79,11 +79,11 @@
       <p class="cw-wp-l"><a href="${wpLink(m.lang, m.title)}">위키백과 원문을 이 창에서 보기</a> · <a href="${esc(m.url)}" target="_blank" rel="noopener">새 탭 ↗</a>${d.other && d.other.url ? ` · <a href="${esc(d.other.url)}" target="_blank" rel="noopener">${d.other.lang === 'ko' ? '한국어' : 'English'} 문서 ↗</a>` : ''}</p>
       <p class="cw-wp-c">글: 위키백과 기여자, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko" target="_blank" rel="noopener">CC BY-SA 4.0</a> · 사진은 파일 페이지의 라이선스를 따릅니다.${note ? ' ' + esc(note) : ''}</p><div style="clear:both"></div></div>`;
   }
-  async function fillCard(id, load, after) {
+  async function fillCard(id, load, after, keep) {
     const el = document.getElementById(id); if (!el) return;
     const d = await load().catch(() => null);
     const again = document.getElementById(id); if (!again || again !== el) return;   // 그 사이 다른 화면으로 넘어갔으면 버린다
-    el.innerHTML = cardHtml(d);
+    if (!keep) el.innerHTML = cardHtml(d);
     if (after) after(d, el);
   }
   /* 위키백과 글에서 엔진 종류를 대략 짐작(자동 감지, 틀릴 수 있음) */
@@ -127,7 +127,7 @@
   function wikiPage(lang, title) {
     const id = 'cw-wp';
     return `<h1>${esc(title)}</h1><p class="cw-sub">위키백과 문서 · ${lang === 'ko' ? '한국어' : 'English'}</p>
-      <div id="${id}"><p class="cw-sub">위키백과를 불러오는 중…</p></div><div id="cw-guess"></div>`;
+      <div id="${id}">${wpFrame(lang, title)}</div><div id="cw-guess"></div>`;
   }
 
   /* 크롬처럼 뒤로·앞으로·홈: 창 안 기록을 따로 들고 있다(검색어를 칠 때 주소만 바꾸는 것도 같은 칸에 덮어쓴다) */
@@ -272,7 +272,7 @@
       const ks = guessEngines(((pg && pg.extract) || '') + ' ' + d.main.extract + ' ' + d.main.desc);   // 문서 앞부분(약 6,000자)에서 찾는다
       g.innerHTML = ks.length ? `<h2>이 문서에서 감지한 엔진 (자동 추정)</h2><p class="cw-chips">${ks.map((k) => eLink(k) + ` <button type="button" class="cw-btn cw-btn-s" data-wg="${k}">⚙ 3D로</button>`).join(' &nbsp; ')}</p><div id="cw-wgmsg" class="cw-sub"></div><p class="cw-sub">글에 적힌 엔진 형식을 단어로 짐작한 것이라 틀릴 수 있어요. 정확한 엔진은 위키백과 원문을 확인하세요.</p>` : '<p class="cw-sub">글에서 엔진 형식을 찾지 못했어요. 위 검색창에서 엔진 이름(예: V8, 직6, 박서)으로 찾아 보세요.</p>';
       wire(g);
-    });
+    }, true);
     // 위젯 쪽에서 들어온 경우를 위해 문서 제목 비슷하게 맨 위로
     window.scrollTo(0, 0);
   }
