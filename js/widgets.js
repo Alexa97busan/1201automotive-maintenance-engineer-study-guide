@@ -227,7 +227,7 @@
     if (!dwg.hidden && x) { const t = performance.now(); if (t - dLive > 90) { dLive = t; const f = (v) => Math.round(v).toLocaleString('ko-KR');
       dwg.querySelector('.wg-d-r').textContent = f(r); dwg.querySelector('.wg-d-h').textContent = f(x.hp); dwg.querySelector('.wg-d-n').textContent = (r > 1 ? x.hp * 7023.5 / r : 0).toFixed(1); dwg.querySelector('.wg-d-k').textContent = (x.hp * 0.7355).toFixed(1); } }
     tacho.querySelector('.tc-nd').setAttribute('transform', 'rotate(' + (150 + 240 * Math.min(1.02, r / gMax)).toFixed(1) + ' 60 60)');
-    if (x) { const h = Math.round(x.hp); if (h !== lastHp) { lastHp = h; ewg.querySelector('.wg-e-hpn').textContent = h.toLocaleString('ko-KR'); ewg.querySelector('.wg-e-hpm').textContent = '/ 최대 ' + x.max.toLocaleString('ko-KR') + (x.vtec === null ? '' : x.vtec ? ' · VTEC 작동' : ' · 저속 캠'); ewg.classList.toggle('e-vtec', !!x.vtec); } }
+    if (x) { const h = Math.round(x.hp); if (h !== lastHp) { lastHp = h; ewg.querySelector('.wg-e-hpn').textContent = h.toLocaleString('ko-KR'); ewg.querySelector('.wg-e-hpm').textContent = '/ 최대 ' + x.max.toLocaleString('ko-KR') + (x.vtec === null ? '' : x.vtec ? ' · ' + (x.vtecName || 'VTEC') + ' 작동' : x.vtecName ? ' · 저속 영역' : ' · 저속 캠'); ewg.classList.toggle('e-vtec', !!x.vtec); } }
     const red = r >= ENG.red, txt = Math.round(r / 10) * 10;
     if (txt + '' + red + cut !== lastTxt) {
       lastTxt = txt + '' + red + cut;
@@ -363,7 +363,7 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261209j', document.baseURI).href).then((m) => {
+    import(new URL('js/engine3d.js?v=20261209k', document.baseURI).href).then((m) => {
       window.__ENGS = m.ENGS; engM = m;
       eng = m.mount(engView, { onDyno, info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note'), onRpm });
       rpmFor((ewg.querySelector('.wg-e-tab.on') || {}).dataset ? ewg.querySelector('.wg-e-tab.on').dataset.eng : 'V8');

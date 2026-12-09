@@ -1286,7 +1286,7 @@ export function mount(view, ui) {
     const use = dyno ? 1 : lim ? 0 : real < thr - 150 ? 1 : 0.06 + 0.5 * pedal;
     hpNow = dRun ? wot : hpNow + ((wot * use) - hpNow) * Math.min(1, 6 * dt);
     if (dRun && real - dRun.last >= dRun.stepR) { dRun.last = real; const pt = { rpm: real, hp: wot, nm: wot * 7023.5 / real }; dRun.pts.push(pt); if (ui.onDyno) ui.onDyno(pt); }
-    if (ui.onRpm) ui.onRpm(real, lim, { hp: hpNow, max: E.hp || 0, vtec: E.vtec ? vt : null });   // rpm × 360°/60초
+    if (ui.onRpm) ui.onRpm(real, lim, { hp: hpNow, max: E.hp || 0, vtec: E.vtec ? vt : null, vtecName: E.vtecName || '' });   // rpm × 360°/60초
     sndFrame(prevPh, dt);
     physStep(dt);
     heatStep(dt);
