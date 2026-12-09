@@ -168,7 +168,7 @@ const SND = {
   W16: { pipe: 68, hdr: 470, turbo: 1, bov: true, gas: 0.35, ex: 'dual', run: 0.4, mufF: 65, mufLP: 1700, txt: 'W16 쿼드 터보: 45° 간격 점화 8차가 터보 4개를 지나며 고음이 깎여 깊은 저음 "우—웅", 그 위로 거대한 터보 흡입·블로오프(부가티 베이론·시론)' },
   FP8: { pipe: 96, hdr: 900, bright: 650, gas: 0.45, ex: 'x', run: 0.42, mufF: 110, mufLP: 4600, evo: 120, induct: 1.3, intakeF: 380, mech: 0.3, txt: '플랫플레인 V8(페라리 458식): 뱅크마다 180° 간격으로 번갈아 터져 한쪽 배기가 직4처럼 고르다 → 크로스플레인의 "두구두구" 버블 대신 높고 날카로운 "비명". 점화 4차가 9,000rpm에서 600Hz, 배기 간섭이 없어 레이스카 같은 소리' },
   P2: { pipe: 70, hdr: 520, rough: 0.12, gas: 0.6, ex: 'single', run: 0.55, tail: 0.6, mufF: 90, mufLP: 2800, induct: 1.3, intakeF: 300, mech: 0.35, txt: '270° 크랭크 병렬2: 폭발 간격이 270°-450°로 불균등해 90° V트윈처럼 "두두둥 두두둥" 걸쭉한 리듬. 짧은 배기와 에어박스 흡기음이 또렷' },
-  D4: { pipe: 100, hdr: 480, tau: 28, gas: 0.75, rough: 0.2, turbo: 0.5, tick: 1.0, mech: 0.7, mechF: 1500, run: 0.5, tail: 1.4, mufF: 80, mufLP: 1500, evo: 126, bright: -250, txt: '디젤 직렬4: 압축비가 높아 연소가 급격(압력 상승이 가파름) → "딸딸딸" 디젤 노크. 인젝터 째깍과 터보 휘슬, 두꺼운 머플러와 DPF로 고음이 깎여 낮은 "두두두", 최고 5,000rpm이라 음정이 낮다' },
+  D4: { pipe: 100, hdr: 480, tau: 28, gas: 0.75, rough: 0.25, turbo: 0.4, tick: 1.3, mech: 0.9, mechF: 1900, knock: 1.4, knockF: 1700, run: 0.5, tail: 1.4, mufF: 80, mufLP: 1500, evo: 126, bright: -250, txt: '디젤 직렬4: 압축비가 높아 연소가 급격(압력 상승이 가파름) → "딸딸딸" 디젤 노크. 인젝터 째깍과 터보 휘슬, 두꺼운 머플러와 DPF로 고음이 깎여 낮은 "두두두", 최고 5,000rpm이라 음정이 낮다' },
   HY4: { pipe: 96, hdr: 480, gas: 0.35, rough: 0.05, whine: 0.6, tick: 0.2, run: 0.5, mufF: 85, mufLP: 1400, induct: 0.9, txt: '애트킨슨 하이브리드 직4: 순정 머플러가 두꺼워 아주 조용하고 정제된 "후—", 팽창비가 커 배기가 덜 뜨겁고 약해 쉰 듯한 소리 · 모터·인버터의 가는 "위잉"이 섞임' },
   S2: { pipe: 140, hdr: 1200, gas: 0.95, rough: 0.15, bright: 900, ex: 'single', run: 0.3, col: 0.4, tail: 0.5, mufF: 180, mufLP: 5200, evo: 95, rise: 1.2, blow: 35, mech: 0, induct: 1.4, intakeF: 380, txt: '2행정 단기통: 크랭크 1회전마다 폭발해 8,500rpm이면 142Hz에 날카로운 배기 펄스 → 모기 같은 "빼애앵" 고음. 포트가 빨리 열려(ATDC 95°) 압력이 한꺼번에 빠져 소리가 거칠고, 팽창실이 특정 회전수 이상에서 힘이 붙는 "파워밴드"를 만들며 "빼애액—" 하고 치솟음' },
   RAD: { pipe: 85, hdr: 380, gas: 0.55, tau: 30, rough: 0.2, ex: 'single', run: 0.4, tail: 1.2, mufF: 70, mufLP: 3000, lope: 0.4, mech: 0.5, mechF: 1200, txt: '9기통 성형: 점화가 80° 간격으로 한 칸씩 건너뛰며 고르게 이어져 낮고 굵은 "부부부부" 고동. 짧은 개별 배기관이 그대로 열려 있어(머플러 없음) 날것 그대로, 큰 프로펠러가 부하를 걸어 최고 2,700rpm이라 음정이 낮다' },
@@ -1036,7 +1036,7 @@ export function mount(view, ui) {
     // 7) 물리 모델 합성기(AudioWorklet): 준비되면 위의 펄스 재생기 대신 이것이 소리를 낸다.
     //    AudioWorklet 을 못 쓰는 환경(오래된 브라우저·file://)이면 위의 재생기가 그대로 쓰인다
     if (ac.audioWorklet && typeof AudioWorkletNode === 'function') {
-      ac.audioWorklet.addModule(new URL('./engine-worklet.js?v=20261206e', import.meta.url)).then(() => {
+      ac.audioWorklet.addModule(new URL('./engine-worklet.js?v=20261209a', import.meta.url)).then(() => {
         const node = new AudioWorkletNode(ac, 'engine-synth', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
         snd.wkGain = ac.createGain(); snd.wkGain.gain.value = 0;
         node.connect(snd.wkGain); snd.wkGain.connect(ac.destination);
