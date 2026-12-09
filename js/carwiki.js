@@ -83,7 +83,13 @@
     const el = document.getElementById(id); if (!el) return;
     const d = await load().catch(() => null);
     const again = document.getElementById(id); if (!again || again !== el) return;   // 그 사이 다른 화면으로 넘어갔으면 버린다
-    if (!keep) el.innerHTML = cardHtml(d);
+    if (!keep) {
+      el.innerHTML = cardHtml(d);
+      if (d) {   // '원문을 이 창에서 보기'를 누를 필요 없이 위키백과 원문을 바로 아래에 보여 준다
+        const lk = el.querySelector('.cw-wp-l a'); if (lk) { const t = lk.nextSibling; if (t && t.nodeType === 3) t.textContent = t.textContent.replace(/^\s*·\s*/, ''); lk.remove(); }
+        el.insertAdjacentHTML('beforeend', wpFrame(d.main.lang, d.main.title));
+      }
+    }
     if (after) after(d, el);
   }
   /* 위키백과 글에서 엔진 종류를 대략 짐작(자동 감지, 틀릴 수 있음) */
