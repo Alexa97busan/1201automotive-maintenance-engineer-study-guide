@@ -68,7 +68,7 @@ function normBP(bq) {
 
 const DEF = {   // 엔진별 소리 설정 기본값 (engine3d.js 의 SND 가 덮어씀)
   ex: 'single', run: 0.45, col: 1.0, tail: 1.3, mufF: 95, mufG: 6, mufLP: 2200, evo: 130, blow: 30, rise: 4, disp: 0.18,
-  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0, turbo: 0, bov: false, whine: 0, tick: 0, knock: 0, knockF: 1700, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
+  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0, turbo: 0, bov: false, whine: 0, tick: 0, tickF: 7200, knock: 0, knockF: 1700, knockQ: 1.1, pilot: 0, thump: 0, thumpF: 150, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
 };
 
 class EngineSynth {
@@ -131,8 +131,8 @@ class EngineSynth {
     this.hpIn = [new Biquad().set('hp', fs, 22, 0.7), new Biquad().set('hp', fs, 22, 0.7)];   // 흐름의 직류(평균 배기 유량)는 소리가 아님
     this.intk = new Biquad().set('bp', fs, S.intakeF, 2.2); this.intk2 = new Biquad().set('lp', fs, 1600, 0.7);
     this.hiss = normBP(new Biquad().set('bp', fs, 2600, 0.7));
-    this.mechBP = normBP(new Biquad().set('bp', fs, S.mechF, 1.3)); this.tickBP = normBP(new Biquad().set('bp', fs, 7200, 2));
-    this.knBP = normBP(new Biquad().set('bp', fs, S.knockF, 1.1)); this.blkBP = normBP(new Biquad().set('bp', fs, 1300, 0.8)); this.clBP = normBP(new Biquad().set('bp', fs, 2600, 5));
+    this.mechBP = normBP(new Biquad().set('bp', fs, S.mechF, 1.3)); this.tickBP = normBP(new Biquad().set('bp', fs, S.tickF, 2)); this.thBP = normBP(new Biquad().set('bp', fs, S.thumpF, 1.2)); this.pil = [];
+    this.knBP = normBP(new Biquad().set('bp', fs, S.knockF, S.knockQ)); this.blkBP = normBP(new Biquad().set('bp', fs, 1300, 0.8)); this.clBP = normBP(new Biquad().set('bp', fs, 2600, 5));
     this.bovBP = normBP(new Biquad().set('bp', fs, 3800, 0.9)); this.popLP = normBP(new Biquad().set('lp', fs, 2400, 0.7));
     this.bLP = [new Biquad().set('lp', fs, 210, 0.7), new Biquad().set('lp', fs, 210, 0.7)];   // 저음 보강: 낮은 대역에서 2·3배음을 만들어 작은 스피커에서도 기본음이 "들리게"
     this.bHP = [new Biquad().set('hp', fs, 120, 0.7), new Biquad().set('hp', fs, 120, 0.7)]; this.bLP2 = [new Biquad().set('lp', fs, 900, 0.7), new Biquad().set('lp', fs, 900, 0.7)];
@@ -224,7 +224,10 @@ class EngineSynth {
         q.lastI = e;
         if (S.tick && q.lastP < 400 && p >= 400) this.tEnv += 1;   // 직분사 인젝터
         if (q.lastP > p) this.bEnv += 0.5 + this.load;
-        if (S.knock && q.lastP > p) this.kEnv += (0.55 + 0.9 * rng.u()) * (1.25 - 0.75 * Math.min(1, this.load));   // 디젤 노크: 폭발마다 세기가 들쭉날쭉, 부하가 낮을수록(공회전·가벼운 가속) 또렷   // 점화: 블록을 때리는 연소음
+        if (S.knock && q.lastP > p) {   // 디젤 노크: 폭발마다 세기가 들쭉날쭉, 부하가 낮을수록(공회전·가벼운 가속) 또렷. pilot: 파일럿 분사의 작은 "타" 뒤에 본 연소 "탁"이 따라와 "타-탁" 두 박자
+          const ka = (0.55 + 0.9 * rng.u()) * (1.25 - 0.75 * Math.min(1, this.load));
+          if (S.pilot) { this.kEnv += S.pilot * 0.45 * ka; this.pil.push({ n: Math.round(fs * (0.0008 + 0.0009 * rng.u())), a: ka }); } else this.kEnv += ka;
+        }
         q.lastP = p;
       }
       {
@@ -282,6 +285,8 @@ class EngineSynth {
       ctr += this.mechBP.run(rng.w() * this.mEnv) * this.mechBP.nrm * REF * 0.5 * S.mech / Math.sqrt(nc);   // 밸브 수만큼 쌓이는 째깍은 서로 무관하게 더해짐(√)
       if (S.tick) ctr += this.tickBP.run(rng.w() * this.tEnv) * this.tickBP.nrm * REF * 0.6 * S.tick / Math.sqrt(nc);
       ctr += this.blkBP.run(rng.w() * this.bEnv) * this.blkBP.nrm * REF * 0.04 * S.mech;
+      if (this.pil.length) for (let k = this.pil.length - 1; k >= 0; k--) if (--this.pil[k].n <= 0) { this.kEnv += this.pil[k].a; this.pil.splice(k, 1); }
+      if (S.thump) ctr += this.thBP.run(rng.w() * this.kEnv) * this.thBP.nrm * REF * 0.5 * S.thump / Math.sqrt(nc);   // 연소가 블록을 때리는 저음 "쿵"(대배기량일수록 두드러짐)
       if (S.knock) ctr += this.knBP.run(rng.w() * this.kEnv) * this.knBP.nrm * REF * 0.5 * S.knock * (1 - 0.5 * Math.min(1, rpm / red)) / Math.sqrt(nc);   // 디젤 연소 노크: 폭발마다 블록을 때리는 "딸" (저회전일수록 뚜렷)
       if (this.cEnv > 0.001) { ctr += this.clBP.run(rng.w() * this.cEnv) * this.clBP.nrm * REF * 0.35; this.cEnv *= cDec; }
       this.mEnv *= mDec; this.tEnv *= tDec; this.bEnv *= bDec; this.kEnv *= kDec;
