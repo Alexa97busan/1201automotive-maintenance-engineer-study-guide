@@ -65,6 +65,7 @@ export const ENGS = {
   BM6: { hp: 382, hpAt: 6500, inertia: 4.5, idle: 650, red: 7000, lim: 7200, n: 6, v: 0, inline: true, order: [1, 5, 3, 6, 2, 4], dohc: true, info: 'BMW B58 3.0L 직렬6 · 보어×행정 82×94.6mm · 터보 · DOHC', note: 'BMW는 양산차에 V6를 쓴 적이 없음(시제품만) → 대표 엔진 직렬6 B58로 대신 · 진동이 원래 없어 밸런스 샤프트 불필요' },
   MB6: { hp: 306, hpAt: 6500, idle: 650, red: 6300, lim: 6500, n: 6, v: 60, bankNum: true, order: [1, 4, 3, 6, 2, 5], dohc: true, info: '벤츠 M276 3.5L 60° V6 · 92.9×86mm · DOHC', note: '벤츠 M276: 이전 M272(90°)를 60°로 좁혀 밸런스 샤프트를 없앰 · 오른쪽 뱅크 1~3, 왼쪽 4~6 · 점화순서는 벤츠 V6 통상 순서(미확인)' },
   AU6: { hp: 354, hpAt: 5400, idle: 700, red: 6500, lim: 6800, n: 6, v: 90, bankNum: true, order: [1, 4, 3, 6, 2, 5], dohc: true, info: '아우디 EA839 3.0 TFSI 90° V6 · 84.5×89mm · 핫 V 터보 · DOHC', note: '아우디 EA839: 90° 뱅크 사이에 터보를 넣은 핫 V · 스플릿 핀으로 120° 등간격 · 1~3 / 4~6 뱅크 · 점화순서 1-4-3-6-2-5(VW 그룹 V6 공통)' },
+  NV6: { hp: 258, hpAt: 6400, inertia: 4.6, idle: 700, red: 6500, lim: 6700, n: 6, v: 60, order: [1, 2, 3, 4, 5, 6], dohc: true, info: '닛산 VQ35DE 3.5L 60° V6 · 95.5×81.4mm · 흡기 CVTC + VIAS · DOHC', note: '닛산·르노삼성 VQ35DE(SM7 노바 3.5): 258ps / 33.7kg·m · 3-체인 타이밍 · 크랭크핀 51.974mm · 점화순서 1-2-3-4-5-6 · 아래 \'VQ25·VQ35 가이드\' 참고' },
   LX6: { hp: 318, hpAt: 6400, inertia: 4.5, idle: 650, red: 6400, lim: 6600, n: 6, v: 60, order: [1, 2, 3, 4, 5, 6], dohc: true, info: '렉서스 2GR-FSE 3.5L 60° V6 · 94×83mm · D-4S 직분사+포트분사 · DOHC', note: '렉서스(토요타) 2GR-FSE: IS350·GS350 · 홀수 실린더 한쪽, 짝수 반대쪽 뱅크 · 점화순서 1-2-3-4-5-6' },
   V8: { hp: 450, hpAt: 6000, idle: 650, red: 6500, lim: 6800, n: 8, v: 90, order: [1, 8, 4, 3, 6, 5, 7, 2], pins: [0, 90, 270, 180], swap: true, note: '90° 크로스플레인 크랭크(핀 0·90·270·180°) · 1·2차 관성력 상쇄 · 한 핀에 좌우 로드 2개' },
   V10: { hp: 610, hpAt: 8000, idle: 800, red: 8250, lim: 8500, n: 10, v: 90, order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9], bankNum: true, note: '90° V10 · 실린더마다 핀을 비켜(스플릿 핀) 72° 등간격 점화 · BMW S85(M5), 아우디·람보르기니 V10' },
@@ -121,7 +122,7 @@ const BORE = 0.95, PH = 0.6, GAP = 1.05;   // BORE 0.95 = 81 mm 로 보고, E.st
 // 공유 크랭크핀 엔진: 실린더 i 의 압축 상사점 = 뱅크각(a) − 핀 위상(δ) (mod 360). 점화순서대로 가장 가까운 다음 상사점을 고른다
 // 밸브 구동 방식: OHV(푸시로드) · SOHC · DOHC · DESMO(데스모드로믹) · PORT(로터리, 밸브 없음)
 const VTT = { I2: 'SOHC', I3: 'DOHC', I4: 'DOHC', VT: 'DOHC', I5: 'DOHC', I6: 'DOHC', BM6: 'DOHC', I8: 'OHV', V2: 'DESMO', V4: 'DOHC', DV4: 'DESMO', DV4R: 'DESMO',
-  V4T: 'OHV', V4N: 'DOHC', VR6: 'DOHC', V6: 'DOHC', MB6: 'DOHC', AU6: 'DOHC', LX6: 'DOHC', V8: 'OHV', V10: 'DOHC', V12: 'DOHC', B4: 'DOHC', B6: 'DOHC', W12: 'DOHC', W16: 'DOHC', R2: 'PORT', FP8: 'DOHC', P2: 'DOHC', D4: 'DOHC', HY4: 'DOHC', S2: 'PORT2', RAD: 'SOHC', OP: 'PORT2' };
+  V4T: 'OHV', V4N: 'DOHC', VR6: 'DOHC', V6: 'DOHC', MB6: 'DOHC', AU6: 'DOHC', LX6: 'DOHC', NV6: 'DOHC', V8: 'OHV', V10: 'DOHC', V12: 'DOHC', B4: 'DOHC', B6: 'DOHC', W12: 'DOHC', W16: 'DOHC', R2: 'PORT', FP8: 'DOHC', P2: 'DOHC', D4: 'DOHC', HY4: 'DOHC', S2: 'PORT2', RAD: 'SOHC', OP: 'PORT2' };
 const VTXT = {
   OHV: 'OHV(푸시로드) — 캠축 1개가 블록 안(V 골짜기·옆)에 있고, 푸시로드가 헤드 위 로커암을 밀어 밸브를 엶 · 엔진이 낮고 단순하지만 고회전엔 불리',
   SOHC: 'SOHC — 헤드에 캠축 1개, 로커암으로 흡·배기 밸브를 함께 엶',
@@ -156,6 +157,7 @@ const SND = {
   V6: { pipe: 95, hdr: 560, ex: 'x', run: 0.45, mufF: 95, mufLP: 2200, txt: '60° V6 120° 등간격: 점화 3차가 고르고, 뱅크마다 240° 간격이라 V8 같은 버블이 없음 → 부드럽지만 V8보다 가볍고 높은 소리' },
   MB6: { pipe: 90, hdr: 560, gas: 0.35, tick: 0.25, ex: 'x', run: 0.5, mufF: 85, mufLP: 1700, txt: '벤츠 M276 자연흡기 V6: 큰 순정 머플러가 고음을 많이 걸러 낮게 깔린 고르고 점잖은 소리, 직분사 인젝터 째깍' },
   AU6: { pipe: 84, hdr: 600, turbo: 0.7, bov: true, pops: 0.4, tick: 0.25, ex: 'x', run: 0.3, mufF: 84, mufLP: 2200, txt: '아우디 핫V(V 골짜기 안 터보): 러너가 아주 짧고 바로 터빈 → 묵직하지만 먹먹한 V6에 터보 "쉬익", 스로틀을 놓으면 팝·크래클(S4·S5 스포츠 배기)' },
+  NV6: { pipe: 100, hdr: 640, induct: 1.3, intakeF: 360, tick: 0.35, ex: 'x', run: 0.45, mufF: 95, mufLP: 1500, txt: '닛산 VQ35DE: 정숙성 위주 세팅의 부드러운 V6 → 매끈한 저·중회전 소리, VIAS가 열리는 약 3,600~4,000rpm부터 흡기음이 트임' },
   LX6: { pipe: 100, hdr: 640, induct: 1.3, intakeF: 360, tick: 0.4, ex: 'x', run: 0.45, mufF: 95, mufLP: 1500, txt: '렉서스 2GR-FSE: 아주 조용한 순정 배기(고음 차단) 대신 흡기음을 살림 → 정제된 소리, D-4S 직분사 인젝터 째깍' },
   V8: { pipe: 62, hdr: 420, rough: 0.1, gas: 0.6, tau: 24, ex: 'dual', run: 0.75, col: 0.9, tail: 1.6, mufF: 62, mufG: 8, mufLP: 1800, lope: 0.5, mech: 0.45, mechF: 1900, evo: 128, txt: '크로스플레인 V8 + 듀얼 배기(X파이프 없음): 엔진 전체는 90° 등간격(점화 4차)이지만 한 뱅크는 90·180·270·180°로 몰렸다 비어 뱅크별 배기에 2차 성분이 크게 남음 → "두구두구" 버블. 큰 캠 오버랩 공회전 흔들림, OHV 푸시로드(머슬카)' },
   V10: { pipe: 120, hdr: 1000, bright: 700, ex: 'x', run: 0.4, mufF: 120, mufLP: 4000, evo: 120, induct: 1.2, txt: '90° V10 72° 등간격(스플릿 핀): 점화 5차가 8,000rpm이면 667Hz → 높고 찢어지는 "샤우트". 거의 레이스카 같은 배기(람보르기니 V10·BMW S85·카레라 GT)' },

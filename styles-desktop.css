@@ -2325,3 +2325,13 @@ html[data-theme="mac"][data-theme]::-webkit-scrollbar-button:vertical:start:decr
 html[data-theme="mac"][data-theme]::-webkit-scrollbar-button:vertical:end:increment, html[data-theme="mac"][data-theme] ::-webkit-scrollbar-button:vertical:end:increment { display: block; width: 16px; height: 16px; background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpolygon points='4,6 12,6 8,11' fill='black'/%3E%3C/svg%3E") center / 100% no-repeat, #FFFFFF; border: 2px solid #000000; }
 html[data-theme="mac"][data-theme]::-webkit-scrollbar-button:horizontal:start:decrement, html[data-theme="mac"][data-theme] ::-webkit-scrollbar-button:horizontal:start:decrement { display: block; width: 16px; height: 16px; background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpolygon points='5,8 10,4 10,12' fill='black'/%3E%3C/svg%3E") center / 100% no-repeat, #FFFFFF; border: 2px solid #000000; }
 html[data-theme="mac"][data-theme]::-webkit-scrollbar-button:horizontal:end:increment, html[data-theme="mac"][data-theme] ::-webkit-scrollbar-button:horizontal:end:increment { display: block; width: 16px; height: 16px; background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpolygon points='6,4 11,8 6,12' fill='black'/%3E%3C/svg%3E") center / 100% no-repeat, #FFFFFF; border: 2px solid #000000; }
+
+/* 엔진 3D 위젯의 VQ 가이드 */
+.dm-wg-engine .wg-e-vq[hidden] { display: none; }
+.dm-wg-engine .wg-e-vq .vq-body { max-height: 340px; overflow: auto; margin-top: 4px; padding-right: 4px; -webkit-user-select: text; user-select: text; }
+.dm-wg-engine .wg-e-vq h4 { margin: 10px 0 2px; font-size: 11.5px; line-height: 1.35; }
+.dm-wg-engine .wg-e-vq .vq-body p, .dm-wg-engine .wg-e-vq .vq-body ul { margin: 4px 0 0; opacity: .88; }
+.dm-wg-engine .wg-e-vq .vq-tw { margin: 5px 0; overflow-x: auto; }
+.dm-wg-engine .wg-e-vq table { border-collapse: collapse; width: 100%; font-size: 10.5px; line-height: 1.4; }
+.dm-wg-engine .wg-e-vq th, .dm-wg-engine .wg-e-vq td { border: 1px solid rgba(128,128,128,.45); padding: 3px 5px; text-align: left; vertical-align: top; }
+.dm-wg-engine .wg-e-vq th { background: rgba(128,128,128,.18); white-space: nowrap; }
