@@ -68,7 +68,7 @@ function normBP(bq) {
 
 const DEF = {   // 엔진별 소리 설정 기본값 (engine3d.js 의 SND 가 덮어씀)
   ex: 'single', run: 0.45, col: 1.0, tail: 1.3, mufF: 95, mufG: 6, mufLP: 2200, evo: 130, blow: 30, rise: 4, disp: 0.18,
-  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0, turbo: 0, bov: false, whine: 0, tick: 0, tickF: 7200, howl: 0, howlK: 3, knock: 0, knockF: 1700, knockQ: 1.1, pilot: 0, thump: 0, thumpF: 150, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
+  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0, turbo: 0, bov: false, whine: 0, tick: 0, tickF: 7200, howl: 0, howlK: 3, shudder: 0, shudderF: 100, judder: 0, knock: 0, knockF: 1700, knockQ: 1.1, pilot: 0, thump: 0, thumpF: 150, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
 };
 
 class EngineSynth {
@@ -131,7 +131,7 @@ class EngineSynth {
     this.hpIn = [new Biquad().set('hp', fs, 22, 0.7), new Biquad().set('hp', fs, 22, 0.7)];   // 흐름의 직류(평균 배기 유량)는 소리가 아님
     this.intk = new Biquad().set('bp', fs, S.intakeF, 2.2); this.intk2 = new Biquad().set('lp', fs, 1600, 0.7);
     this.hiss = normBP(new Biquad().set('bp', fs, 2600, 0.7));
-    this.mechBP = normBP(new Biquad().set('bp', fs, S.mechF, 1.3)); this.tickBP = normBP(new Biquad().set('bp', fs, S.tickF, 2)); this.thBP = normBP(new Biquad().set('bp', fs, S.thumpF, 1.2)); this.pil = [];
+    this.mechBP = normBP(new Biquad().set('bp', fs, S.mechF, 1.3)); this.tickBP = normBP(new Biquad().set('bp', fs, S.tickF, 2)); this.thBP = normBP(new Biquad().set('bp', fs, S.thumpF, 1.2)); this.pil = []; this.shBP = normBP(new Biquad().set('bp', fs, S.shudderF, 1.4)); this.shN = 0;
     this.knBP = normBP(new Biquad().set('bp', fs, S.knockF, S.knockQ)); this.blkBP = normBP(new Biquad().set('bp', fs, 1300, 0.8)); this.clBP = normBP(new Biquad().set('bp', fs, 2600, 5));
     this.bovBP = normBP(new Biquad().set('bp', fs, 3800, 0.9)); this.popLP = normBP(new Biquad().set('lp', fs, 2400, 0.7));
     this.bLP = [new Biquad().set('lp', fs, 210, 0.7), new Biquad().set('lp', fs, 210, 0.7)];   // 저음 보강: 낮은 대역에서 2·3배음을 만들어 작은 스피커에서도 기본음이 "들리게"
@@ -288,6 +288,12 @@ class EngineSynth {
       if (S.tick) ctr += this.tickBP.run(rng.w() * this.tEnv) * this.tickBP.nrm * REF * 0.6 * S.tick * mask / Math.sqrt(nc);
       ctr += this.blkBP.run(rng.w() * this.bEnv) * this.blkBP.nrm * REF * 0.04 * S.mech;
       if (this.pil.length) for (let k = this.pil.length - 1; k >= 0; k--) if (--this.pil[k].n <= 0) { this.kEnv += this.pil[k].a; this.pil.splice(k, 1); }
+      if (S.shudder) {   // 디젤 "덜덜덜": 공회전·저회전 고부하(러깅)에서 엔진 전체가 떠는 저음 진동. 크랭크 0.5·1·2차 성분이 폭발 편차로 흔들리고 포화(tanh)돼 가청 배음이 생김
+        const idle2 = Math.max(0, 1 - (rpm - c.idle) / (c.idle * 1.4)), lug = this.load * Math.max(0, 1 - (rpm - c.idle) / (c.idle * 1.2)), ph = this.th * 0.017453293;
+        this.shN += (rng.w() - this.shN) * 0.0016;   // 약 12Hz로 느리게 출렁이는 불규칙 흔들림(폭발 세기·마운트 공진 편차)
+        const sh = 0.55 * Math.sin(ph) + 0.45 * Math.sin(0.5 * ph + 0.7) + 0.5 * Math.sin(2 * ph + 0.3);
+        ctr += this.shBP.run(Math.tanh(2.2 * sh * (0.75 + 9 * this.shN))) * this.shBP.nrm * REF * 0.05 * S.shudder * (idle2 * idle2 + 0.7 * lug);
+      }
       if (S.thump) ctr += this.thBP.run(rng.w() * this.kEnv) * this.thBP.nrm * REF * 0.5 * S.thump / Math.sqrt(nc);   // 연소가 블록을 때리는 저음 "쿵"(대배기량일수록 두드러짐)
       if (S.knock) ctr += this.knBP.run(rng.w() * this.kEnv) * this.knBP.nrm * REF * 0.5 * S.knock * mask / Math.sqrt(nc);   // 디젤 연소 노크: 폭발마다 블록을 때리는 "딸" (저회전일수록 뚜렷)
       if (this.cEnv > 0.001) { ctr += this.clBP.run(rng.w() * this.cEnv) * this.clBP.nrm * REF * 0.35; this.cEnv *= cDec; }
@@ -305,6 +311,12 @@ class EngineSynth {
         if (this.bov > 0.001) { ctr += this.bovBP.run(rng.w()) * this.bovBP.nrm * REF * 0.9 * this.bov; this.bov *= bovDec; }
       }
       if (S.whine) { this.gPh += 2 * Math.PI * (1400 + 2900 * rpm / lim) / fs; ctr += Math.sin(this.gPh) * REF * 0.12 * S.whine * (0.3 + 0.7 * rpm / lim); }
+      if (S.judder) {   // 덜덜 떨림: 공회전·저회전 고부하에서 엔진 전체 소리의 크기가 크랭크 0.5·1차(공회전 약 7~13Hz)로 불규칙하게 출렁임 → 드럼 롤처럼 "덜덜덜덜"
+        const idleJ = Math.max(0, 1 - (rpm - c.idle) / (c.idle * 1.4)), lugJ = this.load * Math.max(0, 1 - (rpm - c.idle) / (c.idle * 1.2)), phJ = this.th * 0.017453293;
+        const md = Math.max(-1, Math.min(1, 0.6 * Math.sin(0.5 * phJ + 0.7) + 0.5 * Math.sin(phJ) + 6 * this.shN));
+        const dJ = Math.min(0.9, S.judder * (idleJ * idleJ + 0.6 * lugJ)), gJ = (1 - dJ * (0.5 + 0.5 * md)) / (1 - 0.5 * dJ);   // 평균 음량은 유지하고 출렁이기만 함
+        exL *= gJ; exR *= gJ; ctr *= gJ;
+      }
       let l = this.fin[0].run(exL + ctr), r2 = this.fin[1].run(exR + ctr);
       // DC 제거 + 부드러운 클리핑
       const dl = l - this.dc[0] + 0.995 * this.dc[1]; this.dc[0] = l; this.dc[1] = dl;
