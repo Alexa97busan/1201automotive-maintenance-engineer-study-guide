@@ -68,7 +68,7 @@ function normBP(bq) {
 
 const DEF = {   // 엔진별 소리 설정 기본값 (engine3d.js 의 SND 가 덮어씀)
   ex: 'single', run: 0.45, col: 1.0, tail: 1.3, mufF: 95, mufG: 6, mufLP: 2200, evo: 130, blow: 30, rise: 4, disp: 0.18,
-  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0, turbo: 0, bov: false, whine: 0, tick: 0, tickF: 7200, knock: 0, knockF: 1700, knockQ: 1.1, pilot: 0, thump: 0, thumpF: 150, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
+  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0, turbo: 0, bov: false, whine: 0, tick: 0, tickF: 7200, howl: 0, howlK: 3, knock: 0, knockF: 1700, knockQ: 1.1, pilot: 0, thump: 0, thumpF: 150, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
 };
 
 class EngineSynth {
@@ -275,6 +275,7 @@ class EngineSynth {
       }
       // 아래부터는 배기음 기준(REF)에 대한 비율로 섞는다
       let ctr = indRaw * this.gIn * S.induct + this.hiss.run(rng.w()) * this.hiss.nrm * REF * 0.12 * S.induct * this.load * (rpm / lim) * vt;   // 스로틀 바람 소리
+      if (S.howl && !c.rotary) ctr += Math.sin(this.th * 0.017453293 * (nc * 0.5 * S.howlK)) * REF * 0.5 * S.howl * (0.15 + 0.85 * this.load) * Math.pow(Math.min(1, rpm / lim), 1.7) * vt;   // 흡기 하울: 점화차수의 정수배 고조파가 회전수를 따라 같이 올라가며 고회전·풀 스로틀에서 날카로운 "크으—" 소리
       // 오버런 팝: 머플러를 지난 뒤의 "팡·타닥"
       if (this.popWait >= 0 && --this.popWait < 0) this.pop = 0.5 + 0.5 * rng.u();
       if (this.pop > 0.001) {
