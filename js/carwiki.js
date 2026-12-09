@@ -125,8 +125,9 @@
   const wpLink = (lang, title) => '#/carwiki/wp/' + lang + '~' + encodeURIComponent(title || '');
   function wpFrame(lang, title) {
     const u = wpUrl(lang, title), ext = u.replace('.m.', '.');
+    const nm = !title ? 'https://namu.wiki/' : (title[0] === '?' || lang !== 'ko') ? 'https://namu.wiki/Search?q=' + encodeURIComponent(title[0] === '?' ? title.slice(1) : title) : 'https://namu.wiki/w/' + encodeURIComponent(title);   // 나무위키는 창 삽입을 막아서 새 탭으로 연다
     return `<div class="cw-wpbar"><b>위키백과</b> ${lang === 'ko' ? '<b>한국어</b>' : `<a href="${wpLink('ko', title)}">한국어</a>`} · ${lang === 'en' ? '<b>English</b>' : `<a href="${wpLink('en', title)}">English</a>`}
-        <a href="${esc(ext)}" target="_blank" rel="noopener" class="cw-wpx">새 탭에서 열기 ↗</a></div>
+        <a href="${esc(nm)}" target="_blank" rel="noopener" class="cw-wpx">나무위키로 보기 ↗</a> <a href="${esc(ext)}" target="_blank" rel="noopener" class="cw-wpx">새 탭에서 열기 ↗</a></div>
       <iframe class="cw-wpframe" src="${esc(u)}" title="위키백과" referrerpolicy="no-referrer" allow="fullscreen" loading="eager"></iframe>
       <p class="cw-wp-c">실제 위키백과 사이트(${esc(new URL(u).host)})를 그대로 보여주는 화면이에요. 안에서 링크를 따라가면 위키백과 안에서 이동하고, 위쪽 ◀ ▶는 Car Wiki 기록을 오가요. 글은 CC BY-SA 4.0.</p>`;
   }
