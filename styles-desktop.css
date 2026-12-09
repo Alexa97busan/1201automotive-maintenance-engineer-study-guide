@@ -2334,4 +2334,5 @@ html[data-theme="mac"][data-theme]::-webkit-scrollbar-button:horizontal:end:incr
 .dm-wg-engine .wg-e-vq .vq-tw { margin: 5px 0; overflow-x: auto; }
 .dm-wg-engine .wg-e-vq table { border-collapse: collapse; width: 100%; font-size: 10.5px; line-height: 1.4; }
 .dm-wg-engine .wg-e-vq th, .dm-wg-engine .wg-e-vq td { border: 1px solid rgba(128,128,128,.45); padding: 3px 5px; text-align: left; vertical-align: top; }
-.dm-wg-engine .wg-e-vq th { background: rgba(128,128,128,.18); white-space: nowrap; }
+.dm-wg-engine .wg-e-vq th { background: rgba(128,128,128,.18); }
+.dm-wg-engine .wg-e-vq td, .dm-wg-engine .wg-e-vq th { word-break: keep-all; overflow-wrap: anywhere; }
