@@ -140,7 +140,7 @@ class EngineSynth {
     this.fin = [new Biquad().set('lp', fs, 11000, 0.7), new Biquad().set('lp', fs, 11000, 0.7)];
     this.dc = [0, 0, 0, 0]; this.fade = 0;   // 켤 때·엔진 바꿀 때 80ms 페이드인(관이 비어 있다 차는 순간의 튐 방지)
     this.load = 0.3; this.rpmS = c.idle; this.boost = 0; this.prevLoad = 0.3;
-    this.heat = 0.4; this.burb = 0; this.burbT = 0; this.lastPop = 0; this.wasOv = false; this.mEnv = 0; this.tEnv = 0; this.bEnv = 0; this.cEnv = 0; this.bov = 0; this.pop = 0; this.popT = 0; this.popWait = -1;
+    this.heat = 0.4; this.burb = 0; this.burbT = 0; this.lastPop = 0; this.wasOv = false; this.mEnv = 0; this.kEnv = 0; this.tEnv = 0; this.bEnv = 0; this.cEnv = 0; this.bov = 0; this.pop = 0; this.popT = 0; this.popWait = -1;
     this.tPh = 0; this.gPh = 0; this.popPh = 0;
   }
 
@@ -182,7 +182,7 @@ class EngineSynth {
     const fs = this.fs, S = this.S, c = this.c, cy = this.cy, nc = cy.length, rng = this.rng, cyc = this.cyc;
     const dur = this.dur, ivo = this.ivo, idur = this.idur, rise = S.rise, dispK = S.disp;
     const lerp = 1 / n, aL = 1 - Math.exp(-1 / (0.04 * fs)), aR = 1 - Math.exp(-1 / (0.03 * fs));
-    const mDec = Math.exp(-1 / (0.0022 * fs)), tDec = Math.exp(-1 / (0.0012 * fs)), bDec = Math.exp(-1 / (0.006 * fs)), cDec = Math.exp(-1 / (0.02 * fs));
+    const mDec = Math.exp(-1 / (0.0022 * fs)), tDec = Math.exp(-1 / (0.0012 * fs)), bDec = Math.exp(-1 / (0.006 * fs)), kDec = Math.exp(-1 / (0.0032 * fs)), cDec = Math.exp(-1 / (0.02 * fs));
     const bEdec = Math.exp(-1 / (0.0028 * fs)), bSdec = Math.exp(-1 / (0.014 * fs)), bovDec = Math.exp(-1 / (0.3 * fs)), popDec = Math.exp(-1 / (0.018 * fs));
     const red = c.red || 7000, lim = c.lim || red, cal = this.cal || {};
     const ex = S.ex, wide = ex === 'dual' ? 1 : ex === 'h' ? 0.75 : ex === 'x' ? 0.6 : 0.5;
@@ -223,7 +223,8 @@ class EngineSynth {
         else if (q.lastI < idur) this.mEnv += 0.6;   // 흡기 밸브 닫힘
         q.lastI = e;
         if (S.tick && q.lastP < 400 && p >= 400) this.tEnv += 1;   // 직분사 인젝터
-        if (q.lastP > p) this.bEnv += 0.5 + this.load;   // 점화: 블록을 때리는 연소음
+        if (q.lastP > p) this.bEnv += 0.5 + this.load;
+        if (S.knock && q.lastP > p) this.kEnv += (0.55 + 0.9 * rng.u()) * (1.25 - 0.75 * Math.min(1, this.load));   // 디젤 노크: 폭발마다 세기가 들쭉날쭉, 부하가 낮을수록(공회전·가벼운 가속) 또렷   // 점화: 블록을 때리는 연소음
         q.lastP = p;
       }
       {
@@ -281,9 +282,9 @@ class EngineSynth {
       ctr += this.mechBP.run(rng.w() * this.mEnv) * this.mechBP.nrm * REF * 0.5 * S.mech / Math.sqrt(nc);   // 밸브 수만큼 쌓이는 째깍은 서로 무관하게 더해짐(√)
       if (S.tick) ctr += this.tickBP.run(rng.w() * this.tEnv) * this.tickBP.nrm * REF * 0.6 * S.tick / Math.sqrt(nc);
       ctr += this.blkBP.run(rng.w() * this.bEnv) * this.blkBP.nrm * REF * 0.04 * S.mech;
-      if (S.knock) ctr += this.knBP.run(rng.w() * this.bEnv) * this.knBP.nrm * REF * 0.5 * S.knock * (1 - 0.5 * Math.min(1, rpm / red)) / Math.sqrt(nc);   // 디젤 연소 노크: 폭발마다 블록을 때리는 "딸" (저회전일수록 뚜렷)
+      if (S.knock) ctr += this.knBP.run(rng.w() * this.kEnv) * this.knBP.nrm * REF * 0.5 * S.knock * (1 - 0.5 * Math.min(1, rpm / red)) / Math.sqrt(nc);   // 디젤 연소 노크: 폭발마다 블록을 때리는 "딸" (저회전일수록 뚜렷)
       if (this.cEnv > 0.001) { ctr += this.clBP.run(rng.w() * this.cEnv) * this.clBP.nrm * REF * 0.35; this.cEnv *= cDec; }
-      this.mEnv *= mDec; this.tEnv *= tDec; this.bEnv *= bDec;
+      this.mEnv *= mDec; this.tEnv *= tDec; this.bEnv *= bDec; this.kEnv *= kDec;
       // 터보 휘슬·블로오프 "치익", 기어·모터 윙
       if (S.turbo) {
         this.tPh += 2 * Math.PI * (1800 + 7200 * this.boost * Math.min(1, rpm / red)) / fs;
