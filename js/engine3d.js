@@ -66,6 +66,7 @@ export const ENGS = {
   MB6: { hp: 306, hpAt: 6500, idle: 650, red: 6300, lim: 6500, n: 6, v: 60, bankNum: true, order: [1, 4, 3, 6, 2, 5], dohc: true, info: '벤츠 M276 3.5L 60° V6 · 92.9×86mm · DOHC', note: '벤츠 M276: 이전 M272(90°)를 60°로 좁혀 밸런스 샤프트를 없앰 · 오른쪽 뱅크 1~3, 왼쪽 4~6 · 점화순서는 벤츠 V6 통상 순서(미확인)' },
   AU6: { hp: 354, hpAt: 5400, idle: 700, red: 6500, lim: 6800, n: 6, v: 90, bankNum: true, order: [1, 4, 3, 6, 2, 5], dohc: true, info: '아우디 EA839 3.0 TFSI 90° V6 · 84.5×89mm · 핫 V 터보 · DOHC', note: '아우디 EA839: 90° 뱅크 사이에 터보를 넣은 핫 V · 스플릿 핀으로 120° 등간격 · 1~3 / 4~6 뱅크 · 점화순서 1-4-3-6-2-5(VW 그룹 V6 공통)' },
   NV6: { hp: 258, hpAt: 6400, inertia: 4.6, idle: 700, red: 6500, lim: 6700, n: 6, v: 60, order: [1, 2, 3, 4, 5, 6], dohc: true, info: '닛산 VQ35DE 3.5L 60° V6 · 95.5×81.4mm · 흡기 CVTC + VIAS · DOHC', note: '닛산·르노삼성 VQ35DE(SM7 노바 3.5): 258ps / 33.7kg·m · 3-체인 타이밍 · 크랭크핀 51.974mm · 점화순서 1-2-3-4-5-6 · 아래 \'VQ25·VQ35 가이드\' 참고' },
+  NV25: { hp: 221, hpAt: 6400, inertia: 4.0, idle: 700, red: 7500, lim: 7700, vtec: 4500, vtecName: '듀얼흡기', n: 6, v: 60, order: [1, 2, 3, 4, 5, 6], dohc: true, info: '닛산 VQ25HR(인피니티 G25) 2.5L 60° V6 · 85.0×73.3mm · 듀얼 흡기 + 흡·배기 가변밸브 · DOHC', note: '인피니티 G25(VQ25HR): 221ps/6,400rpm · 25.8kg·m/4,800rpm · 레드존 약 7,500rpm · 점화순서 1-2-3-4-5-6 · 저속 토크는 두텁지 않아 4,500rpm 아래에서는 얌전하지만, 그 위에서 듀얼 흡기와 흡·배기 가변밸브가 본격적으로 작동해 레드존까지 힘이 꺾이지 않고 뻗어 나감 · 2.5L 자연흡기로는 드문 고회전형' },
   LX6: { hp: 318, hpAt: 6400, inertia: 4.5, idle: 650, red: 6400, lim: 6600, n: 6, v: 60, order: [1, 2, 3, 4, 5, 6], dohc: true, info: '렉서스 2GR-FSE 3.5L 60° V6 · 94×83mm · D-4S 직분사+포트분사 · DOHC', note: '렉서스(토요타) 2GR-FSE: IS350·GS350 · 홀수 실린더 한쪽, 짝수 반대쪽 뱅크 · 점화순서 1-2-3-4-5-6' },
   V8: { hp: 450, hpAt: 6000, idle: 650, red: 6500, lim: 6800, n: 8, v: 90, order: [1, 8, 4, 3, 6, 5, 7, 2], pins: [0, 90, 270, 180], swap: true, note: '90° 크로스플레인 크랭크(핀 0·90·270·180°) · 1·2차 관성력 상쇄 · 한 핀에 좌우 로드 2개' },
   V10: { hp: 610, hpAt: 8000, idle: 800, red: 8250, lim: 8500, n: 10, v: 90, order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9], bankNum: true, note: '90° V10 · 실린더마다 핀을 비켜(스플릿 핀) 72° 등간격 점화 · BMW S85(M5), 아우디·람보르기니 V10' },
@@ -126,7 +127,7 @@ const BORE = 0.95, PH = 0.6, GAP = 1.05;   // BORE 0.95 = 81 mm 로 보고, E.st
 // 공유 크랭크핀 엔진: 실린더 i 의 압축 상사점 = 뱅크각(a) − 핀 위상(δ) (mod 360). 점화순서대로 가장 가까운 다음 상사점을 고른다
 // 밸브 구동 방식: OHV(푸시로드) · SOHC · DOHC · DESMO(데스모드로믹) · PORT(로터리, 밸브 없음)
 const VTT = { I2: 'SOHC', I3: 'DOHC', I4: 'DOHC', VT: 'DOHC', I5: 'DOHC', I6: 'DOHC', BM6: 'DOHC', I8: 'OHV', V2: 'DESMO', V4: 'DOHC', DV4: 'DESMO', DV4R: 'DESMO',
-  V4T: 'OHV', V4N: 'DOHC', VR6: 'DOHC', V6: 'DOHC', MB6: 'DOHC', AU6: 'DOHC', LX6: 'DOHC', NV6: 'DOHC', V8: 'OHV', V10: 'DOHC', V12: 'DOHC', B4: 'DOHC', B6: 'DOHC', W12: 'DOHC', W16: 'DOHC', R2: 'PORT', FP8: 'DOHC', P2: 'DOHC', D4: 'DOHC', PD20: 'DOHC', PD16: 'SOHC', RD15: 'SOHC', RD20: 'DOHC', HY4: 'DOHC', S2: 'PORT2', RAD: 'SOHC', OP: 'PORT2' };
+  V4T: 'OHV', V4N: 'DOHC', VR6: 'DOHC', V6: 'DOHC', MB6: 'DOHC', AU6: 'DOHC', LX6: 'DOHC', NV6: 'DOHC', NV25: 'DOHC', V8: 'OHV', V10: 'DOHC', V12: 'DOHC', B4: 'DOHC', B6: 'DOHC', W12: 'DOHC', W16: 'DOHC', R2: 'PORT', FP8: 'DOHC', P2: 'DOHC', D4: 'DOHC', PD20: 'DOHC', PD16: 'SOHC', RD15: 'SOHC', RD20: 'DOHC', HY4: 'DOHC', S2: 'PORT2', RAD: 'SOHC', OP: 'PORT2' };
 const VTXT = {
   OHV: 'OHV(푸시로드) — 캠축 1개가 블록 안(V 골짜기·옆)에 있고, 푸시로드가 헤드 위 로커암을 밀어 밸브를 엶 · 엔진이 낮고 단순하지만 고회전엔 불리',
   SOHC: 'SOHC — 헤드에 캠축 1개, 로커암으로 흡·배기 밸브를 함께 엶',
@@ -162,6 +163,7 @@ const SND = {
   MB6: { pipe: 90, hdr: 560, gas: 0.3, tick: 0.3, ex: 'x', run: 0.5, mufF: 85, mufLP: 1600, induct: 0.9, txt: '벤츠 M276 V6: 방음이 잘 된 깊고 정제된 저음 · 직분사 째깍만 가늘게 들리는 고급 세단 질감' },
   AU6: { pipe: 84, hdr: 600, turbo: 0.7, bov: true, pops: 0.8, tick: 0.3, ex: 'x', run: 0.3, mufF: 84, mufLP: 2200, induct: 1.0, txt: '아우디 3.0 TFSI V6 터보: 뱅크 사이 터보가 소리를 먹어 먹먹하고 타이트한 저음 · 감속 때 \"팡팡\" 크래클과 블로오프' },
   NV6: { pipe: 100, hdr: 640, induct: 1.6, intakeF: 340, tick: 0.3, ex: 'x', run: 0.45, mufF: 95, mufLP: 1700, bright: 150, howl: 1.0, howlK: 3, txt: '닛산 VQ35DE: 정숙 세팅 속에서도 중회전 이상에서 올라오는 VQ 특유의 흡기 \"우우웅\" 하울 · 매끈하고 단단한 V6' },
+  NV25: { pipe: 98, hdr: 700, induct: 1.7, intakeF: 430, tick: 0.3, ex: 'x', run: 0.42, mufF: 100, mufLP: 1900, bright: 350, evo: 118, mech: 0.3, mechF: 3000, vtBoost: 1.1, howl: 1.7, howlK: 3, txt: '닛산 VQ25HR(인피니티 G25): 4,500rpm 아래에서는 얇고 얌전한 V6 — 저속 토크가 두텁지 않아 소리도 매끈하고 가벼움 · 4,500rpm에서 듀얼 흡기와 가변밸브가 열리며 흡기 하울과 배기음이 한 번에 커지고, 7,500rpm 레드존까지 소리가 가라앉지 않고 날카롭게 뻗어 올라감' },
   LX6: { pipe: 100, hdr: 640, induct: 1.8, intakeF: 430, tick: 0.45, ex: 'x', run: 0.45, mufF: 95, mufLP: 1900, bright: 250, evo: 122, howl: 1.3, howlK: 3, txt: '렉서스 2GR-FSE: 고회전에서 날카롭게 올라가는 흡기 \"크으—\" 하울과 D-4S 직분사 째깍이 또렷한 도회적 V6' },
   V8: { pipe: 62, hdr: 420, rough: 0.14, gas: 0.6, tau: 24, ex: 'dual', run: 0.75, col: 0.9, tail: 1.8, mufF: 58, mufG: 8, mufLP: 1800, lope: 0.7, mech: 0.5, mechF: 1900, evo: 128, bass: 1.2, pops: 0.35, txt: '미국식 OHV V8: 큰 캠 오버랩에 의한 \"부르르릉 두구두구\" 공회전 박동과 깊은 저음 · 가속하면 굵은 \"우르릉\", 감속 때 버블' },
   V10: { pipe: 120, hdr: 1000, bright: 800, ex: 'x', run: 0.4, mufF: 120, mufLP: 4400, evo: 114, induct: 1.6, intakeF: 360, howl: 1.1, howlK: 4, txt: 'V10: 8기통과 12기통 사이, 높은 회전에서 갈라지는 듯 날카로운 \"카아아\" 비명 · 흡기 하울이 크게 섞임' },
@@ -1044,7 +1046,7 @@ export function mount(view, ui) {
     // 7) 물리 모델 합성기(AudioWorklet): 준비되면 위의 펄스 재생기 대신 이것이 소리를 낸다.
     //    AudioWorklet 을 못 쓰는 환경(오래된 브라우저·file://)이면 위의 재생기가 그대로 쓰인다
     if (ac.audioWorklet && typeof AudioWorkletNode === 'function') {
-      ac.audioWorklet.addModule(new URL('./engine-worklet.js?v=20261209g', import.meta.url)).then(() => {
+      ac.audioWorklet.addModule(new URL('./engine-worklet.js?v=20261209h', import.meta.url)).then(() => {
         const node = new AudioWorkletNode(ac, 'engine-synth', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
         snd.wkGain = ac.createGain(); snd.wkGain.gain.value = 0;
         node.connect(snd.wkGain); snd.wkGain.connect(ac.destination);
@@ -1309,7 +1311,7 @@ export function mount(view, ui) {
       real = st; dRun = { end, rate: (end - st) / 8, stepR: Math.max(25, (end - st) / 160), last: st - 1e9, pts: [] };
       return true;
     },
-    dynoInfo() { return { name: engName, info: E.info || '', hp: E.hp || 0, hpAt: E.hpAt || 0, red: E.red, lim: E.lim, vtec: E.vtec || 0 }; },
+    dynoInfo() { return { name: engName, info: E.info || '', hp: E.hp || 0, hpAt: E.hpAt || 0, red: E.red, lim: E.lim, vtec: E.vtec || 0, vtecName: E.vtecName || 'VTEC' }; },
     setSpeed(p) { spd = p / 100; rpm = real * spd; },
     setCut(v) { cut = v; setClip(); draw(); },
     setShell(v) { showShell = v; shells.forEach((m) => { m.visible = v; }); draw(); return v; },

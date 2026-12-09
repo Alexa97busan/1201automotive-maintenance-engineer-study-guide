@@ -68,7 +68,7 @@ function normBP(bq) {
 
 const DEF = {   // 엔진별 소리 설정 기본값 (engine3d.js 의 SND 가 덮어씀)
   ex: 'single', run: 0.45, col: 1.0, tail: 1.3, mufF: 95, mufG: 6, mufLP: 2200, evo: 130, blow: 30, rise: 4, disp: 0.18,
-  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0, turbo: 0, bov: false, whine: 0, tick: 0, tickF: 7200, howl: 0, howlK: 3, shudder: 0, shudderF: 100, judder: 0, roar: 0, roarF: 1100, body: 0, bodyF: 650, knock: 0, knockF: 1700, knockQ: 1.1, pilot: 0, thump: 0, thumpF: 150, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
+  lope: 0, rough: 0, rip: 1, bass: 1, crk: 0, turbo: 0, bov: false, whine: 0, tick: 0, tickF: 7200, howl: 0, howlK: 3, vtBoost: 0.7, shudder: 0, shudderF: 100, judder: 0, roar: 0, roarF: 1100, body: 0, bodyF: 650, knock: 0, knockF: 1700, knockQ: 1.1, pilot: 0, thump: 0, thumpF: 150, mech: 0.25, mechF: 3200, induct: 1, intakeF: 320, pops: 0, idleBrap: false, dry: false,
 };
 
 class EngineSynth {
@@ -139,7 +139,7 @@ class EngineSynth {
     this.rs = null; this.rip = 0; this.crkEnv = 0; this.crkLP = normBP(new Biquad().set('bp', fs, 1500, 0.9));
     this.fin = [new Biquad().set('lp', fs, 11000, 0.7), new Biquad().set('lp', fs, 11000, 0.7)];
     this.dc = [0, 0, 0, 0]; this.fade = 0;   // 켤 때·엔진 바꿀 때 80ms 페이드인(관이 비어 있다 차는 순간의 튐 방지)
-    this.load = 0.3; this.rpmS = c.idle; this.boost = 0; this.prevLoad = 0.3;
+    this.vtS = 0; this.load = 0.3; this.rpmS = c.idle; this.boost = 0; this.prevLoad = 0.3;
     this.heat = 0.4; this.burb = 0; this.burbT = 0; this.lastPop = 0; this.wasOv = false; this.mEnv = 0; this.kEnv = 0; this.rEnv = 0; this.tEnv = 0; this.bEnv = 0; this.cEnv = 0; this.bov = 0; this.pop = 0; this.popT = 0; this.popWait = -1;
     this.tPh = 0; this.tPh2 = 0; this.gPh = 0; this.popPh = 0;
   }
@@ -264,7 +264,9 @@ class EngineSynth {
       }
       let exL = out0 * (0.5 + 0.5 * wide) + out1 * (0.5 - 0.5 * wide), exR = out1 * (0.5 + 0.5 * wide) + out0 * (0.5 - 0.5 * wide);
       // 흡기음: 서지탱크 공명(VTEC 고속 캠이면 커짐)
-      const vt = P1.vt ? 1.7 : 1;
+      this.vtS += ((P1.vt ? 1 : 0) - this.vtS) * 0.0008;   // 고회전 전환(VTEC·듀얼 흡기)은 약 25ms에 걸쳐 부드럽게 넘어감
+      const vt = 1 + S.vtBoost * this.vtS;
+      if (this.vtS > 0.001) { const vg = 1 + 0.22 * this.vtS * S.vtBoost; exL *= vg; exR *= vg; }   // 전환 뒤에는 배기음도 한 단계 커짐
       const indRaw = this.intk2.run(this.intk.run(intake * (0.25 + 0.75 * this.load) * vt));
       if (cal.on) { cal.ex += exL * exL + exR * exR; cal.ind += 2 * indRaw * indRaw; cal.cnt += 2; }
       const rr = Math.max(0.2, rpm / this.calRpm), gx = this.gEx * Math.pow(rr, rr < 1 ? this.k1 : this.k2);   // 보정한 회전수-음량 곡선
