@@ -141,7 +141,7 @@ class EngineSynth {
     this.dc = [0, 0, 0, 0]; this.fade = 0;   // 켤 때·엔진 바꿀 때 80ms 페이드인(관이 비어 있다 차는 순간의 튐 방지)
     this.load = 0.3; this.rpmS = c.idle; this.boost = 0; this.prevLoad = 0.3;
     this.heat = 0.4; this.burb = 0; this.burbT = 0; this.lastPop = 0; this.wasOv = false; this.mEnv = 0; this.kEnv = 0; this.tEnv = 0; this.bEnv = 0; this.cEnv = 0; this.bov = 0; this.pop = 0; this.popT = 0; this.popWait = -1;
-    this.tPh = 0; this.gPh = 0; this.popPh = 0;
+    this.tPh = 0; this.tPh2 = 0; this.gPh = 0; this.popPh = 0;
   }
 
   bang(q, k) {   // 한 번의 팝: 짧은 "탁" 잡음 + 낮은 "퍽" 압력 덩어리, 세기는 배기관 열기·회전수·무작위
@@ -282,18 +282,25 @@ class EngineSynth {
         exL += ps * this.pop * REF * 1.3; exR += ps * this.pop * REF * 1.2; this.pop *= popDec;
       }
       // 기계음(차 뒤에서 들으면 배기음보다 20dB 넘게 작음): 밸브 트레인·인젝터·연소 타격·건식 클러치
-      ctr += this.mechBP.run(rng.w() * this.mEnv) * this.mechBP.nrm * REF * 0.5 * S.mech / Math.sqrt(nc);   // 밸브 수만큼 쌓이는 째깍은 서로 무관하게 더해짐(√)
-      if (S.tick) ctr += this.tickBP.run(rng.w() * this.tEnv) * this.tickBP.nrm * REF * 0.6 * S.tick / Math.sqrt(nc);
+      const mask = S.knock ? 1 - 0.6 * Math.min(1, rpm / red) : 1;   // 디젤: 회전이 오를수록 배기·흡기 소리가 커져 째깍·노크는 묻힘 → 소음 층이 엔진 위에 얹혀 들리지 않고 섞임
+      ctr += this.mechBP.run(rng.w() * this.mEnv) * this.mechBP.nrm * REF * 0.5 * S.mech * mask / Math.sqrt(nc);   // 밸브 수만큼 쌓이는 째깍은 서로 무관하게 더해짐(√)
+      if (S.tick) ctr += this.tickBP.run(rng.w() * this.tEnv) * this.tickBP.nrm * REF * 0.6 * S.tick * mask / Math.sqrt(nc);
       ctr += this.blkBP.run(rng.w() * this.bEnv) * this.blkBP.nrm * REF * 0.04 * S.mech;
       if (this.pil.length) for (let k = this.pil.length - 1; k >= 0; k--) if (--this.pil[k].n <= 0) { this.kEnv += this.pil[k].a; this.pil.splice(k, 1); }
       if (S.thump) ctr += this.thBP.run(rng.w() * this.kEnv) * this.thBP.nrm * REF * 0.5 * S.thump / Math.sqrt(nc);   // 연소가 블록을 때리는 저음 "쿵"(대배기량일수록 두드러짐)
-      if (S.knock) ctr += this.knBP.run(rng.w() * this.kEnv) * this.knBP.nrm * REF * 0.5 * S.knock * (1 - 0.5 * Math.min(1, rpm / red)) / Math.sqrt(nc);   // 디젤 연소 노크: 폭발마다 블록을 때리는 "딸" (저회전일수록 뚜렷)
+      if (S.knock) ctr += this.knBP.run(rng.w() * this.kEnv) * this.knBP.nrm * REF * 0.5 * S.knock * mask / Math.sqrt(nc);   // 디젤 연소 노크: 폭발마다 블록을 때리는 "딸" (저회전일수록 뚜렷)
       if (this.cEnv > 0.001) { ctr += this.clBP.run(rng.w() * this.cEnv) * this.clBP.nrm * REF * 0.35; this.cEnv *= cDec; }
       this.mEnv *= mDec; this.tEnv *= tDec; this.bEnv *= bDec; this.kEnv *= kDec;
       // 터보 휘슬·블로오프 "치익", 기어·모터 윙
       if (S.turbo) {
-        this.tPh += 2 * Math.PI * (1800 + 7200 * this.boost * Math.min(1, rpm / red)) / fs;
-        ctr += Math.sin(this.tPh) * REF * 0.15 * S.turbo * this.boost;
+        if (S.knock) {   // 디젤 터보: 맑은 사인 하나가 9kHz까지 치솟지 않고, 낮은 대역(2.3→5k)의 약한 휘슬 + 바람 소리가 부스트가 찬 뒤에야 엔진 소리 안에서 스며 나옴
+          const bf = Math.min(1, rpm / red), b2 = this.boost * this.boost;
+          this.tPh += 2 * Math.PI * (2300 + 2700 * this.boost * bf) / fs; this.tPh2 += 2 * Math.PI * (2300 + 2700 * this.boost * bf) * 1.52 / fs;
+          ctr += (Math.sin(this.tPh) + 0.3 * Math.sin(this.tPh2)) * REF * 0.045 * S.turbo * b2 + this.hiss.run(rng.w()) * this.hiss.nrm * REF * 0.035 * S.turbo * b2;
+        } else {
+          this.tPh += 2 * Math.PI * (1800 + 7200 * this.boost * Math.min(1, rpm / red)) / fs;
+          ctr += Math.sin(this.tPh) * REF * 0.15 * S.turbo * this.boost;
+        }
         if (this.bov > 0.001) { ctr += this.bovBP.run(rng.w()) * this.bovBP.nrm * REF * 0.9 * this.bov; this.bov *= bovDec; }
       }
       if (S.whine) { this.gPh += 2 * Math.PI * (1400 + 2900 * rpm / lim) / fs; ctr += Math.sin(this.gPh) * REF * 0.12 * S.whine * (0.3 + 0.7 * rpm / lim); }
