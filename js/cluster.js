@@ -69,7 +69,12 @@ const ICON = {                                        // 24×24 선 그림
   boost: 'M12 5a7 7 0 1 0 7 7h-7zM19 12V6h3M12 9a3 3 0 1 0 .01 0',
   shift: 'M12 3l9 10h-5v8H8v-8H3z',
 };
-const NAME = { engine: '엔진 점검', oil: '유압', batt: '충전', temp: '고온', brake: '브레이크', boost: '과급', shift: '변속 시점' };
+Object.assign(ICON, {
+  neutral: 'M7 19V5l10 14V5',
+  beam: 'M13 6c5 0 8 3 8 6s-3 6-8 6zM3 7h6M3 12h6M3 17h6',
+  stall: 'M12 3l10 18H2zM12 10v5M12 18v.4',
+});
+const NAME = { neutral: '중립', beam: '상향등', stall: '실속', engine: '엔진 점검', oil: '유압', batt: '충전', temp: '고온', brake: '브레이크', boost: '과급', shift: '변속 시점' };
 
 /* 경고등 줄. 처음 보일 때 전부 켜 전구를 점검한 뒤 set() 값대로 켠다. */
 export function lamps(host, keys) {

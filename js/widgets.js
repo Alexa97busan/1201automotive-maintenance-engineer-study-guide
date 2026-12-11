@@ -206,16 +206,9 @@
   const rpmEl = ewg.querySelector('.wg-e-rpm');
   // 원형 타코미터: 240° 눈금(1,000rpm 큰 눈금·숫자, 500 작은 눈금), 레드존 호, 바늘은 실제 rpm
   const tacho = ewg.querySelector('.wg-e-tacho');
-  let gMax = 8000, lastTxt = '', lastHp = -1, dial = null, lamp = null;
-  import(new URL('js/cluster.js?v=2', document.baseURI).href).then((c) => { dial = c.needle(tacho);
-    const box = document.createElement('div'); box.className = 'wg-e-spd';
-    box.innerHTML = '<svg class="wg-e-tacho wg-e-speedo" viewBox="0 0 120 120" role="img" aria-label="속도계"></svg><b class="wg-e-kmh">0</b>';
-    tacho.after(box); box.firstChild.innerHTML = c.dial(300, 20, 3, 999, 'km/h', String); spdDial = c.needle(box.firstChild); kmhEl = box.lastChild;
-    const row = document.createElement('div'); row.className = 'wg-e-gears'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', '변속 단수');
-    row.innerHTML = '<span>단수</span>' + ['N', 1, 2, 3, 4, 5, 6].map((g, i) => `<button type="button" class="wg-btn${i === gearSel ? ' on' : ''}" data-gear="${i}" aria-pressed="${i === gearSel}">${g}</button>`).join('');
-    row.addEventListener('click', (e) => { const b = e.target.closest('[data-gear]'); if (!b) return; gearSel = +b.dataset.gear; row.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); });
-    ewg.querySelector('.wg-e-gauge').append(row);
-    lamp = c.lamps(ewg.querySelector('.wg-e-gauge'), ['engine', 'oil', 'batt', 'temp', 'shift']); });
+  let gMax = 8000, lastTxt = '', lastHp = -1, dial = null, veh = null, vehName = '';
+  import(new URL('js/cluster.js?v=3', document.baseURI).href).then((c) => { dial = c.needle(tacho); });
+  import(new URL('js/vehicle.js?v=1', document.baseURI).href).then((m) => { veh = m.cluster(ewg.querySelector('.wg-e-gauge'), tacho); if (ENG) veh.engine(vehName, ENG); });
   const ang = (v) => (150 + 240 * Math.min(1.02, v / gMax)) * Math.PI / 180;
   const pt = (v, r) => [60 + r * Math.cos(ang(v)), 60 + r * Math.sin(ang(v))].map((x) => x.toFixed(2));
   function drawTacho(e) {
@@ -233,24 +226,13 @@
     h += '<text class="tc-u" x="60" y="84">×1000</text><g class="tc-nd"><path class="tc-pin" d="M47 57.9L60 57.6L105 59.5L105 60.5L60 62.4L47 62.1Z"/><circle class="tc-cap" cx="60" cy="60" r="7.5"/><circle class="tc-dot" cx="60" cy="60" r="2.6"/></g><path class="tc-glass" d="M13 47A49 49 0 0 1 107 47Q86 33 60 36Q32 39 13 47Z"/>';
     tacho.innerHTML = h;
   }
-  /* 속도: 레드라인에서 각 단이 내는 속도(km/h) × (rpm / 레드라인). 차 무게만큼 늦게 따라간다. */
-  const TOP = [0, 55, 95, 140, 185, 230, 280];
-  let spdDial = null, kmhEl = null, gearSel = 3, kmh = 0, spdT = 0;
-  function onSpeed(r) {
-    if (!spdDial) return;
-    const now = performance.now(), dt = Math.min(0.1, (now - spdT) / 1000 || 0); spdT = now;
-    const goal = gearSel ? Math.min(300, TOP[gearSel] * r / (gMax * 0.93)) : 0;
-    kmh += (goal - kmh) * Math.min(1, dt / (gearSel ? 0.35 + gearSel * 0.18 : 3.5));      // 중립은 타력 주행: 천천히 준다
-    spdDial.set(150 + 240 * kmh / 300); const txt = String(Math.round(kmh)); if (kmhEl.textContent !== txt) kmhEl.textContent = txt;
-  }
   let dLive = 0;
   function onRpm(r, cut, x) {   // 엔진 loop 가 매 프레임 실제 rpm 을 알려 준다
     if (!ENG) return;
     if (!dwg.hidden && x) { const t = performance.now(); if (t - dLive > 90) { dLive = t; const f = (v) => Math.round(v).toLocaleString('ko-KR');
       dwg.querySelector('.wg-d-r').textContent = f(r); dwg.querySelector('.wg-d-h').textContent = f(x.hp); dwg.querySelector('.wg-d-n').textContent = (r > 1 ? x.hp * 7023.5 / r : 0).toFixed(1); dwg.querySelector('.wg-d-k').textContent = (x.hp * 0.7355).toFixed(1); } }
-    onSpeed(r);
+    if (veh) veh.update(r, ewg.classList);
     if (dial) dial.set(150 + 240 * Math.min(1.02, r / gMax));
-    if (lamp) lamp.set('shift', ewg.classList.contains('e-red') || ewg.classList.contains('e-lim'));
     if (x) { const h = Math.round(x.hp); if (h !== lastHp) { lastHp = h; ewg.querySelector('.wg-e-hpn').textContent = h.toLocaleString('ko-KR'); ewg.querySelector('.wg-e-hpm').textContent = '/ 최대 ' + x.max.toLocaleString('ko-KR') + (x.vtec === null ? '' : x.vtec ? ' · ' + (x.vtecName || 'VTEC') + ' 작동' : x.vtecName ? ' · 저속 영역' : ' · 저속 캠'); ewg.classList.toggle('e-vtec', !!x.vtec); } }
     const red = r >= ENG.red, txt = Math.round(r / 10) * 10;
     if (txt + '' + red + cut !== lastTxt) {
@@ -381,7 +363,7 @@
   function rpmFor(n) {   // 엔진을 바꾸면 공회전~리미터로 범위를 다시 잡고 공회전부터
     const e = ENG = (window.__ENGS || {})[n]; if (!e) return;
     rpmEl.min = e.idle; rpmEl.max = e.lim; rpmEl.step = e.lim > 10000 ? 100 : 50; rpmEl.value = e.idle;
-    drawTacho(e); lastTxt = ''; lastHp = -1; if (ewg.classList.contains('e-dyno')) rpmEl.max = e.lim - 50; dyPts = []; dyDone = false; dwg.querySelector('.wg-e-ds').textContent = '측정을 누르면 풀 스로틀 출력 곡선을 그려요.'; dwg.querySelector('[data-act="epdf"]').disabled = true; dwg.querySelector('.wg-d-eng').textContent = (ewg.querySelector('[data-eng="' + n + '"]') || {}).title || n; drawDyno(); tach(); if (eng && eng.resetRpm) eng.resetRpm(); if (eng2) eng2.resetRpm();
+    drawTacho(e); vehName = n; if (veh) veh.engine(n, e); lastTxt = ''; lastHp = -1; if (ewg.classList.contains('e-dyno')) rpmEl.max = e.lim - 50; dyPts = []; dyDone = false; dwg.querySelector('.wg-e-ds').textContent = '측정을 누르면 풀 스로틀 출력 곡선을 그려요.'; dwg.querySelector('[data-act="epdf"]').disabled = true; dwg.querySelector('.wg-d-eng').textContent = (ewg.querySelector('[data-eng="' + n + '"]') || {}).title || n; drawDyno(); tach(); if (eng && eng.resetRpm) eng.resetRpm(); if (eng2) eng2.resetRpm();
   }
   const engView = ewg.querySelector('.wg-e-view');
   new IntersectionObserver((es) => {
@@ -597,7 +579,7 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || tLoading) return;
     tLoading = true;
-    import(new URL('js/turbo3d.js?v=22', document.baseURI).href).then((m) => { m.mount(tRoot); tView = tRoot.querySelector('.wg-e-view'); tView.appendChild(tOv); })
+    import(new URL('js/turbo3d.js?v=23', document.baseURI).href).then((m) => { m.mount(tRoot); tView = tRoot.querySelector('.wg-e-view'); tView.appendChild(tOv); })
       .catch(() => { tLoading = false; tRoot.textContent = '3D 터보를 불러오지 못했어요'; });
   }).observe(tRoot);
 

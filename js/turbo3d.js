@@ -2,7 +2,7 @@
  * 부품: scripts/cad_turbo_parts.py(build123d) → blender_turbo_parts.py → assets/turbo/parts.glb
  * 물리: 교육용 단순 모델(배기 유량 → 터빈 속도 1차 지연 → 부스트). 실측값이 아니다.
  * 배치: 축 = Z, 터빈은 앞(z=+1.25), 컴프레서는 뒤(z=-1.5). 소용돌이관은 뒤쪽 절반만 있어 속이 보인다. */
-import { needle as mkNeedle, lamps as mkLamps, dial as gauge } from './cluster.js?v=2';
+import { needle as mkNeedle, lamps as mkLamps, dial as gauge } from './cluster.js?v=3';
 import * as THREE from '../vendor/three/three.module.min.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
