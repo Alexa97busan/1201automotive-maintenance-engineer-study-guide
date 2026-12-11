@@ -38,7 +38,7 @@ function cap(profile, t) {                                       // 절단면
 const circle = (rc, zc, r, n = 28) => Array.from({ length: n }, (_, i) => [rc + r * Math.cos(i / n * TAU), zc + r * Math.sin(i / n * TAU)]);
 const rect = (r0, r1, z0, z1) => [[r0, z0], [r1, z0], [r1, z1], [r0, z1]];
 
-export function buildShell({ scene, P, comp, inlet, divider, outG, cooler, ZT, ZC, RT, RC }) {
+export function buildShell({ scene, P, comp, inlet, divider, outG, cooler, ZT, ZC, RT, RC, wg }) {
   const iron = std('#6b4a3c', 0.65, 0.8, 120), alu = std('#cfd3d8', 0.9, 0.38, 40), chra = std('#54575d', 0.75, 0.55, 80),
     zinc = std('#c9bd97', 1, 0.32), steel = std('#dfe2e6', 1, 0.2), red = std('#b5171c', 0.15, 0.42);
   iron.userData.glow = true;
@@ -48,11 +48,11 @@ export function buildShell({ scene, P, comp, inlet, divider, outG, cooler, ZT, Z
     if (parent) parent.attach(m); mine.push(m); if (list) list.push(m); return m;
   };
   /* 돌려 만든 부품: 절개(-90°~90°)와 완성품(360°) 두 벌 */
-  function solid(profile, mat, parent, z) {
+  function solid(profile, mat, parent, z, whole = profile) {
     const n = 40;
     mesh(sweep(profile, -Math.PI / 2, Math.PI / 2, n), mat, cutOnly, parent, 0, 0, z);
     for (const t of [-Math.PI / 2, Math.PI / 2]) mesh(cap(profile, t), red, cutOnly, parent, 0, 0, z);
-    mesh(sweep(profile, 0, TAU, n * 2), mat, fullOnly, parent, 0, 0, z);
+    mesh(sweep(whole, 0, TAU, n * 2), mat, fullOnly, parent, 0, 0, z);
   }
   /* 달팽이관: 큰 쪽(θ=0 또는 360°)에서 좁아진다. */
   function volute(spiral, mat, parent, z) {
@@ -62,6 +62,7 @@ export function buildShell({ scene, P, comp, inlet, divider, outG, cooler, ZT, Z
     for (const [a, b, list, n] of [[0.001, Math.PI / 2, cutOnly, 28], [Math.PI * 1.5, TAU - 0.001, cutOnly, 28], [0.001, TAU - 0.001, fullOnly, 96]]) {
       for (const p of [prof, web(-0.2), web(0.2)]) mesh(sweep(p, a, b, n), mat, list, parent, 0, 0, z);
     }
+    for (const t of [0.001, TAU - 0.001]) mesh(cap(prof, t), mat, fullOnly, parent, 0, 0, z);   // 완성품: 큰 끝과 작은 끝을 막는다
     for (const t of [Math.PI / 2, Math.PI * 1.5]) for (const p of [prof, web(-0.2), web(0.2)]) mesh(cap(p, t), red, cutOnly, parent, 0, 0, z);
   }
   volute((t) => { const k = Math.min(1, t / (TAU * 0.92)), r = lerp(0.52, 0.17, k); return [1.72 + (r - 0.14) * 0.9, r]; }, iron, P.volute_t, ZT);
@@ -74,7 +75,15 @@ export function buildShell({ scene, P, comp, inlet, divider, outG, cooler, ZT, Z
   solid(() => ({
     outer: [[0.19, -0.86], [1.42, -0.86], [1.42, -0.68], [0.62, -0.64], [0.52, -0.42], [0.78, -0.36], [0.78, -0.22], [0.55, -0.16], [0.55, 0.12], [0.8, 0.18], [0.8, 0.32], [0.6, 0.38], [0.66, 0.66], [1.2, 0.7], [1.2, 0.86], [0.19, 0.86]],
     holes: [rect(0.3, 0.46, -0.3, 0.28)],
-  }), chra, P.core, 0);
+  }), chra, P.core, 0, () => ({ outer: [[0.19, -0.86], [1.42, -0.86], [1.42, -0.68], [1.02, -0.62], [0.86, -0.44], [0.86, 0.3], [0.98, 0.52], [1.2, 0.68], [1.2, 0.86], [0.19, 0.86]] }));
+  /* 완성품: 오일 입구(위)·회수구(아래) 플랜지, 보강 리브, 닫힌 터빈 입구 덕트 */
+  for (const s of [1, -1]) {
+    mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.36, 28), chra, fullOnly, P.core, 0, s * 0.98, -0.1);
+    mesh(new THREE.BoxGeometry(0.7, 0.1, 0.46), chra, fullOnly, P.core, 0, s * 1.19, -0.1);
+    for (const dx of [-0.24, 0.24]) mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.1, 6), steel, fullOnly, P.core, dx, s * 1.28, -0.1);
+  }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.5, rib = mesh(new THREE.BoxGeometry(0.2, 0.09, 0.9), chra, fullOnly, null, 0.9 * Math.cos(a), 0.9 * Math.sin(a), -0.06); rib.rotation.z = a; P.core.attach(rib); }
+  mesh(new THREE.BoxGeometry(1.22, 2.4, 0.7), iron, fullOnly, inlet, RT, -1.2, ZT - 0.02);
 
   /* V밴드 클램프와 볼트 */
   const hex = new THREE.CylinderGeometry(0.095, 0.095, 0.13, 6);
@@ -105,14 +114,16 @@ export function buildShell({ scene, P, comp, inlet, divider, outG, cooler, ZT, Z
   const ring = mesh(new THREE.TorusGeometry(0.53, 0.06, 8, 48), zinc, null, outG, RC, 1.75, ZC); ring.rotateX(Math.PI / 2);
 
   /* 원래(그림체) 부품: 실사에서는 감춘다. layers 는 자식에게 이어지지 않아, 위에 붙인 실사 부품은 계속 보인다. */
-  const own = new Set(mine), old = [];
-  for (const root of [P.volute_t, P.volute_c, P.core, divider, outG]) root.traverse((o) => { if (o.isMesh && !own.has(o) && !inCooler(o)) old.push(o); });
+  const own = new Set(mine);
   function inCooler(o) { for (; o; o = o.parent) if (o === cooler) return true; return false; }
-  scene.traverse((o) => { if (o.userData.old) old.push(o); });
-
+  /* 감출 것은 부를 때마다 다시 찾는다(테마를 바꾸면 윤곽선이 새로 생긴다). 윤곽선(선)도 같이 감춘다. */
+  const hide = (roots, on) => roots.filter(Boolean).forEach((root) => root.traverse((o) => { if ((o.isMesh || o.isLine) && !own.has(o) && !inCooler(o)) o.layers.set(on ? 1 : 0); }));
   return {
     set(real, closed) {
-      old.forEach((o) => o.layers.set(real ? 1 : 0));
+      real = real || closed;                                      // 완성품은 항상 실제 제품 모습
+      hide([P.volute_t, P.volute_c, P.core, divider, outG], real);
+      hide([inlet, wg], closed);
+      scene.traverse((o) => { if (o.userData.old) o.traverse((c) => c.layers.set(real ? 1 : 0)); });
       mine.forEach((m) => { m.visible = real; });
       cutOnly.forEach((m) => { m.visible = real && !closed; });
       fullOnly.forEach((m) => { m.visible = real && closed; });

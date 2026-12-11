@@ -2349,6 +2349,9 @@ html.mode-desktop .dm-wg-turbo.dm-wg-engine .wg-e-ctl .wg-btn, .dm-wg-turbo.dm-w
 .dm-wg-turbo.dm-wg-engine .wg-e-leg { justify-content: space-between; }
 .dm-wg-turbo [data-act="brake"] { touch-action: none; }
 .tb-badge { position: absolute; left: 6px; top: 6px; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: rgba(0,0,0,.45); color: #fff; pointer-events: none; }
+.tb-bl[hidden] { display: none; }
+html .dm-wg .wg-e-view.tb-bayview.tb-bayview.tb-bayview { background: radial-gradient(120% 90% at 50% 20%, #f4f6f8 0%, #aab2bd 55%, #565e6a 100%) !important; }
+.dm-wg .wg-e-view.tb-bayview canvas { filter: none !important; }
 .tb-lb { position: absolute; transform: translate(-50%, -50%); font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 3px; background: rgba(0,0,0,.55); color: #fff; pointer-events: none; white-space: nowrap; }
 .tb-gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 4px 0 6px; text-align: center; }
 .tb-g { display: flex; flex-direction: column; align-items: center; line-height: 1.2; min-width: 0; }
