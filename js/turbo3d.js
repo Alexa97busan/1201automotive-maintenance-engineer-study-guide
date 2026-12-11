@@ -2,6 +2,7 @@
  * 부품: scripts/cad_turbo_parts.py(build123d) → blender_turbo_parts.py → assets/turbo/parts.glb
  * 물리: 교육용 단순 모델(배기 유량 → 터빈 속도 1차 지연 → 부스트). 실측값이 아니다.
  * 배치: 축 = Z, 터빈은 앞(z=+1.25), 컴프레서는 뒤(z=-1.5). 소용돌이관은 뒤쪽 절반만 있어 속이 보인다. */
+import { needle as mkNeedle, lamps as mkLamps } from './cluster.js?v=1';
 import * as THREE from '../vendor/three/three.module.min.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
@@ -148,7 +149,9 @@ export function mount(root) {
     bst: [gauge(1.6, 0.2, 2, 1.4, 'bar 부스트', (v) => v.toFixed(1)), 1.6],
   };
   for (const k in G) $(`.tb-g-${k} svg`).innerHTML = G[k][0];
-  const needle = (k, v) => $(`.tb-g-${k} .tc-nd`).setAttribute('transform', 'rotate(' + (150 + 240 * clamp(v / G[k][1], 0, 1.02)).toFixed(1) + ' 60 60)');
+  const dials = Object.fromEntries(Object.keys(G).map((k) => [k, mkNeedle($(`.tb-g-${k} svg`))]));
+  const lamp = mkLamps($('.tb-gauges'), ['engine', 'oil', 'batt', 'temp', 'brake', 'boost', 'shift']); let trip = 0;
+  const needle = (k, v) => dials[k].set(150 + 240 * clamp(v / G[k][1], 0, 1.02));
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -565,6 +568,8 @@ export function mount(root) {
     if (raceData) { raceT += dt; if (raceT < 12.5) drawRace(); }
     hudT += dt;
     needle('rpm', car.rpm); needle('spd', car.v * 3.6); needle('bst', S.boost);
+    trip += car.v * dt / 1000; lamp.odo('TRIP ' + trip.toFixed(2) + ' km');
+    lamp.set('brake', brake); lamp.set('boost', S.boost > 0.35); lamp.set('shift', car.rpm > 6000); lamp.set('temp', egt > 880);
     if (hudT > 0.12) {
       hudT = 0;
       const kmh = car.v * 3.6, set = (k, big, small) => { $(`.tb-g-${k} b`).textContent = big; $(`.tb-g-${k} span`).textContent = small; };

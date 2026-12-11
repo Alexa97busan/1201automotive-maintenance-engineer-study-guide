@@ -206,7 +206,8 @@
   const rpmEl = ewg.querySelector('.wg-e-rpm');
   // 원형 타코미터: 240° 눈금(1,000rpm 큰 눈금·숫자, 500 작은 눈금), 레드존 호, 바늘은 실제 rpm
   const tacho = ewg.querySelector('.wg-e-tacho');
-  let gMax = 8000, lastTxt = '', lastHp = -1;
+  let gMax = 8000, lastTxt = '', lastHp = -1, dial = null, lamp = null;
+  import(new URL('js/cluster.js?v=1', document.baseURI).href).then((c) => { dial = c.needle(tacho); lamp = c.lamps(ewg.querySelector('.wg-e-gauge'), ['engine', 'oil', 'batt', 'temp', 'shift']); });
   const ang = (v) => (150 + 240 * Math.min(1.02, v / gMax)) * Math.PI / 180;
   const pt = (v, r) => [60 + r * Math.cos(ang(v)), 60 + r * Math.sin(ang(v))].map((x) => x.toFixed(2));
   function drawTacho(e) {
@@ -229,7 +230,8 @@
     if (!ENG) return;
     if (!dwg.hidden && x) { const t = performance.now(); if (t - dLive > 90) { dLive = t; const f = (v) => Math.round(v).toLocaleString('ko-KR');
       dwg.querySelector('.wg-d-r').textContent = f(r); dwg.querySelector('.wg-d-h').textContent = f(x.hp); dwg.querySelector('.wg-d-n').textContent = (r > 1 ? x.hp * 7023.5 / r : 0).toFixed(1); dwg.querySelector('.wg-d-k').textContent = (x.hp * 0.7355).toFixed(1); } }
-    tacho.querySelector('.tc-nd').setAttribute('transform', 'rotate(' + (150 + 240 * Math.min(1.02, r / gMax)).toFixed(1) + ' 60 60)');
+    if (dial) dial.set(150 + 240 * Math.min(1.02, r / gMax));
+    if (lamp) lamp.set('shift', ewg.classList.contains('e-red') || ewg.classList.contains('e-lim'));
     if (x) { const h = Math.round(x.hp); if (h !== lastHp) { lastHp = h; ewg.querySelector('.wg-e-hpn').textContent = h.toLocaleString('ko-KR'); ewg.querySelector('.wg-e-hpm').textContent = '/ 최대 ' + x.max.toLocaleString('ko-KR') + (x.vtec === null ? '' : x.vtec ? ' · ' + (x.vtecName || 'VTEC') + ' 작동' : x.vtecName ? ' · 저속 영역' : ' · 저속 캠'); ewg.classList.toggle('e-vtec', !!x.vtec); } }
     const red = r >= ENG.red, txt = Math.round(r / 10) * 10;
     if (txt + '' + red + cut !== lastTxt) {
@@ -576,7 +578,7 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || tLoading) return;
     tLoading = true;
-    import(new URL('js/turbo3d.js?v=20', document.baseURI).href).then((m) => { m.mount(tRoot); tView = tRoot.querySelector('.wg-e-view'); tView.appendChild(tOv); })
+    import(new URL('js/turbo3d.js?v=21', document.baseURI).href).then((m) => { m.mount(tRoot); tView = tRoot.querySelector('.wg-e-view'); tView.appendChild(tOv); })
       .catch(() => { tLoading = false; tRoot.textContent = '3D 터보를 불러오지 못했어요'; });
   }).observe(tRoot);
 
