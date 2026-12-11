@@ -46,34 +46,107 @@ function curve(mode, rpm) {              // 가속 페달을 갑자기 밟은 �
   return out;
 }
 
-export function mount(root) {
-  root.innerHTML = '<div class="tb-row tb-tabs">' + Object.keys(MODES).map((m) => `<button type="button" data-mode="${m}">${MODES[m][0]}</button>`).join('') + '</div>'
-    + '<div class="tb-view"><div class="tb-hud"></div></div>'
-    + '<div class="tb-row"><label>회전수 <input type="range" class="tb-rpm" min="900" max="6000" step="50" value="1800"><b></b></label></div>'
-    + '<div class="tb-row"><label>가속 페달 <input type="range" class="tb-load" min="0" max="100" value="100"><b></b></label></div>'
-    + '<div class="tb-row"><button type="button" data-act="kick">⚡ 급가속</button><button type="button" data-act="pause">❚❚</button><button type="button" data-act="front">정면</button><button type="button" data-act="side">비스듬히</button></div>'
-    + '<canvas class="tb-graph" width="960" height="300"></canvas><p class="tb-note"></p>'
-    + '<p class="tb-small">부품: build123d CAD → Blender → three.js. 수치는 원리를 보여주는 단순 모델의 추정값이며 실측이 아닙니다.</p>';
-  const $ = (q) => root.querySelector(q);
-  const view = $('.tb-view'), hud = $('.tb-hud'), rpmEl = $('.tb-rpm'), loadEl = $('.tb-load'), graph = $('.tb-graph');
+/* ---------- 차량(1,500kg · 2.0L 터보 · 6단 자동) ---------- */
+const GEARS = [4.4, 2.7, 1.8, 1.35, 1.0, 0.8], FINAL = 3.5, RWHEEL = 0.32, MASS = 1500, IDLE = 800, LIMIT = 6500;
+function drive(c, pedal, brake, neutral, boost, dt) {
+  const wheelRpm = (g) => c.v / (TAU * RWHEEL) * 60 * GEARS[g] * FINAL;
+  c.shift = Math.max(0, c.shift - dt);
+  let target, torque = 0;
+  if (neutral) {                                         // 중립: 짐이 없어 회전만 오르내린다
+    target = IDLE + pedal * (LIMIT - IDLE);
+    c.rpm += (target - c.rpm) * Math.min(1, dt / (target > c.rpm ? 0.35 : 0.7));
+  } else {
+    const wr = wheelRpm(c.gear);
+    if (c.shift === 0) {
+      if (c.gear < 5 && wr > 2300 + pedal * 3800) { c.gear++; c.shift = 0.28; }
+      else if (c.gear > 0 && wr < 1100 + pedal * 1500 && wheelRpm(c.gear - 1) < 5600) { c.gear--; c.shift = 0.28; }
+    }
+    target = Math.max(wheelRpm(c.gear), IDLE + pedal * 950);      // 낮은 속도에서는 토크컨버터가 미끄러진다
+    c.rpm += (target - c.rpm) * Math.min(1, dt / 0.16);
+    const x = (c.rpm - 3900) / 5200, na = 195 * (1 - x * x);        // 과급 없는 토크(N·m)
+    torque = c.rpm >= LIMIT || c.shift > 0 ? 0 : na * (pedal * (1 + 0.8 * boost) + (pedal < 0.02 && c.v < 1.8 ? 0.08 : 0));
+  }
+  c.rpm = clamp(c.rpm, IDLE, LIMIT);
+  c.torque = neutral ? 0 : torque;
+  c.hp = c.torque * c.rpm * TAU / 60 / 735.5;
+  const push = Math.min(8200, torque * GEARS[c.gear] * FINAL * 0.9 / RWHEEL);
+  const resist = c.v > 0.05 ? 0.012 * MASS * 9.81 + 0.5 * 1.2 * 0.85 * c.v * c.v + (pedal < 0.02 && !neutral ? 350 : 0) : 0;
+  c.v = Math.max(0, c.v + (push - resist - brake * 9000) / MASS * dt);
+  return c;
+}
+const car0 = () => ({ v: 0, rpm: IDLE, gear: 0, shift: 0, torque: 0, hp: 0 });
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+/* ---------- 둥근 계기(엔진 3D 회전계와 같은 모양) ---------- */
+function gauge(max, step_, label, red, unit, fmt) {
+  const pt = (v, r) => { const a = (150 + 240 * v / max) * Math.PI / 180; return [(60 + r * Math.cos(a)).toFixed(1), (60 + r * Math.sin(a)).toFixed(1)]; };
+  let h = '<circle class="tc-face" cx="60" cy="60" r="57"/>';
+  if (red < max) { const [a, b] = pt(red, 47), [x, y] = pt(max, 47); h += `<path class="tc-red" d="M${a} ${b}A47 47 0 0 1 ${x} ${y}"/>`; }
+  for (let i = 0; i <= Math.round(max / step_); i++) {
+    const v = i * step_, major = i % label === 0, [a, b] = pt(v, major ? 40 : 44), [x, y] = pt(v, 50);
+    h += `<line class="${major ? 'tc-mj' : 'tc-mn'}${v >= red ? ' tc-rd' : ''}" x1="${a}" y1="${b}" x2="${x}" y2="${y}"/>`;
+    if (major) { const [tx, ty] = pt(v, 31); h += `<text class="tc-n" x="${tx}" y="${ty}">${fmt(v)}</text>`; }
+  }
+  return h + `<text class="tc-u" x="60" y="84">${unit}</text><g class="tc-nd"><line x1="60" y1="60" x2="104" y2="60"/><circle cx="60" cy="60" r="5"/></g>`;
+}
+
+/* ---------- 테마별 재질(엔진 3D 와 같은 결) ---------- */
+function themeCfg() {
+  const h = document.documentElement, t = h.dataset.theme || 'ios', v = h.dataset.variant || '';
+  const metal = { kind: 'metal', edge: null, c: { hot: '#4a3328', turbine: '#8a6a50', cold: '#9aa0a8', comp: '#d5d9de', vane: '#c9a75c', steel: '#b8bcc2', dark: '#2c3a4a', divider: '#d9a441' } };
+  const set = (kind, edge, a) => ({ kind, edge, c: { hot: a[0], turbine: a[1], cold: a[2], comp: a[3], vane: a[4], steel: a[5], dark: a[6], divider: a[4] } });
+  if (t === 'win') return set('flat', '#000000', ['#808080', '#c0c0c0', '#c0c0c0', '#ffffff', '#ffff00', '#dfdfdf', '#808080']);
+  if (t === 'mac') return set('flat', '#000000', ['#8a8a8a', '#d8d8d8', '#ffffff', '#ffffff', '#6a6a6a', '#e8e8e8', '#8a8a8a']);
+  if (t === 'matrix') return set('wire', '#00ff41', ['#03230d', '#03230d', '#03230d', '#03230d', '#0b5d1e', '#03230d', '#03230d']);
+  if (t === 'reel' && v.includes('veil')) return set('flat', '#0a0a0a', ['#bdbdbd', '#e8e8e8', '#d0d0d0', '#ffffff', '#c8102e', '#e8e8e8', '#2a2a2a']);
+  if (t === 'reel' && v.includes('noir')) return set('flat', '#c9b27c', ['#151515', '#c9b27c', '#242424', '#b09a66', '#c8102e', '#c9b27c', '#101010']);
+  if (t === 'reel') return set('flat', '#f2c200', ['#151515', '#f2c200', '#242424', '#e0b000', '#c8101c', '#f2c200', '#101010']);
+  if (t === 'dear') return set('toon', '#26305c', ['#9fb4ff', '#ffe3ec', '#b9c4f2', '#ffffff', '#ffe27a', '#ffd3e2', '#26305c']);
+  if (t === 'coast') return set('toon', '#1c3f5e', ['#2d6fa8', '#e7d3b0', '#8fb9d9', '#f4ebdd', '#f6d365', '#e7d3b0', '#1c3f5e']);
+  if (t === 'nature') return set('toon', '#14260f', ['#6b4a2e', '#c9a66b', '#8db255', '#f1e6c8', '#e9c46a', '#c9a66b', '#14260f']);
+  return metal;
+}
+
+export function mount(root) {
+  const sec = root.closest('.dm-wg'); if (sec) sec.classList.add('dm-wg-engine');     // 엔진 3D 위젯의 모양을 그대로 쓴다
+  const btn = (attr, text, title, cls = '') => `<button type="button" class="wg-btn wg-e-shell ${cls}" ${attr} title="${title}">${text}</button>`;
+  root.innerHTML = '<div class="wg-e-tabs tb-tabs">' + Object.keys(MODES).map((m) => `<button type="button" class="wg-btn wg-e-tab" data-mode="${m}">${MODES[m][0]}</button>`).join('') + '</div>'
+    + '<div class="wg-e-view"><span class="tb-badge"></span><span class="tb-lb" data-l="t">터빈</span><span class="tb-lb" data-l="c">컴프레서</span><span class="tb-lb" data-l="i">인터쿨러</span><span class="tb-lb" data-l="e">4기통</span><span class="wg-e-hint">끌어서 돌리기 · 휠로 확대</span></div>'
+    + '<div class="wg-e-info"></div><div class="wg-e-leg tb-leg"></div>'
+    + '<div class="tb-gauges">' + ['rpm', 'spd', 'bst'].map((k) => `<div class="tb-g tb-g-${k}"><svg class="wg-e-tacho" viewBox="0 0 120 120"></svg><b class="wg-e-gr">0</b><span></span></div>`).join('') + '</div>'
+    + '<div class="wg-row wg-e-ctl"><label>가속 페달 <input type="range" class="wg-e-rpm tb-ped" min="0" max="100" value="0" aria-label="가속 페달"></label><span class="wg-e-rv tb-pv">0%</span></div>'
+    + '<div class="wg-row wg-e-ctl">' + btn('data-act="brake"', '브레이크', '누르고 있는 동안 제동') + btn('data-act="gear" aria-pressed="false"', 'D 주행', 'D(주행) / N(중립) 바꾸기') + btn('data-act="kick"', '⚡ 0→100', '정지 상태에서 풀 가속') + btn('data-act="reset"', '정지', '차를 세우고 처음으로') + '</div>'
+    + '<div class="wg-row wg-e-ctl"><label title="화면 속 엔진이 실제 회전 속도의 몇 %로 도는지">속도 <input type="range" class="wg-e-spd tb-spd" min="0" max="100" value="100" aria-label="화면 속도 비율"></label><span class="wg-e-rv tb-sv">100%</span></div>'
+    + '<div class="wg-row wg-e-ctl">' + btn('data-act="pause"', '❚❚', '멈춤/재생') + btn('data-act="front"', '정면', '정면에서 보기') + btn('data-act="side"', '비스듬히', '비스듬히 보기') + btn('data-act="shell" aria-pressed="false"', '외피', '하우징을 반투명으로 보기') + '</div>'
+    + '<p class="tb-rec"></p><canvas class="tb-graph" width="960" height="300"></canvas><p class="wg-e-note"></p>'
+    + '<details class="wg-e-more"><summary>더보기 · 어떻게 계산하나요</summary><p>부품은 build123d(CAD)로 설계해 Blender에서 재질을 입혔어요. 차는 1,500kg·2.0L 터보·6단 자동으로 가정해, 페달 → 배기 유량 → 터빈 속도(지연) → 부스트 → 토크 → 가속 순서로 계산해요. 원리를 보여주는 단순 모델이라 실측값이 아니에요. 터빈은 실제로 분당 수십만 번 돌아 화면에서는 느리게 보여줘요.</p></details>';
+  const $ = (q) => root.querySelector(q);
+  const view = $('.wg-e-view'), hud = $('.tb-badge'), pedEl = $('.tb-ped'), spdEl = $('.tb-spd'), graph = $('.tb-graph');
+  const G = {
+    rpm: [gauge(8000, 500, 2, 6500, '×1000 r/min', (v) => v / 1000), 8000],
+    spd: [gauge(260, 20, 2, 999, 'km/h', (v) => v), 260],
+    bst: [gauge(1.6, 0.2, 2, 1.4, 'bar 부스트', (v) => v.toFixed(1)), 1.6],
+  };
+  for (const k in G) $(`.tb-g-${k} svg`).innerHTML = G[k][0];
+  const needle = (k, v) => $(`.tb-g-${k} .tc-nd`).setAttribute('transform', 'rotate(' + (150 + 240 * clamp(v / G[k][1], 0, 1.02)).toFixed(1) + ' 60 60)');
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   view.prepend(renderer.domElement);
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#10151d');
+  const scene = new THREE.Scene();
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
   const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(3, 5, 6); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(32, 1.4, 0.1, 100);
-  let az = 0.55, el = 0.22, dist = 14.5; const look = new THREE.Vector3(0.2, -0.55, 0);
+  let az = 0.42, el = 0.16, dist = 14.2; const look = new THREE.Vector3(0.2, -0.55, 0);
 
   const mat = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, metalness: 0.7, roughness: 0.45, side: THREE.DoubleSide }, o));
+  const role = (name) => { const m = mat('#888'); m.userData.role = name; return m; };
   const add = (geo, m, x = 0, y = 0, z = 0, p = scene) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); p.add(k); return k; };
   const box = (w, h, d, m, x, y, z, p) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z, p);
 
   const ZT = 1.25, ZC = -1.5, RT = 2.06, RC = 1.93;
   const volR = (t) => { const r = lerp(0.52, 0.14, t); return [1.72 + (r - 0.14) * 0.9, r]; };
-  const iron = mat('#4a3328'), alu = mat('#8d949c');
+  const iron = role('hot'), alu = role('cold'), piMat = role('steel');
 
   /* 터빈 입구 덕트(바깥벽·안벽·뒷판)와 트윈 스크롤 격벽 */
   const inlet = new THREE.Group(); inlet.position.z = ZT; scene.add(inlet);
@@ -81,7 +154,7 @@ export function mount(root) {
   box(0.09, 2.4, 0.52, iron, RT - 0.56, -1.2, -0.26, inlet);
   box(1.2, 2.4, 0.06, iron, RT, -1.2, -0.55, inlet);
   const divider = new THREE.Group(); scene.add(divider); divider.position.z = ZT;
-  box(0.055, 2.4, 0.46, mat('#d9a441'), RT, -1.2, -0.25, divider);
+  box(0.055, 2.4, 0.46, role('divider'), RT, -1.2, -0.25, divider);
   {
     const n = 90, pos = [], idx = [];
     for (let i = 0; i <= n; i++) {
@@ -90,7 +163,7 @@ export function mount(root) {
       if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    add(g, mat('#d9a441'), 0, 0, 0, divider);
+    add(g, role('divider'), 0, 0, 0, divider);
   }
 
   /* 컴프레서 출구 → 인터쿨러 → 흡기 */
@@ -98,8 +171,8 @@ export function mount(root) {
   for (const dx of [-0.5, 0.5]) box(0.07, 2.1, 0.45, alu, RC + dx, 1.05, -0.23, outG);
   box(1.07, 2.1, 0.05, alu, RC, 1.05, -0.48, outG);
   const cooler = new THREE.Group(); cooler.position.set(RC - 0.2, 2.55, -0.25); outG.add(cooler);
-  box(2.2, 0.9, 0.1, mat('#2c3a4a'), 0, 0, -0.2, cooler);
-  for (let i = 0; i < 17; i++) box(0.035, 0.9, 0.3, mat('#b9c4d0'), -1.04 + i * 0.13, 0, 0, cooler);
+  box(2.2, 0.9, 0.1, role('dark'), 0, 0, -0.2, cooler);
+  for (let i = 0; i < 17; i++) box(0.035, 0.9, 0.3, role('comp'), -1.04 + i * 0.13, 0, 0, cooler);
 
   /* 4기통: 피스톤·커넥팅 로드·크랭크(슬라이더-크랭크 식으로 위치 계산) + 배기관 */
   const cyls = [], CY = -4.15, CR = 0.2, CL = 0.55;
@@ -107,16 +180,16 @@ export function mount(root) {
   for (let k = 0; k < 4; k++) {
     const x = -0.55 + k * 0.82, g = new THREE.Group(); g.position.set(x, CY, ZT - 0.3); scene.add(g);
     add(new THREE.CylinderGeometry(0.31, 0.31, 0.95, 28, 1, true), glass, 0, 0.5, 0, g);
-    const piston = add(new THREE.CylinderGeometry(0.28, 0.28, 0.26, 28), alu, 0, 0, 0, g);
-    const rod = box(0.07, CL, 0.07, mat('#9aa3ad'), 0, 0, 0, g);
-    const pin = add(new THREE.SphereGeometry(0.07, 12, 8), alu, 0, 0, 0, g);
+    const piston = add(new THREE.CylinderGeometry(0.28, 0.28, 0.26, 28), piMat, 0, 0, 0, g);
+    const rod = box(0.07, CL, 0.07, role('steel'), 0, 0, 0, g);
+    const pin = add(new THREE.SphereGeometry(0.07, 12, 8), piMat, 0, 0, 0, g);
     const gas = add(new THREE.CylinderGeometry(0.27, 0.27, 1, 24), mat('#ff7a1a', { transparent: true, opacity: 0, emissive: '#ff5a00', depthWrite: false }), 0, 0, 0, g);
     const warn = add(new THREE.TorusGeometry(0.34, 0.035, 8, 32), new THREE.MeshBasicMaterial({ color: '#ff2b2b' }), 0, 0.98, 0, g);
     warn.rotation.x = Math.PI / 2; warn.visible = false;
     cyls.push({ x, piston, rod, pin, gas, warn, paths: {} });
   }
   const pipes = new THREE.Group(); scene.add(pipes);
-  const pipeMat = mat('#5a4338', { transparent: true, opacity: 0.38, depthWrite: false });
+  const pipeMat = mat('#8a7468', { transparent: true, opacity: 0.38, depthWrite: false });
   function buildPipes(twin) {
     pipes.children.slice().forEach((c) => { pipes.remove(c); c.geometry.dispose(); });
     cyls.forEach((c, k) => {
@@ -132,6 +205,8 @@ export function mount(root) {
   turbine.position.z = ZT; comp.position.z = ZC; vanes.position.z = ZT - 0.2; ring.position.z = ZT - 0.42;
   scene.add(turbine, comp, vanes, ring);
   new GLTFLoader().load(new URL('assets/turbo/parts.glb?v=1', document.baseURI).href, (gl) => {
+    const ROLE = { turbine: 'turbine', compressor: 'comp', volute_t: 'hot', volute_c: 'cold', vane: 'vane', ring: 'steel', shaft: 'steel', core: 'dark' };
+    gl.scene.traverse((o) => { if (o.isMesh) { o.material = role(ROLE[o.name] || 'steel'); if (o.name.startsWith('volute')) o.userData.shell = true; } });
     const P = {}; gl.scene.traverse((o) => { if (o.isMesh) { o.material.side = THREE.DoubleSide; P[o.name] = o; } });
     turbine.add(P.turbine);
     P.compressor.rotation.x = Math.PI; comp.add(P.compressor);
@@ -143,9 +218,35 @@ export function mount(root) {
       const v = P.vane.clone(), a = i / 11 * TAU; v.position.set(1.27 * Math.cos(a), 1.27 * Math.sin(a), 0); v.userData.a = a; vanes.add(v);
     }
     ring.add(P.ring);
-    for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; add(new THREE.SphereGeometry(0.06, 8, 6), mat('#e8c46a'), 1.49 * Math.cos(a), 1.49 * Math.sin(a), 0.06, ring); }
-    view.classList.add('ready');
+    for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; add(new THREE.SphereGeometry(0.06, 8, 6), role('vane'), 1.49 * Math.cos(a), 1.49 * Math.sin(a), 0.06, ring); }
+    view.classList.add('ready'); restyle();
   }, undefined, () => { hud.textContent = '3D 부품을 불러오지 못했어요'; });
+
+  /* 테마 입히기: 역할별 색 + (평면·툰·선 테마) 윤곽선 */
+  let cfg = themeCfg(), shellOn = false;
+  const edges = new Map();
+  function restyle() {
+    cfg = themeCfg();
+    const list = []; scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.material.userData.role) list.push(o); });
+    for (const o of list) {
+      const r = o.material.userData.role, color = cfg.c[r], ghost = shellOn && o.userData.shell;
+      const base = { color, side: THREE.DoubleSide, transparent: ghost, opacity: ghost ? 0.18 : 1, depthWrite: !ghost };
+      const m = cfg.kind === 'metal' ? new THREE.MeshStandardMaterial({ ...base, metalness: 0.75, roughness: r === 'hot' ? 0.6 : 0.35 })
+        : cfg.kind === 'toon' ? new THREE.MeshToonMaterial(base)
+          : cfg.kind === 'wire' ? new THREE.MeshBasicMaterial({ ...base, transparent: true, opacity: ghost ? 0.08 : 0.55 })
+            : new THREE.MeshLambertMaterial({ ...base, emissive: color, emissiveIntensity: 0.18 });
+      m.userData.role = r; o.material.dispose(); o.material = m;
+      let line = o.userData.line;
+      if (!line && cfg.edge) {
+        if (!edges.has(o.geometry)) edges.set(o.geometry, new THREE.EdgesGeometry(o.geometry, 32));
+        line = o.userData.line = new THREE.LineSegments(edges.get(o.geometry), new THREE.LineBasicMaterial()); o.add(line);
+      }
+      if (line) { line.visible = !!cfg.edge; if (cfg.edge) line.material.color.set(cfg.edge); }
+    }
+    $('.tb-leg').innerHTML = [['배기 1·4', '#ff5b2e'], ['배기 2·3', '#e0a800'], ['흡기', '#2f9fe8'], ['압축 공기', '#ff4d1a']]
+      .map(([n, c]) => `<span><i style="background:${cfg.kind === 'wire' ? '#00ff41' : c}"></i>${n}</span>`).join('');
+  }
+  new MutationObserver(restyle).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-variant'] });
 
   /* 입자 */
   function cloud(n, size) {
@@ -184,15 +285,18 @@ export function mount(root) {
   }
 
   /* 상태 */
-  let mode = 'twin', paused = false, ca = 0, S = fresh(), curves, kickT = null, last = 0, shownRpm = 0, spinT = 0;
-  function redraw() { shownRpm = +rpmEl.value; curves = {}; for (const m in MODES) curves[m] = curve(m, shownRpm); }
+  let mode = 'twin', paused = false, ca = 0, S = fresh(), car = car0(), curves, last = 0, graphRpm = 0, spinT = 0, spdPct = 100;
+  let neutral = false, brake = 0, run = null; const rec = {};
+  function redraw(r) { graphRpm = r; curves = {}; for (const m in MODES) curves[m] = curve(m, r); }
+  const showRec = () => { $('.tb-rec').textContent = '0→100km/h  ' + Object.keys(MODES).map((m) => MODES[m][0] + ' ' + (rec[m] ? rec[m].toFixed(1) + '초' : '—')).join(' · '); };
   function setMode(m) {
     mode = m;
     root.querySelectorAll('[data-mode]').forEach((b) => { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     divider.visible = m === 'twin'; vanes.visible = ring.visible = m === 'vgt';
     buildPipes(m === 'twin'); exh.list.forEach((p) => { p.on = false; });
-    $('.tb-note').textContent = NOTE[m];
+    $('.wg-e-note').textContent = NOTE[m];
   }
+  function stop() { car = car0(); S = fresh(); run = null; pedEl.value = 0; }
   function drawGraph() {
     const g = graph.getContext('2d'), W = graph.width, H = graph.height, L = 70, B = 40, X = (t) => L + t / 5 * (W - L - 16), Y = (b) => H - B - b / 1.4 * (H - B - 40);
     g.fillStyle = '#10151d'; g.fillRect(0, 0, W, H); g.font = '22px system-ui, sans-serif'; g.lineWidth = 1;
@@ -206,25 +310,31 @@ export function mount(root) {
       const t90 = curves[m].findIndex((b) => b >= TARGET * 0.9), txt = MODES[m][0] + (t90 < 0 ? ' (목표 미달)' : ' ' + (t90 / 60).toFixed(1) + '초');
       g.fillText(txt, lx, 26); lx += g.measureText(txt).width + 36;
     }
-    if (kickT !== null && kickT <= 5) { g.fillStyle = '#fff'; g.beginPath(); g.arc(X(kickT), Y(curves[mode][Math.round(kickT * 60)]), 9, 0, TAU); g.fill(); }
+    g.fillStyle = '#cfd9e6'; g.fillText(graphRpm.toLocaleString('ko-KR') + 'rpm 에서 급가속할 때의 부스트(bar)', L + 8, H - B - 14);
   }
 
-  root.addEventListener('pointerdown', (e) => e.stopPropagation());
+  root.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.target.closest('[data-act="brake"]')) brake = 1; });
+  window.addEventListener('pointerup', () => { brake = 0; });
   root.addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.mode) setMode(b.dataset.mode);
-    else if (b.dataset.act === 'kick') { loadEl.value = 100; S = fresh(); for (let i = 0; i < 240; i++) step(S, mode, +rpmEl.value, 0.05, 1 / 60); kickT = 0; paused = false; $('[data-act="pause"]').textContent = '❚❚'; }
-    else if (b.dataset.act === 'pause') { paused = !paused; b.textContent = paused ? '▶' : '❚❚'; }
-    else if (b.dataset.act === 'front') { az = 0; el = 0.02; }
-    else if (b.dataset.act === 'side') { az = 0.75; el = 0.28; }
+    const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act;
+    if (b.dataset.mode) { setMode(b.dataset.mode); stop(); }
+    else if (a === 'kick') { stop(); neutral = false; gearBtn(); pedEl.value = 100; run = 0; paused = false; $('[data-act="pause"]').textContent = '❚❚'; }
+    else if (a === 'reset') stop();
+    else if (a === 'gear') { neutral = !neutral; run = null; gearBtn(); }
+    else if (a === 'pause') { paused = !paused; b.textContent = paused ? '▶' : '❚❚'; }
+    else if (a === 'front') { az = 0; el = 0.02; }
+    else if (a === 'side') { az = 0.75; el = 0.28; }
+    else if (a === 'shell') { shellOn = !shellOn; b.classList.toggle('on', shellOn); b.setAttribute('aria-pressed', String(shellOn)); restyle(); }
   });
+  function gearBtn() { const b = $('[data-act="gear"]'); b.textContent = neutral ? 'N 중립' : 'D 주행'; b.setAttribute('aria-pressed', String(neutral)); b.classList.toggle('on', neutral); }
+  spdEl.addEventListener('input', () => { const v = +spdEl.value; spdPct = v <= 0 ? 1 : Math.round(Math.pow(10, v / 50) * 10) / 10; if (spdPct >= 10) spdPct = Math.round(spdPct); $('.tb-sv').textContent = spdPct + '%'; });
   const cv = renderer.domElement; let drag = null;
   cv.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointerup', () => { drag = null; });
   cv.addEventListener('pointermove', (e) => { if (!drag) return; az -= (e.clientX - drag[0]) * 0.008; el = clamp(el + (e.clientY - drag[1]) * 0.006, -1.2, 1.3); drag = [e.clientX, e.clientY]; });
   cv.addEventListener('wheel', (e) => { e.preventDefault(); dist = clamp(dist * (1 + e.deltaY * 0.001), 6, 24); }, { passive: false });
 
-  function particles(dt, rpm, load) {
+  function particles(dt) {
     const sp = 0.5 + S.flow * 2.2;
     exh.list.forEach((p, i) => {
       if (p.on) {
@@ -233,7 +343,7 @@ export function mount(root) {
         if (p.s >= 5) p.on = false;
         else if (p.s >= 2 && p.s < 2.2 && mode !== 'vgt' && p.gate < S.gate * 0.4) p.on = false;    // 웨이스트게이트로 우회
       }
-      if (p.on) { const k = p.s > 4 ? 5 - p.s : 1; M.makeScale(k, k, k).setPosition(exhaustPos(p)); C.set(mode === 'twin' ? (p.outer ? '#ff5b2e' : '#ffd23d') : '#ff7a2e'); if (p.s > 4) C.lerp(new THREE.Color('#77808c'), p.s - 4); exh.m.setColorAt(i, C); }
+      if (p.on) { const k = p.s > 4 ? 5 - p.s : 1; M.makeScale(k, k, k).setPosition(exhaustPos(p)); C.set(mode === 'twin' ? (p.outer ? '#ff5b2e' : '#e0a800') : '#ff7a2e'); if (cfg.kind === 'wire') C.set(p.outer ? '#00ff41' : '#7cffb0'); if (p.s > 4) C.lerp(new THREE.Color('#77808c'), p.s - 4); exh.m.setColorAt(i, C); }
       else M.makeScale(0, 0, 0);
       exh.m.setMatrixAt(i, M);
     });
@@ -241,7 +351,7 @@ export function mount(root) {
       if (p.on) { p.s += dt * (0.25 + S.w * 1.9) * (p.s > 1 && p.s < 3 ? 1.4 : 1); if (p.s >= 5) p.on = false; }
       if (p.on) {
         M.makeTranslation(airPos(p));
-        C.set('#4db8ff'); if (p.s > 1 && p.s < 4) C.lerp(HOT, clamp((p.s - 1), 0, 1) * clamp(S.boost / TARGET, 0.1, 1)); else if (p.s >= 4) C.set('#8fe3ff');
+        C.set('#4db8ff'); if (p.s > 1 && p.s < 4) C.lerp(HOT, clamp((p.s - 1), 0, 1) * clamp(S.boost / TARGET, 0.1, 1)); else if (p.s >= 4) C.set('#35b8d8'); if (cfg.kind === 'wire') C.set('#1faf45');
         air.m.setColorAt(i, C);
       } else M.makeScale(0, 0, 0);
       air.m.setMatrixAt(i, M);
@@ -249,6 +359,10 @@ export function mount(root) {
     for (const c of [exh, air]) { c.m.instanceMatrix.needsUpdate = true; c.m.instanceColor.needsUpdate = true; }
   }
 
+  const LABELS = { t: new THREE.Vector3(-1.5, 1.9, ZT), c: new THREE.Vector3(-0.6, 1.9, ZC), i: new THREE.Vector3(RC - 0.2, 3.25, ZC), e: new THREE.Vector3(-1.3, CY, ZT) };
+  function labels(w, h) {
+    for (const k in LABELS) { const e = root.querySelector(`[data-l="${k}"]`); V.copy(LABELS[k]).project(camera); e.style.left = ((V.x + 1) / 2 * w) + 'px'; e.style.top = ((1 - V.y) / 2 * h) + 'px'; }
+  }
   let acc = 0, airAcc = 0, hudT = 0;
   function frame(t) {
     requestAnimationFrame(frame);
@@ -258,14 +372,15 @@ export function mount(root) {
     if (cv.width !== Math.floor(w * renderer.getPixelRatio()) || cv.height !== Math.floor(h * renderer.getPixelRatio())) { renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
     const d = dist * Math.max(1, 1.25 / camera.aspect);
     camera.position.set(look.x + d * Math.cos(el) * Math.sin(az), look.y + d * Math.sin(el), look.z + d * Math.cos(el) * Math.cos(az)); camera.lookAt(look);
-    const rpm = +rpmEl.value, load = loadEl.value / 100;
-    if (rpm !== shownRpm) { redraw(); kickT = null; }
+    const pedal = pedEl.value / 100;
+    let slow = dt * Math.max(0.08, Math.sqrt(spdPct / 100));
     if (!paused) {
-      step(S, mode, rpm, load, dt);
-      if (kickT !== null) { kickT += dt; if (kickT > 5) kickT = null; }
-      const vis = rpm / 3600;                               // 화면용 크랭크 속도(회전/초) — 실제보다 느리게
-      ca = (ca + dt * vis * 360) % 720;
-      acc += dt * (40 + 260 * S.flow); airAcc += dt * (8 + 150 * S.w);
+      drive(car, pedal, brake, neutral, S.boost, dt);
+      step(S, mode, car.rpm, neutral ? pedal * 0.25 : pedal, dt);
+      if (run !== null) { if (brake || neutral || pedal < 0.9) run = null; else { run += dt; if (car.v * 3.6 >= 100) { rec[mode] = run; run = null; showRec(); } } }
+      const step_ = dt * car.rpm * 6 * spdPct / 100;                 // 크랭크 각도(도): 100% = 실제 회전 속도
+      ca = (ca + step_) % 720;
+      acc += slow * (40 + 260 * S.flow); airAcc += slow * (8 + 150 * S.w);
       const open = [];
       cyls.forEach((c, k) => {
         const ph = (ca - FIRE[k] + 720) % 720, th = ph * Math.PI / 180;
@@ -279,28 +394,37 @@ export function mount(root) {
       });
       cyls.forEach((c) => { c.warn.visible = false; });
       if (mode === 'single' && open.length > 1) { const first = open.find((k) => (ca - FIRE[k] + 720) % 720 > 300); if (first !== undefined) cyls[first].warn.visible = true; }
+      if (step_ > 90) open.splice(0, open.length, 0, 1, 2, 3);      // 빠를 때는 네 통이 번갈아 뿜는다
       while (acc >= 1) {
         acc -= 1; if (!open.length) continue;
         const k = open[(Math.random() * open.length) | 0];
         spawn(exh, { s: 0, k, outer: k === 0 || k === 3, j: (Math.random() - 0.5) * 0.2, jz: (Math.random() - 0.5) * 0.14, exit: 0.06 + Math.random() * 0.86, gate: Math.random() });
       }
       while (airAcc >= 1) { airAcc -= 1; spawn(air, { s: 0, a: Math.random() * TAU, r: 0.3 + Math.random() * 0.9, j: (Math.random() - 0.5) * 0.18 }); }
-      spinT += dt * (1 + S.w * 24);
+      spinT += slow * (1 + S.w * 30);
       turbine.rotation.z = spinT; comp.rotation.z = spinT;
       const phi = lerp(0.09, 0.8, (S.area - 0.34) / 0.66);
       vanes.children.forEach((v) => { v.rotation.z = v.userData.a + Math.PI / 2 + phi; });
       ring.rotation.z = phi * 0.22;
-      particles(dt, rpm, load);
+      particles(slow);
     }
     hudT += dt;
+    needle('rpm', car.rpm); needle('spd', car.v * 3.6); needle('bst', S.boost);
     if (hudT > 0.12) {
       hudT = 0;
-      hud.innerHTML = `<b>부스트 ${S.boost.toFixed(2)} bar</b><span>터빈 약 ${(S.w * 22).toFixed(1)}만 rpm</span><span>배압 ${S.back.toFixed(2)} bar</span>`
-        + `<span>${mode === 'vgt' ? '베인 개도 ' + Math.round((S.area - 0.34) / 0.66 * 100) + '%' : '웨이스트게이트 ' + Math.round(S.gate * 100) + '%'}</span>`;
-      rpmEl.nextElementSibling.textContent = rpm + ' rpm'; loadEl.nextElementSibling.textContent = loadEl.value + '%';
+      const kmh = car.v * 3.6, set = (k, big, small) => { $(`.tb-g-${k} b`).textContent = big; $(`.tb-g-${k} span`).textContent = small; };
+      set('rpm', (Math.round(car.rpm / 10) * 10).toLocaleString('ko-KR'), 'r/min · ' + (neutral ? 'N' : (car.gear + 1) + '단'));
+      set('spd', Math.round(kmh), 'km/h' + (run !== null ? ' · ' + run.toFixed(1) + '초' : ''));
+      set('bst', S.boost.toFixed(2), 'bar · ' + Math.round(car.hp) + '마력');
+      hud.textContent = '터빈 ' + (S.w * 22).toFixed(1) + '만 rpm';
+      $('.wg-e-info').textContent = '배압 ' + S.back.toFixed(2) + ' bar · ' + (mode === 'vgt' ? '베인 개도 ' + Math.round((S.area - 0.34) / 0.66 * 100) + '%' : '웨이스트게이트 ' + Math.round(S.gate * 100) + '%')
+        + ' · 토크 ' + Math.round(car.torque) + ' N·m · 실제 ' + (car.rpm / 60).toFixed(0) + '회전/초 · 화면 ' + (car.rpm / 60 * spdPct / 100).toFixed(spdPct < 20 ? 1 : 0);
+      $('.tb-pv').textContent = pedEl.value + '%';
+      const r = Math.max(1500, Math.round(car.rpm / 500) * 500); if (r !== graphRpm) redraw(r);
       drawGraph();
     }
+    labels(w, h);
     renderer.render(scene, camera);
   }
-  redraw(); setMode('twin'); requestAnimationFrame(frame);
+  redraw(1500); setMode('twin'); restyle(); showRec(); requestAnimationFrame(frame);
 }
