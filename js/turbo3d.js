@@ -137,8 +137,8 @@ export function mount(root) {
     + '<div class="wg-row wg-e-ctl"><label title="앞쪽부터 잘라서 속을 봐요">단면 <input type="range" class="wg-e-rpm tb-cut" min="0" max="100" value="0" aria-label="단면"></label><span class="wg-e-rv tb-cv">0%</span></div>'
     + '<div class="wg-row wg-e-ctl"><label title="터빈·컴프레서·축의 무게. 가벼울수록 빨리 돌아요">회전체 <input type="range" class="wg-e-rpm tb-rot" min="50" max="200" step="10" value="100"></label><span class="wg-e-rv tb-rv">100%</span></div>'
     + '<div class="wg-row wg-e-ctl"><label>차 무게 <input type="range" class="wg-e-rpm tb-mass" min="900" max="2600" step="50" value="1500"></label><span class="wg-e-rv tb-mv">1,500kg</span></div>'
-    + '<div class="tb-part" hidden></div><div class="tb-race" hidden><canvas width="960" height="220"></canvas><table></table></div>'
-    + '<p class="tb-rec"></p><canvas class="tb-graph" width="960" height="300"></canvas><p class="wg-e-note"></p>'
+    + '<div class="tb-part" hidden></div><div class="tb-race" hidden><canvas width="960" height="240"></canvas><table></table></div>'
+    + '<p class="tb-rec"></p><canvas class="tb-graph" width="960" height="340"></canvas><p class="wg-e-note"></p>'
     + '<details class="wg-e-more tb-quiz"><summary>과급장치 기출문제 풀기</summary><div></div></details><details class="wg-e-more"><summary>더보기 · 어떻게 계산하나요</summary><p>부품은 build123d(CAD)로 설계해 Blender에서 재질을 입혔어요. 차는 1,500kg·2.0L 터보·6단 자동으로 가정해, 페달 → 배기 유량 → 터빈 속도(지연) → 부스트 → 토크 → 가속 순서로 계산해요. 원리를 보여주는 단순 모델이라 실측값이 아니에요. 터빈은 실제로 분당 수십만 번 돌아 화면에서는 느리게 보여줘요.</p></details>';
   const $ = (q) => root.querySelector(q);
   const view = $('.wg-e-view'), hud = $('.tb-badge'), pedEl = $('.tb-ped'), spdEl = $('.tb-spd'), graph = $('.tb-graph');
@@ -369,20 +369,34 @@ export function mount(root) {
     $('.wg-e-note').textContent = NOTE[m];
   }
   function stop() { car = car0(); S = fresh(); run = null; pedEl.value = 0; }
+  /* 그래프 색·글꼴·선 모양은 테마 CSS(--gg-*)에서 읽는다. 바탕·테두리는 CSS 가 그린다. */
+  function palette() {
+    const cs = getComputedStyle(graph), v = (n, d) => cs.getPropertyValue('--gg-' + n).trim() || d;
+    return { ink: v('ink', '#e6eef8'), sub: v('sub', '#8593a5'), grid: v('grid', '#2b3644'), font: v('font', 'system-ui, sans-serif'), glow: +v('glow', '0'),
+      mono: v('mono', '0') === '1', gdash: v('gdash', '') ? v('gdash', '').split(' ').map(Number) : [],
+      c: Object.fromEntries(Object.keys(MODES).map((m, k) => [m, v('c' + k, MODES[m][1])])) };
+  }
+  const DASH = [[3, 7], [], [16, 8], [14, 3]];                    // 흑백 테마는 선 모양으로 구분
+  const dashOf = (p, m) => (p.mono ? DASH[Object.keys(MODES).indexOf(m)] : []);
   function drawGraph() {
-    const g = graph.getContext('2d'), W = graph.width, H = graph.height, L = 70, B = 40, X = (t) => L + t / 5 * (W - L - 16), Y = (b) => H - B - b / 1.4 * (H - B - 40);
-    g.fillStyle = '#10151d'; g.fillRect(0, 0, W, H); g.font = '22px system-ui, sans-serif'; g.lineWidth = 1;
-    g.strokeStyle = '#2b3644'; g.fillStyle = '#8593a5';
-    for (let b = 0; b <= 1.2; b += 0.4) { g.beginPath(); g.moveTo(L, Y(b)); g.lineTo(W - 16, Y(b)); g.stroke(); g.fillText(b.toFixed(1), 20, Y(b) + 7); }
-    for (let t = 0; t <= 5; t++) g.fillText(t + '초', X(t) - 14, H - 10);
-    let lx = L;
+    const p = palette(), g = graph.getContext('2d'), W = graph.width, H = graph.height, L = 66, T = 86, B = 40, X = (t) => L + t / 5 * (W - L - 24), Y = (b) => H - B - b / 1.4 * (H - B - T);
+    g.clearRect(0, 0, W, H); g.lineWidth = 1; g.shadowBlur = 0; g.textAlign = 'left';
+    g.fillStyle = p.ink; g.font = 'bold 22px ' + p.font; g.fillText(graphRpm.toLocaleString('ko-KR') + 'rpm 에서 급가속할 때의 부스트(bar)', 20, 32);
+    g.strokeStyle = p.grid; g.setLineDash(p.gdash);
+    g.font = '20px ' + p.font; g.fillStyle = p.sub;
+    for (let b = 0; b <= 1.2; b += 0.4) { g.beginPath(); g.moveTo(L, Y(b)); g.lineTo(W - 24, Y(b)); g.stroke(); g.fillText(b.toFixed(1), 20, Y(b) + 7); }
+    for (let t = 0; t <= 5; t++) { g.beginPath(); g.moveTo(X(t), T); g.lineTo(X(t), Y(0)); g.stroke(); g.fillText(t + '초', X(t) - 14, H - 10); }
+    let lx = 20;
     for (const m in MODES) {
-      g.strokeStyle = g.fillStyle = MODES[m][1]; g.lineWidth = m === mode ? 6 : 2.5; g.beginPath();
-      curves[m].forEach((b, i) => { const x = X(i / 60), y = Y(b); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
+      const on = m === mode, col = p.c[m];
+      g.strokeStyle = col; g.lineWidth = on ? 6 : 2.5; g.setLineDash(dashOf(p, m)); g.shadowColor = col; g.shadowBlur = on ? p.glow : 0;
+      g.beginPath(); curves[m].forEach((b, i) => { const x = X(i / 60), y = Y(b); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
+      g.beginPath(); g.moveTo(lx, 62); g.lineTo(lx + 34, 62); g.stroke(); g.setLineDash([]); g.shadowBlur = 0;
       const t90 = curves[m].findIndex((b) => b >= TARGET * 0.9), txt = MODES[m][0] + (t90 < 0 ? ' (목표 미달)' : ' ' + (t90 / 60).toFixed(1) + '초');
-      g.fillText(txt, lx, 26); lx += g.measureText(txt).width + 36;
+      g.fillStyle = on ? p.ink : p.sub; g.font = (on ? 'bold ' : '') + '20px ' + p.font; g.fillText(txt, lx + 42, 69);
+      const w = g.measureText(txt).width; if (on) g.fillRect(lx + 42, 76, w, 2); lx += 42 + w + 26;
     }
-    g.fillStyle = '#cfd9e6'; g.fillText(graphRpm.toLocaleString('ko-KR') + 'rpm 에서 급가속할 때의 부스트(bar)', L + 8, H - B - 14);
+    g.setLineDash([]);
   }
 
   root.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.target.closest('[data-act="brake"]')) brake = 1; });
@@ -431,14 +445,17 @@ export function mount(root) {
   function drawRace() {                       // 40km/h 에서 동시에 풀 가속: 달린 거리
     const c = $('.tb-race canvas'), g = c.getContext('2d'), W = c.width, H = c.height, i = Math.min(Math.floor(raceT * 60), 720);
     const lead = Math.max(...Object.values(raceData).map((r) => r.trace[i]));
-    g.fillStyle = '#10151d'; g.fillRect(0, 0, W, H); g.font = '22px system-ui, sans-serif';
+    const p = palette(); g.clearRect(0, 0, W, H); g.font = 'bold 22px ' + p.font;
     Object.keys(MODES).forEach((m, k) => {
-      const y = 26 + k * 52, d = raceData[m].trace[i], x = 190 + (W - 300) * (lead ? Math.max(0, 1 - (lead - d) / 12) : 0) * Math.min(1, raceT / 1.2);
-      g.fillStyle = '#2b3644'; g.fillRect(180, y + 8, W - 200, 2);
-      g.fillStyle = MODES[m][1]; g.fillText(MODES[m][0], 12, y + 16); g.fillRect(x, y - 6, 46, 22); g.fillStyle = '#10151d'; g.fillRect(x + 6, y + 12, 9, 9); g.fillRect(x + 31, y + 12, 9, 9);
-      g.fillStyle = '#cfd9e6'; g.fillText(d < lead - 0.05 ? '-' + (lead - d).toFixed(1) + 'm' : '선두', x + 52, y + 12);
+      const y = 26 + k * 52, d = raceData[m].trace[i], x = 190 + (W - 300) * (lead ? Math.max(0, 1 - (lead - d) / 12) : 0) * Math.min(1, raceT / 1.2), col = p.c[m];
+      g.strokeStyle = p.grid; g.lineWidth = 2; g.setLineDash([14, 10]); g.beginPath(); g.moveTo(180, y + 18); g.lineTo(W - 20, y + 18); g.stroke(); g.setLineDash([]);
+      g.fillStyle = p.ink; g.fillText(MODES[m][0], 12, y + 16);
+      g.fillStyle = col; g.shadowColor = col; g.shadowBlur = p.glow;
+      g.beginPath(); g.moveTo(x, y + 12); g.lineTo(x, y + 2); g.lineTo(x + 10, y); g.lineTo(x + 17, y - 9); g.lineTo(x + 32, y - 9); g.lineTo(x + 39, y); g.lineTo(x + 47, y + 3); g.lineTo(x + 47, y + 12); g.closePath(); g.fill();
+      g.shadowBlur = 0; g.fillStyle = p.ink; for (const wx of [11, 36]) { g.beginPath(); g.arc(x + wx, y + 13, 6, 0, TAU); g.fill(); }
+      g.fillText(d < lead - 0.05 ? '-' + (lead - d).toFixed(1) + 'm' : '선두', x + 54, y + 12);
     });
-    g.fillStyle = '#8593a5'; g.fillText(Math.min(raceT, 12).toFixed(1) + '초', W - 76, H - 8);
+    g.fillStyle = p.sub; g.fillText(Math.min(raceT, 12).toFixed(1) + '초', W - 76, H - 8);
   }
   function gearBtn() { const b = $('[data-act="gear"]'); b.textContent = neutral ? 'N 중립' : 'D 주행'; b.setAttribute('aria-pressed', String(neutral)); b.classList.toggle('on', neutral); }
   spdEl.addEventListener('input', () => { const v = +spdEl.value; spdPct = v <= 0 ? 1 : Math.round(Math.pow(10, v / 50) * 10) / 10; if (spdPct >= 10) spdPct = Math.round(spdPct); $('.tb-sv').textContent = spdPct + '%'; });
