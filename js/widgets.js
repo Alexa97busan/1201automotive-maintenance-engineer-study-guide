@@ -208,7 +208,7 @@
   const tacho = ewg.querySelector('.wg-e-tacho');
   let gMax = 8000, lastTxt = '', lastHp = -1, dial = null, veh = null, vehName = '';
   import(new URL('js/cluster.js?v=3', document.baseURI).href).then((c) => { dial = c.needle(tacho); });
-  import(new URL('js/vehicle.js?v=1', document.baseURI).href).then((m) => { veh = m.cluster(ewg.querySelector('.wg-e-gauge'), tacho); if (ENG) veh.engine(vehName, ENG); });
+  import(new URL('js/vehicle.js?v=2', document.baseURI).href).then((m) => { veh = m.cluster(ewg.querySelector('.wg-e-gauge'), tacho); if (ENG) veh.engine(vehName, ENG); });
   const ang = (v) => (150 + 240 * Math.min(1.02, v / gMax)) * Math.PI / 180;
   const pt = (v, r) => [60 + r * Math.cos(ang(v)), 60 + r * Math.sin(ang(v))].map((x) => x.toFixed(2));
   function drawTacho(e) {
