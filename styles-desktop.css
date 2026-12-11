@@ -2354,3 +2354,4 @@ html.dm-phone .dm-widgets .dm-wg.dm-wg-turbo, .dm-side .dm-wg.dm-wg-turbo { widt
 .tb-graph { display: block; width: 100%; height: auto; border-radius: 8px; margin-top: 4px; }
 .tb-note { margin: 6px 0 2px; font-size: 12px; }
 .tb-small { margin: 0; font-size: 10px; opacity: .65; }
+.dm-wg { isolation: isolate; }   /* 창 안의 버튼(z-index)이 위 창으로 비치지 않게 */
