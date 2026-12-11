@@ -462,8 +462,8 @@ export function mount(root) {
     if (cv.width !== Math.floor(w * renderer.getPixelRatio()) || cv.height !== Math.floor(h * renderer.getPixelRatio())) { renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
     const d = dist * Math.max(1, 1.25 / camera.aspect) * (1 + 0.3 * ex);
     camera.position.set(look.x + d * Math.cos(el) * Math.sin(az), look.y + d * Math.sin(el), look.z + d * Math.cos(el) * Math.cos(az)); camera.lookAt(look);
-    const shake = paused || fx.fallen ? 0 : (0.004 + 0.016 * pedal) * (car.rpm / 6500); camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake;
     const pedal = pedEl.value / 100;
+    const shake = paused || fx.fallen ? 0 : (0.004 + 0.016 * pedal) * (car.rpm / 6500); camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake;
     let slow = dt * Math.max(0.08, Math.sqrt(spdPct / 100));
     if (!paused) {
       drive(car, pedal, brake, neutral, S.boost, dt);
