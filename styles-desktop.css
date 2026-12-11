@@ -2091,6 +2091,12 @@ html[data-theme="reel"] .dm-wg-engview .wg-e-view { background: #0A0A0A; border-
 .wg-e-pop { margin-left: 6px; }
 .dm-wg-engview > .dm-wg-b { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; padding: 0; }
 .dm-wg-engview .wg-v-host { width: 100%; }
+.dm-wg-engview > .dm-wg-b { flex-direction: column; }
+.dm-wg-engview .wg-v-bar { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2px 14px; padding: 4px 12px 6px; font-size: 12px; font-weight: 700; }
+.dm-wg-engview .wg-v-bar label { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.dm-wg-engview .wg-v-bar input { flex: 1; min-width: 0; }
+.dm-wg-engview .wg-v-bar b { min-width: 52px; text-align: right; font-size: 11px; }
+.dm-wg-engview .wg-v-bar[hidden], .dm-wg-engview .wg-v-bar label[hidden] { display: none; }
 
 .dm-wg-pop { width: auto !important; padding: 0 6px; white-space: nowrap; font-size: 11px; opacity: 1 !important; }
 .wg-e-pop-ov { position: absolute; left: 8px; bottom: 8px; z-index: 3; all: unset; cursor: pointer; position: absolute; left: 8px; bottom: 8px; z-index: 3; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 700; color: #fff; background: rgba(20,30,50,.62); backdrop-filter: blur(3px); }

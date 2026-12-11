@@ -573,15 +573,42 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || tLoading) return;
     tLoading = true;
-    import(new URL('js/turbo3d.js?v=17', document.baseURI).href).then((m) => { m.mount(tRoot); tView = tRoot.querySelector('.wg-e-view'); tView.appendChild(tOv); })
+    import(new URL('js/turbo3d.js?v=18', document.baseURI).href).then((m) => { m.mount(tRoot); tView = tRoot.querySelector('.wg-e-view'); tView.appendChild(tOv); })
       .catch(() => { tLoading = false; tRoot.textContent = '3D 터보를 불러오지 못했어요'; });
   }).observe(tRoot);
+
+  /* 분리 창 아래 슬라이더: 원래 위젯의 슬라이더를 비춰서 양쪽이 같이 움직인다(0→100 같은 자동 조작도 따라온다). */
+  function mirrorBar(host, src) {
+    const bar = document.createElement('div'); bar.className = 'wg-v-bar'; host.after(bar);
+    bar.addEventListener('pointerdown', (e) => e.stopPropagation());
+    let pairs = [], timer = 0;
+    const sync = () => pairs.forEach(([a, b, row, v, rv]) => {
+      row.hidden = !!a.closest('[hidden]') || a.disabled;
+      if (document.activeElement !== b) { b.min = a.min; b.max = a.max; b.step = a.step; if (b.value !== a.value) b.value = a.value; }
+      v.textContent = rv ? rv.textContent : '';
+    });
+    return (on) => {
+      clearInterval(timer); bar.textContent = ''; pairs = []; bar.hidden = !on;
+      if (!on) return;
+      src.querySelectorAll('.wg-e-ctl input[type="range"]').forEach((a) => {
+        const row = document.createElement('label'), name = document.createElement('span'), b = document.createElement('input'), v = document.createElement('b');
+        name.textContent = (a.closest('label') || a.parentNode).textContent.trim() || a.getAttribute('aria-label') || '';
+        b.type = 'range'; b.setAttribute('aria-label', name.textContent); b.min = a.min; b.max = a.max; b.step = a.step; b.value = a.value;
+        b.addEventListener('input', () => { a.value = b.value; a.dispatchEvent(new Event('input', { bubbles: true })); sync(); });
+        b.addEventListener('change', () => { a.dispatchEvent(new Event('change', { bubbles: true })); b.blur(); });
+        row.append(name, b, v); bar.appendChild(row);
+        pairs.push([a, b, row, v, a.closest('.wg-e-ctl').querySelector('.wg-e-rv')]);
+      });
+      sync(); timer = setInterval(sync, 200);
+    };
+  }
 
   /* ---------- 엔진 3D 화면 분리 창: 3D 캔버스만 큰 창으로 꺼낸다(같은 엔진 그대로 — 소리·회전수·비교 모드 유지) ---------- */
   const vwg = make('engview', '엔진 3D 화면', '<div class="wg-v-host"></div>');
   vwg.hidden = true;
   const vHost = vwg.querySelector('.wg-v-host');
   let vMark = null, vUnit = null;
+  const vBar = mirrorBar(vHost, ewg);
   function popOut(on) {
     if (on === !!vUnit) return;
     if (on) {
@@ -597,6 +624,7 @@
       vMark.parentNode.insertBefore(vUnit, vMark); vMark.remove(); vMark = vUnit = null;
       vwg.hidden = true; ewg.classList.remove('e-popped');
     }
+    vBar(on);
     ewg.querySelector('[data-act="epop2"]').textContent = on ? '⧉ 합치기' : '⧉ 화면 분리';
     popTip();
     window.dispatchEvent(new Event('resize'));
@@ -619,6 +647,7 @@
   const uwg = make('turboview', '터보 3D 화면', '<div class="wg-v-host"></div>');
   uwg.classList.add('dm-wg-engview'); uwg.hidden = true;
   let uMark = null;
+  const uBar = mirrorBar(uwg.querySelector('.wg-v-host'), tbw);
   tbw.querySelector('.dm-wg-ctl').insertAdjacentHTML('afterbegin', '<button type="button" class="dm-wg-m dm-wg-pop" data-act="tpop" aria-label="3D 화면 분리" title="3D 화면만 큰 별도 창으로 분리 / 다시 합치기">⧉ 화면 분리</button>');
   const tPopBtn = tbw.querySelector('[data-act="tpop"]');
   function turboPop(on) {
@@ -632,6 +661,7 @@
     } else {
       uMark.parentNode.insertBefore(tView, uMark); uMark.remove(); uMark = null; uwg.hidden = true;
     }
+    uBar(on);
     tPopBtn.textContent = on ? '⧉ 합치기' : '⧉ 화면 분리';
     window.dispatchEvent(new Event('resize'));
   }

@@ -131,6 +131,7 @@ export function mount(root) {
     + '<div class="wg-row wg-e-ctl">' + btn('data-act="pause"', '❚❚', '멈춤/재생') + btn('data-act="front"', '정면', '정면에서 보기') + btn('data-act="side"', '비스듬히', '비스듬히 보기') + btn('data-act="shell" aria-pressed="false"', '외피', '하우징을 반투명으로 보기') + '</div>'
     + '<div class="wg-row wg-e-ctl">' + btn('data-act="snd" aria-pressed="false"', '소리 OFF', '터보 소리 켜기/끄기') + btn('data-act="lift"', '발 떼기', '가속 페달을 갑자기 놓기(블로우오프)') + btn('data-act="explode" aria-pressed="false"', '분해', '부품을 펼치고, 누르면 설명') + btn('data-act="race"', '비교 주행', '네 방식을 같은 조건으로 달려 보기') + '</div>'
     + '<div class="wg-row wg-e-ctl">' + btn('data-act="real" aria-pressed="false"', '실사', '실제 금속 질감 / 테마 그림체') + btn('data-act="closed" aria-pressed="false"', '완성품', '하우징을 닫은 실제 모습 / 단면') + btn('data-act="bay" aria-pressed="false"', '장착', '엔진에 터보를 실차 배치대로 단 모습') + btn('data-act="drop" aria-pressed="false"', '낙하', '부품을 시험대에 떨어뜨리기(중력·무게)') + '</div>'
+    + '<div class="wg-row wg-e-ctl"><label title="앞쪽부터 잘라서 속을 봐요">단면 <input type="range" class="wg-e-rpm tb-cut" min="0" max="100" value="0" aria-label="단면"></label><span class="wg-e-rv tb-cv">0%</span></div>'
     + '<div class="wg-row wg-e-ctl"><label title="터빈·컴프레서·축의 무게. 가벼울수록 빨리 돌아요">회전체 <input type="range" class="wg-e-rpm tb-rot" min="50" max="200" step="10" value="100"></label><span class="wg-e-rv tb-rv">100%</span></div>'
     + '<div class="wg-row wg-e-ctl"><label>차 무게 <input type="range" class="wg-e-rpm tb-mass" min="900" max="2600" step="50" value="1500"></label><span class="wg-e-rv tb-mv">1,500kg</span></div>'
     + '<div class="tb-part" hidden></div><div class="tb-race" hidden><canvas width="960" height="220"></canvas><table></table></div>'
@@ -396,7 +397,7 @@ export function mount(root) {
     else if (a === 'bay' && wheels) {
       bayOn = !bayOn; toggle(b, bayOn);
       if (!bay) bay = createBay({ view, environment: scene.environment, ...wheels, ZT, ZC, RT, RC, FIRE });
-      bay.show(bayOn); bay.paint(cfg); view.classList.toggle('tb-bayview', bayOn);
+      bay.show(bayOn); bay.paint(cfg); setCut(); view.classList.toggle('tb-bayview', bayOn);
       az = bayOn ? -0.8 : 0.3; el = bayOn ? 0.38 : 0.22; dist = bayOn ? 21 : 15.5; look.x = bayOn ? -0.8 : 0.2;
     }
     else if (a === 'closed') { closed = !closed; toggle(b, closed); b.textContent = closed ? '단면 보기' : '완성품'; fx.setClosed(closed); shell?.set(realOn, closed); }
@@ -411,6 +412,10 @@ export function mount(root) {
     else if (a === 'shell') { shellOn = !shellOn; b.classList.toggle('on', shellOn); b.setAttribute('aria-pressed', String(shellOn)); restyle(); }
   });
   const toggle = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
+  // 단면: 앞(+z)에서부터 평면으로 잘라낸다. 장착 보기는 장면이 더 깊다.
+  const clipP = new THREE.Plane(new THREE.Vector3(0, 0, -1), 99); let cut = 0;
+  const setCut = () => { const [front, depth] = bayOn ? [3.2, 6] : [2.4, 4.2]; clipP.constant = front - cut / 100 * depth; renderer.clippingPlanes = cut ? [clipP] : []; };
+  $('.tb-cut').addEventListener('input', (e) => { cut = +e.target.value; $('.tb-cv').textContent = cut + '%'; setCut(); });
   $('.tb-rot').addEventListener('input', (e) => { ROTOR = +e.target.value / 100; $('.tb-rv').textContent = e.target.value + '%'; graphRpm = 0; });
   $('.tb-mass').addEventListener('input', (e) => { MASS = +e.target.value; $('.tb-mv').textContent = MASS.toLocaleString('ko-KR') + 'kg'; });
   function startRace() {
