@@ -275,7 +275,7 @@ export function mount(root) {
   let realOn = false, closed = false, cfg = themeCfg(), shellOn = false;
   const edges = new Map();
   function restyle() {
-    cfg = realOn ? REAL : themeCfg(); root.closest('.dm-wg').classList.toggle('tb-real', realOn);
+    cfg = realOn ? REAL : themeCfg(); view.classList.toggle('tb-real', realOn);
     const list = []; scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.material.userData.role) list.push(o); });
     for (const o of list) {
       const r = o.material.userData.role, color = cfg.c[r], ghost = shellOn && o.userData.shell;
@@ -345,7 +345,7 @@ export function mount(root) {
   function setMode(m) {
     mode = m;
     root.querySelectorAll('[data-mode]').forEach((b) => { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    divider.visible = m === 'twin'; vanes.visible = ring.visible = m === 'vgt'; wg.visible = m !== 'vgt'; root.querySelector('[data-l="w"]').hidden = m === 'vgt';
+    divider.visible = m === 'twin'; vanes.visible = ring.visible = m === 'vgt'; wg.visible = m !== 'vgt'; view.querySelector('[data-l="w"]').hidden = m === 'vgt';
     buildPipes(m === 'twin'); exh.list.forEach((p) => { p.on = false; });
     $('.wg-e-note').textContent = NOTE[m];
   }
@@ -451,7 +451,7 @@ export function mount(root) {
 
   const LABELS = { t: new THREE.Vector3(-1.5, 1.9, ZT), c: new THREE.Vector3(-0.6, 1.9, ZC), i: new THREE.Vector3(RC - 0.2, 3.25, ZC), e: new THREE.Vector3(-1.3, CY, ZT), w: new THREE.Vector3(RT + 1.25, -1.0, ZT + 0.5), b: new THREE.Vector3(RC + 1.1, 0.8, ZC), t2: new THREE.Vector3(RC + 0.2, 1.8, ZC), t3: new THREE.Vector3(-1.2, 2.55, ZC) };
   function labels(w, h) {
-    for (const k in LABELS) { const e = root.querySelector(`[data-l="${k}"]`); V.copy(LABELS[k]).project(camera); e.style.left = ((V.x + 1) / 2 * w) + 'px'; e.style.top = ((1 - V.y) / 2 * h) + 'px'; }
+    for (const k in LABELS) { const e = view.querySelector(`[data-l="${k}"]`); V.copy(LABELS[k]).project(camera); e.style.left = ((V.x + 1) / 2 * w) + 'px'; e.style.top = ((1 - V.y) / 2 * h) + 'px'; }
   }
   let acc = 0, airAcc = 0, hudT = 0;
   function frame(t) {
@@ -529,13 +529,13 @@ export function mount(root) {
         + ' · 토크 ' + Math.round(car.torque) + ' N·m · 실제 ' + (car.rpm / 60).toFixed(0) + '회전/초 · 화면 ' + (car.rpm / 60 * spdPct / 100).toFixed(spdPct < 20 ? 1 : 0);
       const T = temps(S.boost, neutral ? pedal * 0.25 : pedal, car.rpm, car.v * 3.6); T.egt = Math.round(egt);
       $('.wg-e-info').textContent += ' · 배기 ' + T.egt + '℃' + (mode === 'eturbo' ? ' · 배터리 ' + Math.round(S.soc) + '%' + (S.motor ? ' (모터 보조)' : '') : '') + (T.knock ? ' · ⚠ 노킹 주의(저회전 고부하)' : '') + (bov ? ' · 블로우오프 작동' : '');
-      root.querySelector('[data-l="t2"]').textContent = '압축 후 ' + T.t2 + '℃'; root.querySelector('[data-l="t3"]').textContent = '냉각 후 ' + T.t3 + '℃';
+      view.querySelector('[data-l="t2"]').textContent = '압축 후 ' + T.t2 + '℃'; view.querySelector('[data-l="t3"]').textContent = '냉각 후 ' + T.t3 + '℃';
       $('.tb-pv').textContent = pedEl.value + '%';
       const r = Math.max(1500, Math.round(car.rpm / 500) * 500); if (r !== graphRpm) redraw(r);
       drawGraph();
     }
     labels(w, h);
-    root.querySelectorAll('.tb-lb').forEach((e) => { e.style.visibility = ex > 0.05 || fx.fallen ? 'hidden' : ''; });
+    view.querySelectorAll('.tb-lb').forEach((e) => { e.style.visibility = ex > 0.05 || fx.fallen ? 'hidden' : ''; });
     renderer.render(scene, camera);
   }
   redraw(1500); setMode('twin'); restyle(); showRec(); requestAnimationFrame(frame);

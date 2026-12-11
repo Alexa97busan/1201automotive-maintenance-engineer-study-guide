@@ -568,11 +568,12 @@
   const tbw = make('turbo', '터보 3D', '<div class="wg-t-root">3D 터보를 불러오는 중…</div>');
   if ((st.hide || {}).turbo === undefined) st.hide = Object.assign(st.hide || {}, { turbo: true });
   const tRoot = tbw.querySelector('.wg-t-root');
-  let tLoading = false;
+  let tLoading = false, tView = null;
+  const tOv = document.createElement('button'); tOv.type = 'button'; tOv.className = 'wg-e-pop-ov'; tOv.textContent = '⧉ 크게 보기'; tOv.title = '3D 화면만 큰 별도 창으로 분리해요';
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || tLoading) return;
     tLoading = true;
-    import(new URL('js/turbo3d.js?v=11', document.baseURI).href).then((m) => m.mount(tRoot))
+    import(new URL('js/turbo3d.js?v=12', document.baseURI).href).then((m) => { m.mount(tRoot); tView = tRoot.querySelector('.wg-e-view'); tView.appendChild(tOv); })
       .catch(() => { tLoading = false; tRoot.textContent = '3D 터보를 불러오지 못했어요'; });
   }).observe(tRoot);
 
@@ -613,6 +614,30 @@
   tip.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.t === 'go') popOut(true); else { tipOff = true; try { localStorage.setItem('wg-pop-tip-off', '1'); } catch (e2) { /* 저장 불가 */ } popTip(); } });
   new ResizeObserver(popTip).observe(engView);
   vwg.addEventListener('click', (e) => { const x = e.target.closest('.dm-wg-x'); if (x) { e.stopPropagation(); e.preventDefault(); popOut(false); } }, true);
+
+  /* ---------- 터보 3D 화면 분리 창: 엔진 3D 처럼 3D 화면만 큰 창으로 꺼낸다 ---------- */
+  const uwg = make('turboview', '터보 3D 화면', '<div class="wg-v-host"></div>');
+  uwg.classList.add('dm-wg-engview'); uwg.hidden = true;
+  let uMark = null;
+  tbw.querySelector('.dm-wg-ctl').insertAdjacentHTML('afterbegin', '<button type="button" class="dm-wg-m dm-wg-pop" data-act="tpop" aria-label="3D 화면 분리" title="3D 화면만 큰 별도 창으로 분리 / 다시 합치기">⧉ 화면 분리</button>');
+  const tPopBtn = tbw.querySelector('[data-act="tpop"]');
+  function turboPop(on) {
+    if (on === !!uMark || !tView) return;
+    if (on) {
+      uMark = document.createComment('turbo-view'); tView.parentNode.insertBefore(uMark, tView); uwg.querySelector('.wg-v-host').appendChild(tView);
+      uwg.classList.add('on'); uwg.hidden = false; layer.appendChild(uwg);
+      const w = Math.min(window.innerWidth - 40, 980), h = Math.min(window.innerHeight - 40, 720), r = tbw.getBoundingClientRect();
+      uwg.style.width = w + 'px'; uwg.style.height = h + 'px';
+      uwg.style.left = Math.max(0, Math.min(isPhone() ? 0 : r.right + GAP, window.innerWidth - w)) + 'px'; uwg.style.top = Math.max(0, (window.innerHeight - h) / 2) + 'px';
+    } else {
+      uMark.parentNode.insertBefore(tView, uMark); uMark.remove(); uMark = null; uwg.hidden = true;
+    }
+    tPopBtn.textContent = on ? '⧉ 합치기' : '⧉ 화면 분리';
+    window.dispatchEvent(new Event('resize'));
+  }
+  tPopBtn.addEventListener('click', (e) => { e.stopPropagation(); turboPop(!uMark); });
+  tOv.addEventListener('click', (e) => { e.stopPropagation(); turboPop(true); });
+  uwg.addEventListener('click', (e) => { const x = e.target.closest('.dm-wg-x'); if (x) { e.stopPropagation(); e.preventDefault(); turboPop(false); } }, true);
 
   /* ---------- 배치·끌기·숨기기 ---------- */
   const all = [clock, fwg, qwg, ewg, tbw, cwg, twg, gwg];
