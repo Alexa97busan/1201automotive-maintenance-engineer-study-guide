@@ -338,6 +338,7 @@ export function mount(view, ui) {
     if (ovV) ovV.style.width = Math.min(100, Math.round(vibT * 170)) + '%';
   }
   let dyno = 0, dRun = null, hpNow = 0, vt = false, spd = 0.04, lim = false, thr = 650, real = 650, theta = 40, rpm = 30, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches, engName = 'V8';
+  let drv = null;
 
   function dispose(o) {
     o.traverse((m) => { if (m.geometry && m.geometry !== HELIX && m.geometry !== HELIX_PTS && !m.geometry.userData.keep) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach((x) => { if (!x.userData.keep) x.dispose(); }); });
@@ -1265,6 +1266,9 @@ export function mount(view, ui) {
         lim = false;
         if (dRun) { real += dRun.rate * dt; if (real >= dRun.end) { real = dRun.end; const d = dRun; dRun = null; if (ui.onDyno) ui.onDyno(null, d.pts); } }
         else real += (thr - real) * Math.min(1, 2.2 * dt);
+      } else if (drv !== null) {   // 변속기가 물린 상태: 회전수는 바퀴 속도 × 기어비. 변속하면 뚝 떨어진다
+        lim = drv >= top;
+        real += (Math.min(drv, top) - real) * Math.min(1, 12 * dt);
       } else {
       const aim = lim ? idle : thr + (thr >= (E.red || top) ? 900 : 0);
       real += (aim - real) * Math.min(1, (aim > real ? k : lim ? 3.2 : 1.6) * dt);
@@ -1283,7 +1287,7 @@ export function mount(view, ui) {
     else vt = false;
     const pk = E.hpAt || 6000, wot = (E.hp || 150) * hpCurve(real / pk) * (E.vtec ? (vt ? 1 : 0.82) : 1);
     const idleR = E.idle || 700, pedal = Math.max(0, Math.min(1, (thr - idleR) / ((E.lim || 7000) - idleR)));
-    const use = dyno ? 1 : lim ? 0 : real < thr - 150 ? 1 : 0.06 + 0.5 * pedal;
+    const use = dyno ? 1 : lim ? 0 : drv !== null ? 0.06 + 0.94 * pedal : real < thr - 150 ? 1 : 0.06 + 0.5 * pedal;
     hpNow = dRun ? wot : hpNow + ((wot * use) - hpNow) * Math.min(1, 6 * dt);
     if (dRun && real - dRun.last >= dRun.stepR) { dRun.last = real; const pt = { rpm: real, hp: wot, nm: wot * 7023.5 / real }; dRun.pts.push(pt); if (ui.onDyno) ui.onDyno(pt); }
     if (ui.onRpm) ui.onRpm(real, lim, { hp: hpNow, max: E.hp || 0, vtec: E.vtec ? vt : null, vtecName: E.vtecName || '' });   // rpm × 360°/60초
@@ -1304,6 +1308,7 @@ export function mount(view, ui) {
   build();
   return {
     setEngine(n) { if (ENGS[n]) { engName = n; const e = ENGS[n], nb = e.rotary ? 3 : e.inline ? e.n : e.w ? e.n / 4 : e.n / 2; orb.dist = 9.5 + nb * 0.75 + (e.v >= 180 ? 1.5 : 0) + (e.w ? 1.5 : 0) - (e.stroke ? 2.2 : 0) + (e.radial ? 4.5 : 0) + (e.op ? 6 : 0); tgt.y = e.op ? 3.2 : e.radial ? 0.3 : 1.25; placeCam(); build(); } },
+    setDrive(v) { drv = v; },   // 변속기가 정한 회전수(null = 중립·공회전: 스로틀대로)
     setRpm(v) { thr = v; },   // 스로틀(목표 rpm). 실제 rpm 은 loop 에서 관성대로 따라감
     resetRpm() { thr = real = E.idle || 700; lim = false; rpm = real * spd; },
     setDyno(on) { dyno = on ? 1 : 0; dRun = null; if (!on) thr = Math.min(thr, E.red || thr); return !!dyno; },

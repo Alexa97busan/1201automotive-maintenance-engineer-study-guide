@@ -2570,3 +2570,4 @@ html.mode-desktop .dm-wg-engine .wg-e-gears .wg-btn { min-width: 19px; padding: 
 .v-plane > .cl-lamps { order: 7; }
 .a-alt .a-val { bottom: auto; top: 59cqw; font-size: max(8px, 8cqw); }
 .v-plane > .a-state { font-weight: 700; }
+html.mode-desktop .dm-wg-engine .wg-e-gears .wg-btn.cur { box-shadow: inset 0 -4px 0 #2dff7a; }

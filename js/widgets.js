@@ -208,7 +208,7 @@
   const tacho = ewg.querySelector('.wg-e-tacho');
   let gMax = 8000, lastTxt = '', lastHp = -1, dial = null, veh = null, vehName = '';
   import(new URL('js/cluster.js?v=3', document.baseURI).href).then((c) => { dial = c.needle(tacho); });
-  import(new URL('js/vehicle.js?v=2', document.baseURI).href).then((m) => { veh = m.cluster(ewg.querySelector('.wg-e-gauge'), tacho); if (ENG) veh.engine(vehName, ENG); });
+  import(new URL('js/vehicle.js?v=5', document.baseURI).href).then((m) => { veh = m.cluster(ewg.querySelector('.wg-e-gauge'), tacho); if (ENG) veh.engine(vehName, ENG); });
   const ang = (v) => (150 + 240 * Math.min(1.02, v / gMax)) * Math.PI / 180;
   const pt = (v, r) => [60 + r * Math.cos(ang(v)), 60 + r * Math.sin(ang(v))].map((x) => x.toFixed(2));
   function drawTacho(e) {
@@ -231,7 +231,7 @@
     if (!ENG) return;
     if (!dwg.hidden && x) { const t = performance.now(); if (t - dLive > 90) { dLive = t; const f = (v) => Math.round(v).toLocaleString('ko-KR');
       dwg.querySelector('.wg-d-r').textContent = f(r); dwg.querySelector('.wg-d-h').textContent = f(x.hp); dwg.querySelector('.wg-d-n').textContent = (r > 1 ? x.hp * 7023.5 / r : 0).toFixed(1); dwg.querySelector('.wg-d-k').textContent = (x.hp * 0.7355).toFixed(1); } }
-    if (veh) veh.update(r, ewg.classList);
+    if (veh && eng) eng.setDrive(veh.update(r, ewg.classList, +rpmEl.value) ?? null);
     if (dial) dial.set(150 + 240 * Math.min(1.02, r / gMax));
     if (x) { const h = Math.round(x.hp); if (h !== lastHp) { lastHp = h; ewg.querySelector('.wg-e-hpn').textContent = h.toLocaleString('ko-KR'); ewg.querySelector('.wg-e-hpm').textContent = '/ 최대 ' + x.max.toLocaleString('ko-KR') + (x.vtec === null ? '' : x.vtec ? ' · ' + (x.vtecName || 'VTEC') + ' 작동' : x.vtecName ? ' · 저속 영역' : ' · 저속 캠'); ewg.classList.toggle('e-vtec', !!x.vtec); } }
     const red = r >= ENG.red, txt = Math.round(r / 10) * 10;
@@ -369,7 +369,7 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || eng || engLoading) return;
     engLoading = true;
-    import(new URL('js/engine3d.js?v=20261211a', document.baseURI).href).then((m) => {
+    import(new URL('js/engine3d.js?v=20261211b', document.baseURI).href).then((m) => {
       window.__ENGS = m.ENGS; engM = m;
       eng = m.mount(engView, { gauge: ewg.querySelector('.wg-e-gauge'), onDyno, info: ewg.querySelector('.wg-e-info'), order: ewg.querySelector('.wg-e-order'), legend: ewg.querySelector('.wg-e-leg'), note: ewg.querySelector('.wg-e-note'), onRpm });
       rpmFor((ewg.querySelector('.wg-e-tab.on') || {}).dataset ? ewg.querySelector('.wg-e-tab.on').dataset.eng : 'V8');

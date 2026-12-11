@@ -23,6 +23,39 @@ export const VEH = {
   OP: p('융커스 Ju 86(엔진 1기당)', 325, 4000, 120),
 };
 
+/* 실차 0→100 km/h(초, 최고속도 105 이하는 0→60). 2026-12-11 웹 검색 요약으로 확인. 없는 차(D4 S2)는 모델 값.
+   대략값: I3 VT V2 V4 DV4 DV4R V4N NV6 NV25 LX6 V8 B4 R2 PD16 RD15 RD20 · 추정값: I8, 비행기(RAD OP, 이륙 활주). */
+const Z100 = {
+  I2: 11.0, I3: 11.1, I4: 7.3, VT: 6.6, I5: 3.8, I6: 5.5, BM6: 4.4, I8: 18, V2: 3.2, V4: 2.2, DV4: 3.2, DV4R: 3.2,
+  V4T: 20, V4N: 12.4, VR6: 7.6, MB6: 6.3, AU6: 4.7, NV6: 8.3, NV25: 7.6, LX6: 5.9, V8: 4.5, V10: 3.2, V12: 2.8,
+  B4: 8.7, B6: 3.4, W12: 3.7, W16: 2.4, R2: 5.2, FP8: 3.4, P2: 3.8, PD20: 9.8, PD16: 11.4, RD15: 12.3, RD20: 10.4,
+  HY4: 10.4, RAD: 8, OP: 9,
+};
+const MANUAL = new Set(['I2', 'I3', 'I4', 'VT', 'I6', 'V4T', 'V4N', 'VR6', 'V8', 'B4', 'R2', 'P2', 'PD20', 'PD16', 'RD15']);
+const mark100 = (V) => (V.top > 105 ? 100 : 60);          // 최고속도가 낮으면 0→60 을 잰다
+
+/* 가속도(m/s²): 접지 한계와 출력÷(무게×속도) 중 작은 쪽, 최고속도에 가까울수록 공기저항이 먹는다. k 는 실차 시간에 맞춘 보정값. */
+function accel(V, E, v, k) {
+  const grip = V.type === 'plane' ? 4 : V.type === 'bike' ? 9 : E.hp / V.mass > 0.35 ? 11 : 6;
+  return k * Math.min(grip, E.hp * 735.5 * 0.85 / (V.mass * Math.max(v / 3.6, 6))) * Math.max(0.05, 1 - (v / V.top) ** 3);
+}
+const gearTopOf = (V, g) => V.top * Math.pow(g / V.gears, 0.8);
+const SHIFT_AT = 0.98;                                       // 풀 스로틀이면 레드라인 바로 아래에서 올린다
+function time100(V, E, k, goal) {                          // D 단 풀 스로틀로 0→goal 걸리는 시간(변속 시간 포함)
+  let v = 0, t = 0, g = 1;
+  for (; v < goal && t < 120; t += 0.02) {
+    if (g < V.gears && v >= gearTopOf(V, g) * SHIFT_AT) { g++; t += V.shift; }
+    v += accel(V, E, v, k) * 3.6 * 0.02;
+  }
+  return t;
+}
+function fit(V, E) {                                      // 실차 시간이 나오는 k 를 이분 탐색
+  if (!V.z) return 1;
+  let lo = 0.2, hi = 4;
+  for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (time100(V, E, mid, mark100(V)) > V.z) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+
 const clamp = (v, a = 0, z = 1) => Math.min(z, Math.max(a, v));
 const nice = (top) => {                                  // 눈금판: 최고속도보다 조금 큰 끝값과 숫자 간격
   const max = Math.ceil(top * 1.08 / 40) * 40;
@@ -40,7 +73,7 @@ export function cluster(gauge, tacho) {
   const ref = document.createElement('p'); ref.className = 'wg-e-vref';
   const gears = document.createElement('div'); gears.className = 'wg-e-gears'; gears.setAttribute('role', 'group'); gears.setAttribute('aria-label', '변속 단수');
   gauge.append(gears, ref);
-  let V = null, E = null, spd = null, lamp = null, extra = [], sel = -1, v = 0, t = 0, alt = 0, vsi = 0, sc = null, ui = {};
+  let K = 1, run = null, last = '', pause = 0, curGear = 1, V = null, E = null, spd = null, lamp = null, extra = [], sel = -1, v = 0, t = 0, alt = 0, vsi = 0, sc = null, ui = {};
   gears.addEventListener('click', (ev) => { const b2 = ev.target.closest('[data-gear]'); if (!b2) return; sel = +b2.dataset.gear; mark(); });
   const mark = () => gears.querySelectorAll('button').forEach((x) => { const on = +x.dataset.gear === sel; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
   const add = (cls, html, first) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; if (first) gauge.prepend(d); else gauge.insertBefore(d, gears); extra.push(d); return d; };
@@ -48,7 +81,7 @@ export function cluster(gauge, tacho) {
   function build() {
     extra.forEach((x) => x.remove()); extra = []; ui = {}; gauge.querySelector('.cl-lamps')?.remove();
     gauge.classList.remove('v-car', 'v-bike', 'v-plane'); gauge.classList.add('v-' + V.type);
-    sc = nice(V.top); sel = -1; v = 0; alt = 0; vsi = 0; box.textContent = ''; spd = null;
+    sc = nice(V.top); K = fit(V, E); run = null; last = ''; pause = 0; curGear = 1; sel = -1; v = 0; alt = 0; vsi = 0; box.textContent = ''; spd = null;
     const plane = V.type === 'plane', bike = V.type === 'bike';
     if (!bike) {
       const arcs = plane ? arc(V.v0 * 0.8, V.top * 0.45, sc.max, 53, 'tc-arc-w') + arc(V.v0, V.top * 0.8, sc.max, 49.5, 'tc-arc-g') + arc(V.top * 0.8, V.top, sc.max, 49.5, 'tc-arc-y') : '';
@@ -78,28 +111,45 @@ export function cluster(gauge, tacho) {
       mark();
     }
     lamp = lamps(gauge, plane ? ['batt', 'oil', 'temp', 'stall'] : bike ? ['neutral', 'beam', 'engine', 'oil', 'temp'] : ['engine', 'oil', 'batt', 'temp', 'shift']);
-    ref.textContent = `기준: ${V.ref} · 최고 약 ${V.top} km/h`;
+    show();
   }
 
-  const gearTop = (g) => V.top * Math.pow(g / V.gears, 0.8);
+  const gearTop = (g) => gearTopOf(V, g);
+  const show = () => put(ref, `기준: ${V.ref} · 최고 약 ${V.top} km/h` + (V.z ? ` · 0→${mark100(V)} ${V.z}초` : '') + last);
   const put = (el, txt) => { if (el && el.textContent !== txt) el.textContent = txt; };
 
   return {
-    engine(name, e) { const nv = VEH[name] || c('일반 승용차', 200, 1400); E = e; if (nv !== V) { V = nv; build(); } return V; },
-    update(r, cls) {
+    engine(name, e) { const nv = VEH[name] || c('일반 승용차', 200, 1400); nv.z = Z100[name] || 0; nv.shift = nv.type === 'plane' ? 0 : MANUAL.has(name) ? 0.35 : 0.1; E = e; if (nv !== V) { V = nv; build(); } return V; },
+    update(r, cls, throttle) {
       if (!V || !E) return;
       const now = performance.now(), dt = Math.min(0.1, (now - t) / 1000 || 0); t = now;
-      const f = clamp((r - E.idle) / (E.red * 0.97 - E.idle)), ms = v / 3.6;
-      const goal = V.type === 'plane' ? V.top * Math.sqrt(f) : sel === 0 ? 0 : sel < 0 || !V.gears ? V.top * f : f > 0 || v > 1 ? gearTop(sel) * Math.min(1, r / (E.red * 0.97)) : 0;
-      // 가속: 남는 출력 ÷ (무게 × 속도). 출발할 때는 타이어 접지가 한계, 최고속도 근처는 공기저항이 대부분을 먹는다
-      const P = E.hp * 735.5 * 0.85 * clamp(0.25 + 0.75 * r / E.hpAt), grip = V.type === 'plane' ? 4 : V.type === 'bike' ? 9 : E.hp / V.mass > 0.35 ? 11 : 6;
-      const up = Math.min(grip, P / (V.mass * Math.max(ms, 6))) * Math.max(0.05, 1 - (v / V.top) ** 3);
+      const f = clamp((throttle - E.idle) / (E.red * 0.97 - E.idle));                 // 가속은 스로틀(목표 회전수)이 정한다
+      const goal = V.type === 'plane' ? V.top * Math.sqrt(f) : sel === 0 ? 0 : sel < 0 || !V.gears ? V.top * f : Math.min(V.top * f, gearTop(sel));
+      const auto = sel < 0 && V.gears > 0, span = E.red - E.idle;
+      const upAt = E.idle + span * (0.32 + (SHIFT_AT - 0.32) * f);          // 살살 밟으면 일찍, 끝까지 밟으면 레드라인에서
+      const roadRpm = (g2) => v / gearTop(g2) * E.red;
+      if (auto) {                                           // D 단: 올릴 때가 되면 올리고, 힘이 필요하면 내린다
+        if (f > 0.05 && curGear < V.gears && roadRpm(curGear) >= upAt - 1) {   // 발을 떼면 올리지 않는다 curGear++; pause = V.shift; }
+        else if (curGear > 1) {                              // 킥다운, 또는 회전이 너무 떨어지면 한 단 내린다(올린 직후 되내리지 않는 문턱)
+          const low = Math.max(E.idle * 1.1, Math.min(upAt * 0.5, E.idle + span * 0.12)), under = roadRpm(curGear - 1);
+          if ((f > 0.9 && under < upAt * 0.9) || (roadRpm(curGear) < low && under < upAt * 0.98)) { curGear--; pause = V.shift; }
+        }
+      }
       const dn = (sel === 0 ? 0.35 : 1.2) + 7 * (v / V.top) ** 2;
-      v = goal > v ? Math.min(goal, v + up * 3.6 * dt) : Math.max(goal, v - dn * 3.6 * dt);
+      const before = v;
+      if (pause > 0) pause -= dt;                            // 변속 중에는 동력이 끊긴다
+      if (goal > v) { if (pause <= 0) v = Math.min(goal, v + accel(V, E, v, K * (0.25 + 0.75 * f)) * 3.6 * dt); }
+      else v = Math.max(goal, v - dn * 3.6 * dt);
+      const mk = mark100(V);                                  // 정지 상태에서 D 단 풀 스로틀이면 시간을 잰다
+      if (auto && before < 1 && v >= before && f > 0.98) run ??= 0;
+      if (run !== null) {
+        if (!auto || f < 0.98) run = null;
+        else { run += dt; if (v >= mk) { last = ` · 지금 측정 ${run.toFixed(1)}초`; run = null; show(); } }
+      }
       const kmh = Math.round(v), txt = String(kmh);
       if (spd) { spd.set(150 + 240 * v / sc.max); put(box.lastChild, txt); }
       let g = sel === 0 ? 'N' : sel > 0 ? sel : 1;
-      if (sel < 0) while (g < V.gears && v > gearTop(g)) g++;
+      if (auto) g = curGear;
       if (V.type === 'plane') {
         const air = alt > 0 || v >= V.v0;
         vsi += ((air ? clamp((f - 0.5) * 20, -7, 9) : 0) - vsi) * Math.min(1, dt / 1.5);
@@ -122,6 +172,10 @@ export function cluster(gauge, tacho) {
         lamp.set('shift', cls.contains('e-red') || cls.contains('e-lim'));
         put(gears.firstChild, sel < 0 && v > 1 ? '단수 D' + g : '단수');
       }
+      gears.querySelectorAll('button').forEach((x) => x.classList.toggle('cur', auto && v > 1 && +x.dataset.gear === curGear));
+      if (!V.gears || sel === 0 || cls.contains('e-dyno')) return null;      // 중립·다이노·비행기: 회전수는 스로틀대로
+      const road = roadRpm(auto ? curGear : sel), slip = E.idle + span * 0.45 * f;     // 출발할 때는 클러치가 미끄러진다
+      return Math.min(E.lim, Math.max(E.idle, road, (auto ? curGear : sel) === 1 || v < 25 ? slip : 0));
     },
   };
 }
