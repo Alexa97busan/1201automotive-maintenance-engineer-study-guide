@@ -29,7 +29,7 @@ function step(s, mode, rpm, load, dt) {
     area = s.area;
   }
   const drive = eff * flow / Math.pow(area, 0.8);
-  const wTarget = Math.min(1.1, 1.34 * drive);
+  const wTarget = clamp(1.34 * drive, 0.09, 1.1);   // 공회전에도 약 2만 rpm 은 돈다
   let tau = 0.9 / (0.12 + drive); if (mode === 'twin') tau *= 0.82;
   if (wTarget < s.w) tau = 0.9;
   s.w += (wTarget - s.w) * Math.min(1, dt / tau);
@@ -46,7 +46,7 @@ function step(s, mode, rpm, load, dt) {
   s.flow = flow;
   return s;
 }
-const fresh = () => ({ w: 0.05, boost: 0, area: 0.34, gate: 0, back: 0, flow: 0, soc: 80, motor: false });
+const fresh = () => ({ w: 0.09, boost: 0, area: 0.34, gate: 0, back: 0, flow: 0, soc: 80, motor: false });
 function curve(mode, rpm) {              // 가속 페달을 갑자기 밟은 뒤 5초
   const s = fresh(); for (let i = 0; i < 240; i++) step(s, mode, rpm, 0.05, 1 / 60);
   const out = []; for (let i = 0; i <= 300; i++) { out.push(s.boost); step(s, mode, rpm, 1, 1 / 60); }
@@ -208,6 +208,13 @@ export function mount(root) {
       add(new THREE.TubeGeometry(c.path, 36, 0.14, 12, false), pipeMat, 0, 0, 0, pipes);
     });
   }
+
+  /* 잔상: 빠를수록 짙어지는 소용돌이 원판(화면 60장으로는 실제 회전을 그릴 수 없다) */
+  const streak = document.createElement('canvas'); streak.width = streak.height = 256;
+  { const g = streak.getContext('2d'); g.lineCap = 'round';
+    for (let i = 0; i < 90; i++) { const r = 28 + (i * 37) % 96, a = (i * 2.4) % TAU; g.strokeStyle = i % 3 ? 'rgba(70,80,95,.55)' : 'rgba(255,255,255,.8)'; g.lineWidth = 1.5 + i % 4; g.beginPath(); g.arc(128, 128, r, a, a + 0.5 + (i % 5) * 0.28); g.stroke(); } }
+  const blurTex = new THREE.CanvasTexture(streak); blurTex.colorSpace = THREE.SRGBColorSpace;
+  const blurs = [ZT + 0.45, ZC - 0.4].map((z) => add(new THREE.CircleGeometry(0.98, 48), new THREE.MeshBasicMaterial({ map: blurTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }), 0, 0, z));
 
   /* CAD 부품 */
   const turbine = new THREE.Group(), comp = new THREE.Group(), vanes = new THREE.Group(), ring = new THREE.Group();
@@ -473,14 +480,16 @@ export function mount(root) {
         spawn(exh, { s: 0, by: false, k, outer: k === 0 || k === 3, j: (Math.random() - 0.5) * 0.2, jz: (Math.random() - 0.5) * 0.14, exit: 0.06 + Math.random() * 0.86, gate: Math.random() });
       }
       while (airAcc >= 1) { airAcc -= 1; spawn(air, { s: 0, puff: false, a: Math.random() * TAU, r: 0.3 + Math.random() * 0.9, j: (Math.random() - 0.5) * 0.18 }); }
-      spinT += slow * (1 + S.w * 30);
+      spinT += slow * (4 + Math.min(1, S.w) * 13);          // 날개 11장이 거꾸로 돌아 보이지 않는 한도(초당 약 17rad)
       turbine.rotation.z = spinT; comp.rotation.z = spinT;
+      blurs.forEach((b, i) => { b.rotation.z += slow * (6 + S.w * 30) * (i ? 1.15 : 1); b.material.opacity = clamp((S.w - 0.12) * 1.1, 0, 0.75); });
       const phi = lerp(0.09, 0.8, (S.area - 0.34) / 0.66);
       vanes.children.forEach((v) => { v.rotation.z = v.userData.a + Math.PI / 2 + phi; });
       ring.rotation.z = phi * 0.22;
       particles(slow);
     }
     ex += (exT - ex) * Math.min(1, dt * 6);
+    blurs.forEach((b) => { b.visible = ex < 0.05; });
     explode.forEach((x) => x.obj.position.copy(x.home).addScaledVector(x.d, ex));
     const apart = ex > 0.05; exh.m.visible = air.m.visible = pipes.visible = !apart; inlet.visible = outG.children.every(() => true) && !apart; divider.visible = mode === 'twin' && !apart; wg.visible = mode !== 'vgt' && !apart; bovG.visible = !apart;
     outG.children.forEach((c) => { c.visible = c === cooler || !apart; });
@@ -493,7 +502,7 @@ export function mount(root) {
       set('rpm', (Math.round(car.rpm / 10) * 10).toLocaleString('ko-KR'), 'r/min · ' + (neutral ? 'N' : (car.gear + 1) + '단'));
       set('spd', Math.round(kmh), 'km/h' + (run !== null ? ' · ' + run.toFixed(1) + '초' : ''));
       set('bst', S.boost.toFixed(2), 'bar · ' + Math.round(car.hp) + '마력');
-      hud.textContent = '터빈 ' + (S.w * 22).toFixed(1) + '만 rpm';
+      hud.textContent = '터빈 ' + (S.w * 22).toFixed(1) + '만 rpm · 화면은 느리게 표시';
       $('.wg-e-info').textContent = '배압 ' + S.back.toFixed(2) + ' bar · ' + (mode === 'vgt' ? '베인 개도 ' + Math.round((S.area - 0.34) / 0.66 * 100) + '%' : '웨이스트게이트 ' + Math.round(S.gate * 100) + '%')
         + ' · 토크 ' + Math.round(car.torque) + ' N·m · 실제 ' + (car.rpm / 60).toFixed(0) + '회전/초 · 화면 ' + (car.rpm / 60 * spdPct / 100).toFixed(spdPct < 20 ? 1 : 0);
       const T = temps(S.boost, neutral ? pedal * 0.25 : pedal, car.rpm);
