@@ -128,7 +128,7 @@ export function mount(root) {
     + '<div class="wg-row wg-e-ctl"><label title="화면 속 엔진이 실제 회전 속도의 몇 %로 도는지">속도 <input type="range" class="wg-e-spd tb-spd" min="0" max="100" value="100" aria-label="화면 속도 비율"></label><span class="wg-e-rv tb-sv">100%</span></div>'
     + '<div class="wg-row wg-e-ctl">' + btn('data-act="pause"', '❚❚', '멈춤/재생') + btn('data-act="front"', '정면', '정면에서 보기') + btn('data-act="side"', '비스듬히', '비스듬히 보기') + btn('data-act="shell" aria-pressed="false"', '외피', '하우징을 반투명으로 보기') + '</div>'
     + '<div class="wg-row wg-e-ctl">' + btn('data-act="snd" aria-pressed="false"', '소리 OFF', '터보 소리 켜기/끄기') + btn('data-act="lift"', '발 떼기', '가속 페달을 갑자기 놓기(블로우오프)') + btn('data-act="explode" aria-pressed="false"', '분해', '부품을 펼치고, 누르면 설명') + btn('data-act="race"', '비교 주행', '네 방식을 같은 조건으로 달려 보기') + '</div>'
-    + '<div class="wg-row wg-e-ctl">' + btn('data-act="real" aria-pressed="true"', '실사', '실제 금속 질감 / 테마 그림체', 'on') + btn('data-act="closed" aria-pressed="false"', '완성품', '하우징을 닫은 실제 모습 / 단면') + btn('data-act="drop" aria-pressed="false"', '낙하', '부품을 시험대에 떨어뜨리기(중력·무게)') + '</div>'
+    + '<div class="wg-row wg-e-ctl">' + btn('data-act="real" aria-pressed="false"', '실사', '실제 금속 질감 / 테마 그림체') + btn('data-act="closed" aria-pressed="false"', '완성품', '하우징을 닫은 실제 모습 / 단면') + btn('data-act="drop" aria-pressed="false"', '낙하', '부품을 시험대에 떨어뜨리기(중력·무게)') + '</div>'
     + '<div class="wg-row wg-e-ctl"><label title="터빈·컴프레서·축의 무게. 가벼울수록 빨리 돌아요">회전체 <input type="range" class="wg-e-rpm tb-rot" min="50" max="200" step="10" value="100"></label><span class="wg-e-rv tb-rv">100%</span></div>'
     + '<div class="wg-row wg-e-ctl"><label>차 무게 <input type="range" class="wg-e-rpm tb-mass" min="900" max="2600" step="50" value="1500"></label><span class="wg-e-rv tb-mv">1,500kg</span></div>'
     + '<div class="tb-part" hidden></div><div class="tb-race" hidden><canvas width="960" height="220"></canvas><table></table></div>'
@@ -272,7 +272,7 @@ export function mount(root) {
   }
 
   /* 테마 입히기: 역할별 색 + (평면·툰·선 테마) 윤곽선 */
-  let realOn = true, closed = false, cfg = REAL, shellOn = false;
+  let realOn = false, closed = false, cfg = themeCfg(), shellOn = false;
   const edges = new Map();
   function restyle() {
     cfg = realOn ? REAL : themeCfg(); root.closest('.dm-wg').classList.toggle('tb-real', realOn);
