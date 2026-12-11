@@ -2336,3 +2336,21 @@ html[data-theme="mac"][data-theme]::-webkit-scrollbar-button:horizontal:end:incr
 .dm-wg-engine .wg-e-vq th, .dm-wg-engine .wg-e-vq td { border: 1px solid rgba(128,128,128,.45); padding: 3px 5px; text-align: left; vertical-align: top; }
 .dm-wg-engine .wg-e-vq th { background: rgba(128,128,128,.18); }
 .dm-wg-engine .wg-e-vq td, .dm-wg-engine .wg-e-vq th { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 터보 3D 위젯 */
+.dm-wg.dm-wg-turbo { width: min(540px, 94vw); }
+html.dm-phone .dm-widgets .dm-wg.dm-wg-turbo, .dm-side .dm-wg.dm-wg-turbo { width: 100%; }
+.dm-wg-turbo .dm-wg-b { max-height: calc(100vh - 140px); overflow: auto; }
+.tb-row { display: flex; gap: 6px; align-items: center; margin: 5px 0; flex-wrap: wrap; }
+.tb-row button { font: inherit; font-size: 12px; padding: 3px 10px; cursor: pointer; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; }
+.tb-row button.on { background: #ff8a3d; border-color: #ff8a3d; color: #10151d; font-weight: 700; }
+.tb-row label { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 12px; white-space: nowrap; }
+.tb-row input[type=range] { flex: 1; min-width: 0; }
+.tb-row label b { min-width: 66px; text-align: right; }
+.tb-view { position: relative; height: min(380px, 52vh); background: #10151d; border-radius: 8px; overflow: hidden; touch-action: none; cursor: grab; }
+.tb-view canvas { display: block; width: 100%; height: 100%; }
+.tb-hud { position: absolute; left: 8px; top: 6px; display: flex; flex-direction: column; font-size: 11px; color: #cfd9e6; pointer-events: none; text-shadow: 0 1px 2px #000; }
+.tb-hud b { font-size: 15px; color: #fff; }
+.tb-graph { display: block; width: 100%; height: auto; border-radius: 8px; margin-top: 4px; }
+.tb-note { margin: 6px 0 2px; font-size: 12px; }
+.tb-small { margin: 0; font-size: 10px; opacity: .65; }

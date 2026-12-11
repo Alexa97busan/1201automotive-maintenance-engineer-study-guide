@@ -39,7 +39,7 @@
   const clockEl = document.getElementById('dmClock');
 
   /* 픽셀 아이콘 번호 (노트 사이트의 1비트 아이콘 세트). 새로 세트는 올드맥, 매트릭스 세트는 매트릭스 테마에서 보인다. */
-  const PX = { engine3d: '22', exam: '01', practice: '07', search: '18', carwiki: '23', calc: '20', 'https://alexa97busan.github.io/GreenAicarmechanic1020/': '19', 'https://alexa97busan.github.io/2025caraptest0901/': '21', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', 'https://alexa97busan.github.io/dr_cockpit_web/web/hub.html': '17', settings: '09', themenext: '13', fontsize: '14' };
+  const PX = { engine3d: '22', turbo3d: '24', exam: '01', practice: '07', search: '18', carwiki: '23', calc: '20', 'https://alexa97busan.github.io/GreenAicarmechanic1020/': '19', 'https://alexa97busan.github.io/2025caraptest0901/': '21', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', 'https://alexa97busan.github.io/dr_cockpit_web/web/hub.html': '17', settings: '09', themenext: '13', fontsize: '14' };
   const MEMO_KEY = 'study-desk-memos-v1';
 
   /* 앱·설정 항목 (시작 메뉴에도 쓴다). 폴더는 사용자가 만든 것이라 따로 저장한다. */
@@ -52,6 +52,7 @@
     list.push({ kind: 'themenext', key: 'themenext', label: '테마 바꾸기', sub: '누를 때마다 다음 테마' });
     list.push({ kind: 'fontsize', key: 'fontsize', label: '글자 크기', sub: '80~130%' });
     list.push({ kind: 'widget', key: 'engine3d', wg: 'engine', label: '엔진 3D', sub: '엔진 3D 위젯 열기' });
+    list.push({ kind: 'widget', key: 'turbo3d', wg: 'turbo', label: '터보 3D', sub: '트윈 스크롤 · VGT 시뮬레이션' });
     return list;
   }
   const ITEMS = items();
@@ -2562,6 +2563,7 @@
     '09': (p) => `scale(${(1 + .05 * p).toFixed(3)})`,                                                               // 설정 톱니 회전
     '13': (p) => `scale(${(1 + .05 * p).toFixed(3)})`,                                                                              // 테마 전환 한 바퀴
     '14': (p, t) => `scale(${(1 + .2 * p + Math.sin(t * 6) * .03 * p).toFixed(3)})`,                                                 // 글자 크기 커짐
+    '24': (p, t) => `rotate(${(Math.sin(t * 9) * 6 * p).toFixed(1)}deg) scale(${(1 + .06 * p).toFixed(3)})`,                // 터보 흔들
     '22': (p, t) => `translate(${(Math.sin(t * 61) * 1.6 * p).toFixed(1)}px,${(Math.cos(t * 53) * 1.6 * p).toFixed(1)}px)`,        // 엔진 시동 진동
     '15': (p) => `perspective(240px) rotateX(${(-26 * p).toFixed(1)}deg)`,                                                          // 폴더 열림
     '16': (p) => `translateY(${(-2 * p).toFixed(1)}px)`,                                                           // 메모 흔들

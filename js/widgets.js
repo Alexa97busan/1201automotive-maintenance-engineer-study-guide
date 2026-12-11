@@ -564,6 +564,18 @@
   gwg.querySelector('.wg-g-pic').addEventListener('click', () => { const i = gwg.querySelector('.wg-g-pic img'); if (i.src) window.open(i.src, '_blank', 'noopener'); });
   nextG();
 
+  /* ---------- 터보 3D: 트윈 스크롤·VGT (처음 보일 때 불러옴, 기본은 꺼짐 — 바탕화면 아이콘으로 켠다) ---------- */
+  const tbw = make('turbo', '터보 3D · 트윈 스크롤 / VGT', '<div class="wg-t-root">3D 터보를 불러오는 중…</div>');
+  if ((st.hide || {}).turbo === undefined) st.hide = Object.assign(st.hide || {}, { turbo: true });
+  const tRoot = tbw.querySelector('.wg-t-root');
+  let tLoading = false;
+  new IntersectionObserver((es) => {
+    if (!es[0].isIntersecting || tLoading) return;
+    tLoading = true;
+    import(new URL('js/turbo3d.js?v=1', document.baseURI).href).then((m) => m.mount(tRoot))
+      .catch(() => { tLoading = false; tRoot.textContent = '3D 터보를 불러오지 못했어요'; });
+  }).observe(tRoot);
+
   /* ---------- 엔진 3D 화면 분리 창: 3D 캔버스만 큰 창으로 꺼낸다(같은 엔진 그대로 — 소리·회전수·비교 모드 유지) ---------- */
   const vwg = make('engview', '엔진 3D 화면', '<div class="wg-v-host"></div>');
   vwg.hidden = true;
@@ -603,7 +615,7 @@
   vwg.addEventListener('click', (e) => { const x = e.target.closest('.dm-wg-x'); if (x) { e.stopPropagation(); e.preventDefault(); popOut(false); } }, true);
 
   /* ---------- 배치·끌기·숨기기 ---------- */
-  const all = [clock, fwg, qwg, ewg, cwg, twg, gwg];
+  const all = [clock, fwg, qwg, ewg, tbw, cwg, twg, gwg];
   sizeEng();
   function place() {
     let y = M, cx = window.innerWidth - W - M;   // 오른쪽에 쌓다가 화면 아래를 넘으면 왼쪽 줄로
