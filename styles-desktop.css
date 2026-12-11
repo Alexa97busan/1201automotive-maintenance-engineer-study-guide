@@ -2344,11 +2344,11 @@ html.dm-phone .dm-widgets .dm-wg.dm-wg-turbo, .dm-side .dm-wg.dm-wg-turbo { widt
 .dm-wg-turbo.dm-wg-engine .tb-tabs { grid-template-columns: repeat(3, 1fr); }
 .dm-wg-turbo.dm-wg-engine .wg-e-view { height: min(300px, 42vh); touch-action: none; cursor: grab; }
 .dm-wg-turbo .wg-e-view canvas { display: block; width: 100%; height: 100%; }
-.dm-wg-turbo.dm-wg-engine .wg-e-ctl .wg-btn { width: auto; flex: 1; padding: 3px 6px; }
+html.mode-desktop .dm-wg-turbo.dm-wg-engine .wg-e-ctl .wg-btn, .dm-wg-turbo.dm-wg-engine .wg-e-ctl .wg-btn { width: auto; flex: 1; padding: 3px 6px; white-space: nowrap; }
 .dm-wg-turbo.dm-wg-engine .wg-e-ctl label { flex: 1; }
 .dm-wg-turbo.dm-wg-engine .wg-e-leg { justify-content: space-between; }
 .dm-wg-turbo [data-act="brake"] { touch-action: none; }
-.tb-badge { position: absolute; right: 6px; top: 6px; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: rgba(0,0,0,.45); color: #fff; pointer-events: none; }
+.tb-badge { position: absolute; left: 6px; top: 6px; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: rgba(0,0,0,.45); color: #fff; pointer-events: none; }
 .tb-lb { position: absolute; transform: translate(-50%, -50%); font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 3px; background: rgba(0,0,0,.55); color: #fff; pointer-events: none; white-space: nowrap; }
 .tb-gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 4px 0 6px; text-align: center; }
 .tb-g { display: flex; flex-direction: column; align-items: center; line-height: 1.2; min-width: 0; }

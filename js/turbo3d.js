@@ -123,7 +123,7 @@ export function mount(root) {
   const view = $('.wg-e-view'), hud = $('.tb-badge'), pedEl = $('.tb-ped'), spdEl = $('.tb-spd'), graph = $('.tb-graph');
   const G = {
     rpm: [gauge(8000, 500, 2, 6500, '×1000 r/min', (v) => v / 1000), 8000],
-    spd: [gauge(260, 20, 2, 999, 'km/h', (v) => v), 260],
+    spd: [gauge(260, 20, 4, 999, 'km/h', (v) => v), 260],
     bst: [gauge(1.6, 0.2, 2, 1.4, 'bar 부스트', (v) => v.toFixed(1)), 1.6],
   };
   for (const k in G) $(`.tb-g-${k} svg`).innerHTML = G[k][0];
