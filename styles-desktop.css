@@ -2341,7 +2341,7 @@ html[data-theme="mac"][data-theme]::-webkit-scrollbar-button:horizontal:end:incr
 .dm-wg.dm-wg-turbo { width: min(430px, 94vw); }
 html.dm-phone .dm-widgets .dm-wg.dm-wg-turbo, .dm-side .dm-wg.dm-wg-turbo { width: 100%; }
 .dm-wg-turbo .dm-wg-b { max-height: calc(100vh - 140px); overflow: auto; }
-.dm-wg-turbo.dm-wg-engine .tb-tabs { grid-template-columns: repeat(3, 1fr); }
+.dm-wg-turbo.dm-wg-engine .tb-tabs { grid-template-columns: repeat(4, 1fr); }
 .dm-wg-turbo.dm-wg-engine .wg-e-view { height: min(300px, 42vh); touch-action: none; cursor: grab; }
 .dm-wg-turbo .wg-e-view canvas { display: block; width: 100%; height: 100%; }
 html.mode-desktop .dm-wg-turbo.dm-wg-engine .wg-e-ctl .wg-btn, .dm-wg-turbo.dm-wg-engine .wg-e-ctl .wg-btn { width: auto; flex: 1; padding: 3px 6px; white-space: nowrap; }
@@ -2357,3 +2357,12 @@ html.mode-desktop .dm-wg-turbo.dm-wg-engine .wg-e-ctl .wg-btn, .dm-wg-turbo.dm-w
 .tb-rec { margin: 6px 0 2px; font-size: 11px; font-weight: 700; }
 .tb-graph { display: block; width: 100%; height: auto; border-radius: 6px; margin-top: 4px; }
 .dm-wg { isolation: isolate; }   /* 창 안의 버튼(z-index)이 위 창으로 비치지 않게 */
+.tb-part { margin: 6px 0; padding: 6px 8px; font-size: 11px; line-height: 1.5; border: 1px solid currentColor; border-radius: 6px; }
+.tb-race canvas { display: block; width: 100%; height: auto; border-radius: 6px; margin-top: 6px; }
+.tb-race table { width: 100%; border-collapse: collapse; font-size: 11px; margin: 4px 0; text-align: center; }
+.tb-race td, .tb-race th { border: 1px solid rgba(127,127,127,.5); padding: 2px 4px; }
+.tb-race tr.best td { font-weight: 800; text-decoration: underline; }
+.tb-tmp { font-weight: 600; font-size: 9px; }
+.tb-q { font-size: 12px; font-weight: 700; margin: 6px 0; }
+html.mode-desktop .dm-wg-turbo .tb-quiz .wg-btn.tb-ch, .dm-wg-turbo .tb-quiz .wg-btn.tb-ch { display: block; width: 100%; text-align: left; margin: 3px 0; padding: 4px 8px; font-size: 11px; white-space: normal; }
+.tb-ex { font-size: 11px; line-height: 1.5; }
