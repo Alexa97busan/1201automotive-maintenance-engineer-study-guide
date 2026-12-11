@@ -44,7 +44,7 @@ export function buildShell({ scene, P, comp, inlet, divider, outG, cooler, ZT, Z
   iron.userData.glow = true;
   const mine = [], cutOnly = [], fullOnly = [];
   const mesh = (geo, mat, list, parent, x = 0, y = 0, z = 0) => {
-    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m);
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; m.userData.mine = true; scene.add(m);
     if (parent) parent.attach(m); mine.push(m); if (list) list.push(m); return m;
   };
   /* 돌려 만든 부품: 절개(-90°~90°)와 완성품(360°) 두 벌 */
@@ -117,8 +117,37 @@ export function buildShell({ scene, P, comp, inlet, divider, outG, cooler, ZT, Z
   const own = new Set(mine);
   function inCooler(o) { for (; o; o = o.parent) if (o === cooler) return true; return false; }
   /* 감출 것은 부를 때마다 다시 찾는다(테마를 바꾸면 윤곽선이 새로 생긴다). 윤곽선(선)도 같이 감춘다. */
-  const hide = (roots, on) => roots.filter(Boolean).forEach((root) => root.traverse((o) => { if ((o.isMesh || o.isLine) && !own.has(o) && !inCooler(o)) o.layers.set(on ? 1 : 0); }));
+  const hide = (roots, on) => roots.filter(Boolean).forEach((root) => root.traverse((o) => { if ((o.isMesh || o.isLine) && !own.has(o) && !o.userData.mine && !inCooler(o)) o.layers.set(on ? 1 : 0); }));
+  /* 테마 칠: 툰·평면·와이어 테마는 그 재질 + 외곽선, 금속(ios)·실사는 실물 재질 그대로. */
+  const PART = new Map([[iron, 'hot'], [alu, 'comp'], [chra, 'dark'], [zinc, 'vane'], [steel, 'steel'], [red, 'divider']]);
+  let paints = new Map();
+  function paint(cfg) {
+    const themed = cfg.kind !== 'metal' && cfg.kind !== 'real';
+    paints.forEach((m) => m.dispose()); paints = new Map();
+    for (const m of mine) {
+      const orig = m.userData.orig || (m.userData.orig = m.material);
+      let line = m.userData.edge;
+      if (!themed) { m.material = orig; if (line) line.visible = false; continue; }
+      const part = PART.get(orig) || 'steel';
+      let mat = paints.get(part);
+      if (!mat) {
+        const color = new THREE.Color(cfg.c[part]); if (color.getHSL({}).l < 0.12) color.offsetHSL(0, 0, 0.05);   // 검정은 배경에 묻히지 않게
+        const base = { color, side: THREE.DoubleSide };
+        mat = cfg.kind === 'toon' ? new THREE.MeshToonMaterial({ ...base, emissive: color, emissiveIntensity: 0.42 })
+          : cfg.kind === 'wire' ? new THREE.MeshBasicMaterial({ ...base, transparent: true, opacity: 0.55 })
+            : new THREE.MeshLambertMaterial({ ...base, emissive: color, emissiveIntensity: 0.4 });
+        paints.set(part, mat);
+      }
+      m.material = mat;
+      if (!line && cfg.edge) {
+        line = m.userData.edge = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 28), new THREE.LineBasicMaterial());
+        line.userData.mine = true; m.add(line);
+      }
+      if (line) { line.visible = !!cfg.edge; if (cfg.edge) line.material.color.set(cfg.edge); }
+    }
+  }
   return {
+    paint,
     set(real, closed) {
       real = real || closed;                                      // 완성품은 항상 실제 제품 모습
       hide([P.volute_t, P.volute_c, P.core, divider, outG], real);

@@ -2,7 +2,7 @@
  * 엔진 부품은 엔진 3D 위젯의 assets/engine/parts.glb 를 그대로 쓴다. 축: 크랭크 = Z(터보 축과 나란), 배기 = -x, 흡기 = +x, 차 앞 = +z. */
 import * as THREE from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
-import { buildShell } from './turbo3d-shell.js?v=3';
+import { buildShell } from './turbo3d-shell.js?v=5';
 
 const TAU = Math.PI * 2, R = 0.55, L = 1.75, PH = 0.6, GAP = 1.05, DECK = R + L + PH / 2 + 0.45, S = 0.45;
 const V3 = (a) => new THREE.Vector3(...a);
@@ -53,7 +53,8 @@ export function createBay({ view, environment, turbine, comp, ZT, ZC, RT, RC, FI
   const tb = new THREE.Group(); tb.position.set(-2.4, 2.1, 0); tb.scale.setScalar(S); tb.rotation.z = Math.PI / 2; scene.add(tb);
   const vt = new THREE.Group(), vc = new THREE.Group(), core = new THREE.Group(); tb.add(vt, vc, core);
   const tw = turbine.clone(), cw = comp.clone(); tw.position.set(0, 0, ZT); cw.position.set(0, 0, ZC); tw.visible = cw.visible = true; cw.traverse((o) => { o.visible = true; }); tb.add(tw, cw);
-  buildShell({ scene: tb, P: { volute_t: vt, volute_c: vc, core }, comp: cw, inlet: new THREE.Group(), divider: new THREE.Group(), outG: new THREE.Group(), cooler: new THREE.Group(), ZT, ZC, RT, RC }).set(true, true);
+  const turboShell = buildShell({ scene: tb, P: { volute_t: vt, volute_c: vc, core }, comp: cw, inlet: new THREE.Group(), divider: new THREE.Group(), outG: new THREE.Group(), cooler: new THREE.Group(), ZT, ZC, RT, RC });
+  turboShell.set(true, true);
   box(1.25, 2.4, 0.75, iron, RT, -1.2, ZT, tb); box(1.75, 0.18, 1.0, iron, RT, -2.45, ZT, tb);
   add(new THREE.CylinderGeometry(0.46, 0.46, 2.4, 32), alu, RC, 1.2, ZC, tb);
   const can = add(new THREE.CylinderGeometry(0.2, 0.2, 0.26, 28), std('#b8a56a', 1, 0.35), -1.9, 3.15, -0.75); can.rotation.x = Math.PI / 2;   // 웨이스트게이트 액추에이터
@@ -86,6 +87,7 @@ export function createBay({ view, environment, turbine, comp, ZT, ZC, RT, RC, FI
   const M = new THREE.Matrix4(), V = new THREE.Vector3();
   return {
     scene,
+    paint(cfg) { turboShell.paint(cfg); },
     show(on) { labels.forEach((l) => { l.e.hidden = !on; }); },
     update(dt, { camera, w, h, ca, rpm, load, spin }) {
       for (const m of movers) {

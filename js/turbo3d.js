@@ -7,8 +7,8 @@ import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { sound, temps, race, quiz, PARTS } from './turbo3d-extra.js?v=2';
 import { build, REAL, realMaterial, MASSES } from './turbo3d-real.js?v=4';
-import { buildShell } from './turbo3d-shell.js?v=3';
-import { createBay } from './turbo3d-bay.js?v=2';
+import { buildShell } from './turbo3d-shell.js?v=5';
+import { createBay } from './turbo3d-bay.js?v=4';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const MODES = { single: ['싱글 스크롤', '#8d99a8'], twin: ['트윈 스크롤', '#ff8a3d'], vgt: ['VGT', '#35c27d'], eturbo: ['e-Turbo', '#3aa0ff'] };
@@ -243,7 +243,7 @@ export function mount(root) {
     }
     ring.add(P.ring);
     for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; add(new THREE.SphereGeometry(0.06, 8, 6), role('vane'), 1.49 * Math.cos(a), 1.49 * Math.sin(a), 0.06, ring); }
-    view.classList.add('ready'); fx.attach(P); fx.setClosed(closed); restyle(); shell = buildShell({ scene, P, comp, inlet, divider, outG, cooler, wg, ZT, ZC, RT, RC }); shell.set(realOn, closed); wheels = { turbine, comp };
+    view.classList.add('ready'); fx.attach(P); fx.setClosed(closed); restyle(); shell = buildShell({ scene, P, comp, inlet, divider, outG, cooler, wg, ZT, ZC, RT, RC }); shell.set(realOn, closed); shell.paint(cfg); wheels = { turbine, comp };
     reg(turbine, 'turbine', 0, 0, 1.9); reg(P.volute_t, 'volute_t', -1.2, 0, 0.7); reg(vanes, 'vanes', 0, 0, 1.0); reg(ring, 'ring', 0, 0, 0.35);
     reg(P.core, 'core', 0, -0.2, 0); reg(P.shaft, 'shaft', 0, 1.9, 0); reg(comp, 'comp', 0, 0, -1.6); reg(P.volute_c, 'volute_c', 1.0, 0, -0.5); reg(cooler, 'cooler', 0.5, 1.0, 0);
     wg.traverse((o) => { o.castShadow = true; });
@@ -294,8 +294,21 @@ export function mount(root) {
       }
       if (line) { line.visible = !!cfg.edge; if (cfg.edge) line.material.color.set(cfg.edge); }
     }
+    // 색이 고정된 부품(플랜지·배관·액추에이터 등)도 테마 색으로 맞춘다. 금속(ios)·실사는 그대로.
+    scene.traverse((o) => {
+      const m = o.isMesh && !o.isInstancedMesh && o.material;
+      if (!m || o.userData.mine || m.userData.role || !m.isMeshStandardMaterial || (m.emissive && m.emissive.getHex())) return;
+      const base = m.userData.base || (m.userData.base = m.color.clone());
+      m.color.copy(base);
+      if (cfg.kind === 'metal' || cfg.kind === 'real') return;
+      const hsl = base.getHSL({});
+      const to = hsl.s > 0.5 ? cfg.c.vane : m.transparent ? cfg.c.hot : hsl.l < 0.4 ? cfg.c.dark : cfg.c.cold;
+      m.color.lerp(new THREE.Color(to), 0.85);
+    });
+    shell?.paint(cfg); bay?.paint(cfg);
+    const mono = document.documentElement.dataset.theme;
     $('.tb-leg').innerHTML = [['배기 1·4', '#ff5b2e'], ['배기 2·3', '#e0a800'], ['흡기', '#2f9fe8'], ['압축 공기', '#ff4d1a']]
-      .map(([n, c]) => `<span><i style="background:${cfg.kind === 'wire' ? '#00ff41' : c}"></i>${n}</span>`).join('');
+      .map(([n, c]) => `<span><i style="background:${cfg.kind === 'wire' ? '#00ff41' : mono === 'mac' && !realOn ? '#000' : c}"></i>${n}</span>`).join('');
   }
   new MutationObserver(() => { restyle(); shell?.set(realOn, closed); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-variant'] });
 
@@ -383,7 +396,7 @@ export function mount(root) {
     else if (a === 'bay' && wheels) {
       bayOn = !bayOn; toggle(b, bayOn);
       if (!bay) bay = createBay({ view, environment: scene.environment, ...wheels, ZT, ZC, RT, RC, FIRE });
-      bay.show(bayOn); view.classList.toggle('tb-bayview', bayOn);
+      bay.show(bayOn); bay.paint(cfg); view.classList.toggle('tb-bayview', bayOn);
       az = bayOn ? -0.8 : 0.3; el = bayOn ? 0.38 : 0.22; dist = bayOn ? 21 : 15.5; look.x = bayOn ? -0.8 : 0.2;
     }
     else if (a === 'closed') { closed = !closed; toggle(b, closed); b.textContent = closed ? '단면 보기' : '완성품'; fx.setClosed(closed); shell?.set(realOn, closed); }

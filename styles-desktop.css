@@ -2350,9 +2350,44 @@ html.mode-desktop .dm-wg-turbo.dm-wg-engine .wg-e-ctl .wg-btn, .dm-wg-turbo.dm-w
 .dm-wg-turbo [data-act="brake"] { touch-action: none; }
 .tb-badge { position: absolute; left: 6px; top: 6px; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: rgba(0,0,0,.45); color: #fff; pointer-events: none; }
 .tb-bl[hidden] { display: none; }
-html .dm-wg .wg-e-view.tb-bayview.tb-bayview.tb-bayview { background: radial-gradient(120% 90% at 50% 20%, #f4f6f8 0%, #aab2bd 55%, #565e6a 100%) !important; }
-.dm-wg .wg-e-view.tb-bayview canvas { filter: none !important; }
 .tb-lb { position: absolute; transform: translate(-50%, -50%); font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 3px; background: rgba(0,0,0,.55); color: #fff; pointer-events: none; white-space: nowrap; }
+/* ---------- 터보 3D: 테마 색(계기·슬라이더·그래프) ---------- */
+.dm-wg-turbo { --tb-acc: #2f7cf6; --tb-red: #e0242b; --tb-r: 50%; --tb-tr: 3px; }
+html[data-theme="win"] .dm-wg-turbo { --tb-acc: #000080; --tb-red: #ff0000; }
+html[data-theme="mac"] .dm-wg-turbo { --tb-acc: #000000; --tb-red: #000000; }
+html[data-theme="matrix"] .dm-wg-turbo { --tb-acc: #00ff41; --tb-red: #00a52a; }
+html[data-theme="reel"] .dm-wg-turbo { --tb-acc: #c8101c; --tb-red: #c8101c; }
+html[data-theme="reel"][data-variant~="noir"] .dm-wg-turbo { --tb-acc: #c9b27c; --tb-red: #c8102e; }
+html[data-theme="reel"][data-variant~="veil"] .dm-wg-turbo { --tb-acc: #0a0a0a; --tb-red: #c8102e; }
+html[data-theme="dear"] .dm-wg-turbo { --tb-acc: #e86f8f; --tb-red: #e86f8f; }
+html[data-theme="coast"] .dm-wg-turbo { --tb-acc: #2d6fa8; --tb-red: #e8693c; }
+html[data-theme="nature"] .dm-wg-turbo { --tb-acc: #b7d36a; --tb-red: #e07a4a; }
+html[data-theme="win"] .dm-wg-turbo, html[data-theme="mac"] .dm-wg-turbo, html[data-theme="matrix"] .dm-wg-turbo, html[data-variant~="noir"] .dm-wg-turbo, html[data-variant~="veil"] .dm-wg-turbo { --tb-r: 0; --tb-tr: 0; }
+.dm-wg-turbo.dm-wg-engine .tc-face { fill: color-mix(in srgb, var(--tb-acc) 9%, transparent); stroke: var(--tb-acc); }
+.dm-wg-turbo.dm-wg-engine .tc-red { stroke: var(--tb-red); }
+.dm-wg-turbo.dm-wg-engine .tc-mj.tc-rd, .dm-wg-turbo.dm-wg-engine .tc-mn.tc-rd { stroke: var(--tb-red); }
+.dm-wg-turbo.dm-wg-engine .tc-nd line, .dm-wg-turbo.dm-wg-engine .tc-nd circle { stroke: var(--tb-acc); }
+.dm-wg-turbo input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; height: 18px; margin: 0; }
+.dm-wg-turbo input[type="range"]::-webkit-slider-runnable-track { height: 6px; box-sizing: border-box; border: 1px solid var(--tb-acc); border-radius: var(--tb-tr); background: color-mix(in srgb, var(--tb-acc) 22%, transparent); }
+.dm-wg-turbo input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; box-sizing: border-box; border: 2px solid var(--tb-acc); border-radius: var(--tb-r); background: var(--tb-acc); box-shadow: inset 0 0 0 2px #fff; }
+.dm-wg-turbo input[type="range"]::-moz-range-track { height: 6px; box-sizing: border-box; border: 1px solid var(--tb-acc); border-radius: var(--tb-tr); background: color-mix(in srgb, var(--tb-acc) 22%, transparent); }
+.dm-wg-turbo input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid var(--tb-acc); border-radius: var(--tb-r); background: var(--tb-acc); }
+html[data-theme="matrix"] .dm-wg-turbo input[type="range"]::-webkit-slider-thumb { box-shadow: 0 0 8px #00ff41; }
+/* 흑백·녹색 테마: 3D 화면과 그래프를 통째로 그 색으로(실사 보기는 제외) */
+html[data-theme="matrix"] .wg-e-view:not(.tb-real) canvas, html[data-theme="matrix"] .dm-wg-turbo .tb-graph, html[data-theme="matrix"] .dm-wg-turbo .tb-race canvas { --tb-mono: grayscale(1) sepia(1) hue-rotate(70deg) saturate(4); }
+html[data-theme="matrix"] .dm-wg-turbo .wg-e-view:not(.tb-real) canvas, html[data-theme="matrix"] .dm-wg-turboview .wg-e-view:not(.tb-real) canvas { filter: var(--tb-mono) drop-shadow(0 0 1.5px #00ff41) drop-shadow(0 0 5px rgba(0,255,65,.55)); }
+html[data-theme="matrix"] .dm-wg-turbo .tb-graph, html[data-theme="matrix"] .dm-wg-turbo .tb-race canvas { filter: var(--tb-mono); border: 1px solid rgba(0,255,65,.45); border-radius: 0; }
+html[data-theme="mac"] .dm-wg-turbo .wg-e-view:not(.tb-real) canvas, html[data-theme="mac"] .dm-wg-turboview .wg-e-view:not(.tb-real) canvas { filter: grayscale(1) contrast(1.15); }
+html[data-theme="mac"] .dm-wg-turbo .tb-graph, html[data-theme="mac"] .dm-wg-turbo .tb-race canvas { filter: grayscale(1) invert(1) contrast(1.4); border: 2px solid #000; border-radius: 0; }
+/* 그래프 색감 */
+html[data-theme="win"] .dm-wg-turbo .tb-graph, html[data-theme="win"] .dm-wg-turbo .tb-race canvas { filter: hue-rotate(15deg) saturate(1.6); border: 2px solid; border-color: #808080 #fff #fff #808080; border-radius: 0; }
+html[data-theme="dear"] .dm-wg-turbo .tb-graph, html[data-theme="dear"] .dm-wg-turbo .tb-race canvas { filter: invert(1) hue-rotate(180deg); border: 2px solid #26305c; }
+html[data-theme="coast"] .dm-wg-turbo .tb-graph, html[data-theme="coast"] .dm-wg-turbo .tb-race canvas { filter: invert(.92) hue-rotate(180deg); border: 2px solid #2d6fa8; }
+html[data-theme="nature"] .dm-wg-turbo .tb-graph, html[data-theme="nature"] .dm-wg-turbo .tb-race canvas { filter: sepia(.75) hue-rotate(35deg) saturate(1.5); border: 2px solid #b7d36a; }
+html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg-turbo .tb-graph, html[data-theme="reel"]:not([data-variant~="noir"]):not([data-variant~="veil"]) .dm-wg-turbo .tb-race canvas { filter: sepia(1) saturate(3) hue-rotate(-8deg); border: 3px solid #0a0a0a; border-radius: 0; }
+html[data-variant~="noir"] .dm-wg-turbo .tb-graph, html[data-variant~="noir"] .dm-wg-turbo .tb-race canvas { filter: sepia(.8) saturate(1.4); border: 1px solid #c9b27c; border-radius: 0; }
+html[data-variant~="veil"] .dm-wg-turbo .tb-graph, html[data-variant~="veil"] .dm-wg-turbo .tb-race canvas { filter: grayscale(1) invert(1); border: 1px solid #0a0a0a; border-radius: 0; }
+
 .tb-gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 4px 0 6px; text-align: center; }
 .tb-g { display: flex; flex-direction: column; align-items: center; line-height: 1.2; min-width: 0; }
 .dm-wg-turbo.dm-wg-engine .tb-g .wg-e-tacho { width: 100%; max-width: 124px; height: auto; aspect-ratio: 1; }
