@@ -44,6 +44,22 @@ export function needle(svg, min = 150, max = 390) {
   return { set(deg) { target = deg; fed = performance.now(); wake(); } };
 }
 
+/* 눈금판 SVG 내용: label 칸마다 큰 눈금·숫자, red 부터 빨간 구간 */
+export function dial(max, step_, label, red, unit, fmt) {
+  const pt = (v, r) => { const a = (150 + 240 * v / max) * Math.PI / 180; return [(60 + r * Math.cos(a)).toFixed(1), (60 + r * Math.sin(a)).toFixed(1)]; };
+  let h = '<circle class="tc-face" cx="60" cy="60" r="57"/>';
+  if (red < max) { const [a, b] = pt(red, 47), [x, y] = pt(max, 47); h += `<path class="tc-red" d="M${a} ${b}A47 47 0 0 1 ${x} ${y}"/>`; }
+  for (let i = 1; i < Math.round(max / step_) * 5; i++) {              // 잔눈금
+    if (i % 5) { const v = i * step_ / 5, [a, b] = pt(v, 47), [x, y] = pt(v, 50); h += `<line class="tc-fn${v >= red ? ' tc-rd' : ''}" x1="${a}" y1="${b}" x2="${x}" y2="${y}"/>`; }
+  }
+  for (let i = 0; i <= Math.round(max / step_); i++) {
+    const v = i * step_, major = i % label === 0, [a, b] = pt(v, major ? 40 : 44), [x, y] = pt(v, 50);
+    h += `<line class="${major ? 'tc-mj' : 'tc-mn'}${v >= red ? ' tc-rd' : ''}" x1="${a}" y1="${b}" x2="${x}" y2="${y}"/>`;
+    if (major) { const [tx, ty] = pt(v, 31); h += `<text class="tc-n" x="${tx}" y="${ty}">${fmt(v)}</text>`; }
+  }
+  return h + `<text class="tc-u" x="60" y="81">${unit}</text><g class="tc-nd"><path class="tc-pin" d="M47 57.9L60 57.6L105 59.5L105 60.5L60 62.4L47 62.1Z"/><circle class="tc-cap" cx="60" cy="60" r="7.5"/><circle class="tc-dot" cx="60" cy="60" r="2.6"/></g><path class="tc-glass" d="M13 47A49 49 0 0 1 107 47Q86 33 60 36Q32 39 13 47Z"/>`;
+}
+
 const ICON = {                                        // 24×24 선 그림
   engine: 'M7 7h3V5h5v2h2l2 3h2v7h-2l-2 2H9l-3-3H4v-4h2V9zM2 10v8',
   oil: 'M3 10l4 1 4-2h4l-1 7H7l-1-4zM11 9V6m-2 0h4M15 11l7-2-5 5M20 15q-2 3 0 3.6q2-.6 0-3.6',

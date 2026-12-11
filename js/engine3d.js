@@ -1294,7 +1294,9 @@ export function mount(view, ui) {
     raf = requestAnimationFrame(loop);
   };
   const kick = () => { if (!raf && visible && !document.hidden) { prev = 0; raf = requestAnimationFrame(loop); } };
-  new IntersectionObserver((es) => { visible = es[0].isIntersecting && view.offsetParent !== null; kick(); }).observe(view);
+  const seen = new Map();                       // 3D 화면이나 계기판 중 하나라도 보이면 돌린다
+  const io = new IntersectionObserver((es) => { es.forEach((x) => seen.set(x.target, x.isIntersecting)); visible = [...seen.values()].some(Boolean) && view.offsetParent !== null; kick(); });
+  io.observe(view); if (ui.gauge) io.observe(ui.gauge);
   document.addEventListener('visibilitychange', () => { kick(); if (snd.ac && snd.on) { if (document.hidden) snd.ac.suspend(); else snd.ac.resume(); } });
   new ResizeObserver(() => { resize(); draw(); }).observe(view);
   new MutationObserver(() => build()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-variant'] });
