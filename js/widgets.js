@@ -565,14 +565,14 @@
   nextG();
 
   /* ---------- 터보 3D: 트윈 스크롤·VGT (처음 보일 때 불러옴, 기본은 꺼짐 — 바탕화면 아이콘으로 켠다) ---------- */
-  const tbw = make('turbo', '터보 3D · 트윈 스크롤 / VGT', '<div class="wg-t-root">3D 터보를 불러오는 중…</div>');
+  const tbw = make('turbo', '터보 3D', '<div class="wg-t-root">3D 터보를 불러오는 중…</div>');
   if ((st.hide || {}).turbo === undefined) st.hide = Object.assign(st.hide || {}, { turbo: true });
   const tRoot = tbw.querySelector('.wg-t-root');
   let tLoading = false;
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || tLoading) return;
     tLoading = true;
-    import(new URL('js/turbo3d.js?v=4', document.baseURI).href).then((m) => m.mount(tRoot))
+    import(new URL('js/turbo3d.js?v=5', document.baseURI).href).then((m) => m.mount(tRoot))
       .catch(() => { tLoading = false; tRoot.textContent = '3D 터보를 불러오지 못했어요'; });
   }).observe(tRoot);
 

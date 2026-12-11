@@ -435,7 +435,7 @@ export function mount(root) {
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
     const w = view.clientWidth, h = view.clientHeight;
     if (cv.width !== Math.floor(w * renderer.getPixelRatio()) || cv.height !== Math.floor(h * renderer.getPixelRatio())) { renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-    const d = dist * Math.max(1, 1.25 / camera.aspect);
+    const d = dist * Math.max(1, 1.25 / camera.aspect) * (1 + 0.3 * ex);
     camera.position.set(look.x + d * Math.cos(el) * Math.sin(az), look.y + d * Math.sin(el), look.z + d * Math.cos(el) * Math.cos(az)); camera.lookAt(look);
     const pedal = pedEl.value / 100;
     let slow = dt * Math.max(0.08, Math.sqrt(spdPct / 100));

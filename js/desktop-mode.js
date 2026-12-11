@@ -52,7 +52,7 @@
     list.push({ kind: 'themenext', key: 'themenext', label: '테마 바꾸기', sub: '누를 때마다 다음 테마' });
     list.push({ kind: 'fontsize', key: 'fontsize', label: '글자 크기', sub: '80~130%' });
     list.push({ kind: 'widget', key: 'engine3d', wg: 'engine', label: '엔진 3D', sub: '엔진 3D 위젯 열기' });
-    list.push({ kind: 'widget', key: 'turbo3d', wg: 'turbo', label: '터보 3D', sub: '트윈 스크롤 · VGT 시뮬레이션' });
+    list.push({ kind: 'widget', key: 'turbo3d', wg: 'turbo', label: '터보 3D', sub: '트윈 스크롤 · VGT · e-Turbo 시뮬레이션' });
     return list;
   }
   const ITEMS = items();
