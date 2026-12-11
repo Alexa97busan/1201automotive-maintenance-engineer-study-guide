@@ -164,16 +164,16 @@
     if (!n) return '';
     const fn = n === '23' ? '23f0' : n;   // Car Wiki: 평소엔 닫힌 책, 마우스가 다가오면 펼쳐진다(아래 책 애니메이션)
     const e = n === '22' ? 'e3' : '';   // 엔진 아이콘 테마별 리디자인(캐시 갱신)
-    return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${fn}.png?v=51${e}" alt="" />`
-      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${fn}.png?v=61${e}" alt="" />`
-      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${fn}.png?v=51${e}" alt="" />`
-      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${fn}.png?v=71${e}" alt="" />`
-      + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${fn}.png?v=61${e}" alt="" />`
-      + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${fn}.png?v=61${e}" alt="" />`
-      + `<img class="dm-px dm-px-ios" draggable="false" src="assets/desk-icons/ios-${fn}.png?v=31${e}" alt="" />`
-      + `<img class="dm-px dm-px-reel" draggable="false" src="assets/desk-icons/reel-${fn}.png?v=51${e}" alt="" />`
-      + `<img class="dm-px dm-px-noir" draggable="false" src="assets/desk-icons/noir-${n}.svg?v=3${e}" alt="" />`
-      + `<img class="dm-px dm-px-veil" draggable="false" src="assets/desk-icons/veil-${n}.svg?v=3${e}" alt="" />`;
+    return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${fn}.png?v=52${e}" alt="" />`
+      + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${fn}.png?v=62${e}" alt="" />`
+      + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${fn}.png?v=52${e}" alt="" />`
+      + `<img class="dm-px dm-px-win" draggable="false" src="assets/desk-icons/win-${fn}.png?v=72${e}" alt="" />`
+      + `<img class="dm-px dm-px-nature" draggable="false" src="assets/desk-icons/nature-${fn}.png?v=62${e}" alt="" />`
+      + `<img class="dm-px dm-px-coast" draggable="false" src="assets/desk-icons/coast-${fn}.png?v=62${e}" alt="" />`
+      + `<img class="dm-px dm-px-ios" draggable="false" src="assets/desk-icons/ios-${fn}.png?v=32${e}" alt="" />`
+      + `<img class="dm-px dm-px-reel" draggable="false" src="assets/desk-icons/reel-${fn}.png?v=52${e}" alt="" />`
+      + `<img class="dm-px dm-px-noir" draggable="false" src="assets/desk-icons/noir-${n}.svg?v=4${e}" alt="" />`
+      + `<img class="dm-px dm-px-veil" draggable="false" src="assets/desk-icons/veil-${n}.svg?v=4${e}" alt="" />`;
   }
 
   function clamp(v, lo, hi) {
@@ -514,7 +514,7 @@
     if (shn) {                                   // 윈95 픽셀 그림자(바닥에 고정, 아이콘만 뜬다)
       const sh = document.createElement('img');
       sh.className = 'dm-sh-win'; sh.alt = ''; sh.draggable = false;
-      sh.src = `assets/desk-icons/win-sh-${shn}.png?v=1`;
+      sh.src = `assets/desk-icons/win-sh-${shn}.png?v=2`;
       b.append(sh);
     }
     b.append(img, label);
