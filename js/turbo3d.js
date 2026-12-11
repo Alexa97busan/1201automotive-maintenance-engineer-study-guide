@@ -460,7 +460,8 @@ export function mount(root) {
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
     const w = view.clientWidth, h = view.clientHeight;
     if (cv.width !== Math.floor(w * renderer.getPixelRatio()) || cv.height !== Math.floor(h * renderer.getPixelRatio())) { renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-    const d = dist * Math.max(1, 1.25 / camera.aspect) * (1 + 0.3 * ex);
+    const d = dist * Math.max(1, 1.25 / camera.aspect) * (1 + 0.3 * ex) * (dropped ? 1.15 : 1);
+    look.y += ((dropped ? -2.8 : -0.55) - look.y) * Math.min(1, dt * 4);   // 낙하 중에는 시험대 바닥을 본다
     camera.position.set(look.x + d * Math.cos(el) * Math.sin(az), look.y + d * Math.sin(el), look.z + d * Math.cos(el) * Math.cos(az)); camera.lookAt(look);
     const pedal = pedEl.value / 100;
     const shake = paused || fx.fallen ? 0 : (0.004 + 0.016 * pedal) * (car.rpm / 6500); camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake;
