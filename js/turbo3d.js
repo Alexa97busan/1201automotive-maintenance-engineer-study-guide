@@ -6,7 +6,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { sound, temps, race, quiz, PARTS } from './turbo3d-extra.js?v=2';
-import { build, REAL, realMaterial, MASSES } from './turbo3d-real.js?v=1';
+import { build, REAL, realMaterial, MASSES } from './turbo3d-real.js?v=2';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const MODES = { single: ['싱글 스크롤', '#8d99a8'], twin: ['트윈 스크롤', '#ff8a3d'], vgt: ['VGT', '#35c27d'], eturbo: ['e-Turbo', '#3aa0ff'] };
@@ -152,7 +152,7 @@ export function mount(root) {
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
   const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(3, 5, 6); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(32, 1.4, 0.1, 100);
-  let az = 0.55, el = 0.24, dist = 15.5; const look = new THREE.Vector3(0.2, -0.55, 0);
+  let az = 0.3, el = 0.22, dist = 15.5; const look = new THREE.Vector3(0.2, -0.55, 0);
 
   const mat = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, metalness: 0.7, roughness: 0.45, side: THREE.DoubleSide }, o));
   const role = (name) => { const m = mat('#888'); m.userData.role = name; return m; };

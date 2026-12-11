@@ -24,14 +24,14 @@ export function realMaterial(THREE_, role, base) {
 
 export function build({ scene, renderer, sun, role, ZT, ZC, RT, RC }) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  sun.position.set(3.5, 8, 4.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0015; sun.shadow.radius = 4;
+  sun.position.set(2.5, 11, 3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0015; sun.shadow.radius = 4;
   Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, far: 30 }); sun.shadow.camera.updateProjectionMatrix();
   const cast = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
   const add = (geo, mat, x, y, z, p = scene) => { const k = cast(new THREE.Mesh(geo, mat)); k.position.set(x, y, z); p.add(k); return k; };
   const tube = (pts, r, mat, p = scene) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((a) => new THREE.Vector3(...a))), 48, r, 14, false), mat, 0, 0, 0, p);
 
   /* 시험대 바닥(그림자 받기) */
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.32 })); floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR; floor.receiveShadow = true; scene.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.18 })); floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR; floor.receiveShadow = true; scene.add(floor);
   const grid = new THREE.GridHelper(24, 24, 0x7d8794, 0x7d8794); grid.position.y = FLOOR + 0.002; grid.material.transparent = true; grid.material.opacity = 0.18; scene.add(grid);
 
   /* 플랜지·볼트·흡입구·배기구: 단면(뒤 절반) / 완성품(전체) 두 벌 */
@@ -160,7 +160,7 @@ export function build({ scene, renderer, sun, role, ZT, ZC, RT, RC }) {
       /* 액추에이터 로드 · 하우징 발열 */
       rod.position.y = -0.5 - s.gate * 0.28; clevis.position.y = -1.3 - s.gate * 0.28;
       const glow = clamp((s.egt - 620) / 280, 0, 1);
-      scene.traverse((o) => { if (o.isMesh && o.material.userData.role === 'hot' && o.material.emissive) { o.material.emissive.set('#ff3a08'); o.material.emissiveIntensity += (glow * glow * 0.55 - o.material.emissiveIntensity) * Math.min(1, dt * 0.8); } });
+      scene.traverse((o) => { if (o.isMesh && o.material.userData.role === 'hot' && o.material.emissive) { o.material.emissive.set('#a81c00'); o.material.emissiveIntensity += (glow * glow * 0.2 - o.material.emissiveIntensity) * Math.min(1, dt * 0.8); } });
     },
   };
 }
