@@ -129,7 +129,7 @@ export function cluster(gauge, tacho) {
       const upAt = E.idle + span * (0.32 + (SHIFT_AT - 0.32) * f);          // 살살 밟으면 일찍, 끝까지 밟으면 레드라인에서
       const roadRpm = (g2) => v / gearTop(g2) * E.red;
       if (auto) {                                           // D 단: 올릴 때가 되면 올리고, 힘이 필요하면 내린다
-        if (f > 0.05 && curGear < V.gears && roadRpm(curGear) >= upAt - 1) {   // 발을 떼면 올리지 않는다 curGear++; pause = V.shift; }
+        if (f > 0.05 && curGear < V.gears && roadRpm(curGear) >= upAt - 1) { curGear++; pause = V.shift; }      // 발을 떼면 올리지 않는다
         else if (curGear > 1) {                              // 킥다운, 또는 회전이 너무 떨어지면 한 단 내린다(올린 직후 되내리지 않는 문턱)
           const low = Math.max(E.idle * 1.1, Math.min(upAt * 0.5, E.idle + span * 0.12)), under = roadRpm(curGear - 1);
           if ((f > 0.9 && under < upAt * 0.9) || (roadRpm(curGear) < low && under < upAt * 0.98)) { curGear--; pause = V.shift; }
