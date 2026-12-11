@@ -213,12 +213,15 @@
     gMax = Math.ceil(e.lim / 1000) * 1000;
     const big = gMax > 10000 ? 2000 : 1000, arc = (a, b, r) => { const [x1, y1] = pt(a, r), [x2, y2] = pt(b, r); return 'M' + x1 + ' ' + y1 + 'A' + r + ' ' + r + ' 0 ' + (240 * (b - a) / gMax > 180 ? 1 : 0) + ' 1 ' + x2 + ' ' + y2; };
     let h = '<circle class="tc-face" cx="60" cy="60" r="57"/><path class="tc-red" d="' + arc(e.red, gMax, 47) + '"/>';
+    for (let i = 1; i < gMax / big * 10; i++) {   // 잔눈금
+      if (i % 5) { const v = i * big / 10, [x1, y1] = pt(v, 47), [x2, y2] = pt(v, 50); h += '<line class="tc-fn' + (v >= e.red ? ' tc-rd' : '') + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>'; }
+    }
     for (let v = 0; v <= gMax; v += big / 2) {
       const major = v % big === 0, [x1, y1] = pt(v, major ? 40 : 44), [x2, y2] = pt(v, 50);
       h += '<line class="' + (major ? 'tc-mj' : 'tc-mn') + (v >= e.red ? ' tc-rd' : '') + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>';
       if (major) { const [tx, ty] = pt(v, 31); h += '<text class="tc-n' + (v >= e.red ? ' tc-rd' : '') + '" x="' + tx + '" y="' + ty + '">' + v / 1000 + '</text>'; }
     }
-    h += '<text class="tc-u" x="60" y="84">×1000</text><g class="tc-nd"><line x1="60" y1="60" x2="104" y2="60"/><circle cx="60" cy="60" r="5"/></g>';
+    h += '<text class="tc-u" x="60" y="84">×1000</text><g class="tc-nd"><path class="tc-pin" d="M47 57.9L60 57.6L105 59.5L105 60.5L60 62.4L47 62.1Z"/><circle class="tc-cap" cx="60" cy="60" r="7.5"/><circle class="tc-dot" cx="60" cy="60" r="2.6"/></g><path class="tc-glass" d="M13 47A49 49 0 0 1 107 47Q86 33 60 36Q32 39 13 47Z"/>';
     tacho.innerHTML = h;
   }
   let dLive = 0;
@@ -573,7 +576,7 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || tLoading) return;
     tLoading = true;
-    import(new URL('js/turbo3d.js?v=18', document.baseURI).href).then((m) => { m.mount(tRoot); tView = tRoot.querySelector('.wg-e-view'); tView.appendChild(tOv); })
+    import(new URL('js/turbo3d.js?v=19', document.baseURI).href).then((m) => { m.mount(tRoot); tView = tRoot.querySelector('.wg-e-view'); tView.appendChild(tOv); })
       .catch(() => { tLoading = false; tRoot.textContent = '3D 터보를 불러오지 못했어요'; });
   }).observe(tRoot);
 

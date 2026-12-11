@@ -93,12 +93,15 @@ function gauge(max, step_, label, red, unit, fmt) {
   const pt = (v, r) => { const a = (150 + 240 * v / max) * Math.PI / 180; return [(60 + r * Math.cos(a)).toFixed(1), (60 + r * Math.sin(a)).toFixed(1)]; };
   let h = '<circle class="tc-face" cx="60" cy="60" r="57"/>';
   if (red < max) { const [a, b] = pt(red, 47), [x, y] = pt(max, 47); h += `<path class="tc-red" d="M${a} ${b}A47 47 0 0 1 ${x} ${y}"/>`; }
+  for (let i = 1; i < Math.round(max / step_) * 5; i++) {              // 잔눈금
+    if (i % 5) { const v = i * step_ / 5, [a, b] = pt(v, 47), [x, y] = pt(v, 50); h += `<line class="tc-fn${v >= red ? ' tc-rd' : ''}" x1="${a}" y1="${b}" x2="${x}" y2="${y}"/>`; }
+  }
   for (let i = 0; i <= Math.round(max / step_); i++) {
     const v = i * step_, major = i % label === 0, [a, b] = pt(v, major ? 40 : 44), [x, y] = pt(v, 50);
     h += `<line class="${major ? 'tc-mj' : 'tc-mn'}${v >= red ? ' tc-rd' : ''}" x1="${a}" y1="${b}" x2="${x}" y2="${y}"/>`;
     if (major) { const [tx, ty] = pt(v, 31); h += `<text class="tc-n" x="${tx}" y="${ty}">${fmt(v)}</text>`; }
   }
-  return h + `<text class="tc-u" x="60" y="84">${unit}</text><g class="tc-nd"><line x1="60" y1="60" x2="104" y2="60"/><circle cx="60" cy="60" r="5"/></g>`;
+  return h + `<text class="tc-u" x="60" y="81">${unit}</text><g class="tc-nd"><path class="tc-pin" d="M47 57.9L60 57.6L105 59.5L105 60.5L60 62.4L47 62.1Z"/><circle class="tc-cap" cx="60" cy="60" r="7.5"/><circle class="tc-dot" cx="60" cy="60" r="2.6"/></g><path class="tc-glass" d="M13 47A49 49 0 0 1 107 47Q86 33 60 36Q32 39 13 47Z"/>`;
 }
 
 /* ---------- 테마별 재질(엔진 3D 와 같은 결) ---------- */
