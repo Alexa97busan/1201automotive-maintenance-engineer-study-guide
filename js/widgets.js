@@ -572,7 +572,7 @@
   new IntersectionObserver((es) => {
     if (!es[0].isIntersecting || tLoading) return;
     tLoading = true;
-    import(new URL('js/turbo3d.js?v=6', document.baseURI).href).then((m) => m.mount(tRoot))
+    import(new URL('js/turbo3d.js?v=7', document.baseURI).href).then((m) => m.mount(tRoot))
       .catch(() => { tLoading = false; tRoot.textContent = '3D 터보를 불러오지 못했어요'; });
   }).observe(tRoot);
 

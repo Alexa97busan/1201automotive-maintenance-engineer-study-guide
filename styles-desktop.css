@@ -2366,3 +2366,6 @@ html.mode-desktop .dm-wg-turbo.dm-wg-engine .wg-e-ctl .wg-btn, .dm-wg-turbo.dm-w
 .tb-q { font-size: 12px; font-weight: 700; margin: 6px 0; }
 html.mode-desktop .dm-wg-turbo .tb-quiz .wg-btn.tb-ch, .dm-wg-turbo .tb-quiz .wg-btn.tb-ch { display: block; width: 100%; text-align: left; margin: 3px 0; padding: 4px 8px; font-size: 11px; white-space: normal; }
 .tb-ex { font-size: 11px; line-height: 1.5; }
+.dm-wg-turbo.tb-real.dm-wg-engine .wg-e-view { background: radial-gradient(120% 90% at 50% 20%, #f4f6f8 0%, #aab2bd 55%, #565e6a 100%) !important; }
+.dm-wg-turbo.tb-real .wg-e-view canvas { filter: none !important; }
+.dm-wg-turbo.tb-real .wg-e-view .wg-e-hint { color: #fff !important; text-shadow: 0 1px 2px #000 !important; }

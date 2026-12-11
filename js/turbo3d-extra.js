@@ -37,8 +37,8 @@ export function sound() {
 }
 
 /* ---------- 온도(℃): 단열 압축(효율 0.72) → 인터쿨러(효율 0.75) ---------- */
-export function temps(boost, load, rpm) {
-  const amb = 298, t2 = amb + amb * (Math.pow(1 + boost / 1.013, 0.286) - 1) / 0.72, t3 = t2 - 0.75 * (t2 - amb);
+export function temps(boost, load, rpm, kmh = 60) {
+  const amb = 298, t2 = amb + amb * (Math.pow(1 + boost / 1.013, 0.286) - 1) / 0.72, t3 = t2 - (0.45 + 0.35 * Math.min(1, kmh / 90)) * (t2 - amb);   // 주행풍이 셀수록 잘 식는다
   return { t2: Math.round(t2 - 273), t3: Math.round(t3 - 273), egt: Math.round(250 + 650 * (0.15 + 0.85 * load) * Math.sqrt(rpm / 6000)), knock: load > 0.9 && rpm < 2200 && boost > 0.8 };
 }
 
