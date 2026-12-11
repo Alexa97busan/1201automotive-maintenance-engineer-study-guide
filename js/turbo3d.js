@@ -6,7 +6,8 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { sound, temps, race, quiz, PARTS } from './turbo3d-extra.js?v=2';
-import { build, REAL, realMaterial, MASSES } from './turbo3d-real.js?v=2';
+import { build, REAL, realMaterial, MASSES } from './turbo3d-real.js?v=4';
+import { buildShell } from './turbo3d-shell.js?v=1';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const MODES = { single: ['싱글 스크롤', '#8d99a8'], twin: ['트윈 스크롤', '#ff8a3d'], vgt: ['VGT', '#35c27d'], eturbo: ['e-Turbo', '#3aa0ff'] };
@@ -241,7 +242,7 @@ export function mount(root) {
     }
     ring.add(P.ring);
     for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; add(new THREE.SphereGeometry(0.06, 8, 6), role('vane'), 1.49 * Math.cos(a), 1.49 * Math.sin(a), 0.06, ring); }
-    view.classList.add('ready'); fx.attach(P); fx.setClosed(closed); restyle();
+    view.classList.add('ready'); fx.attach(P); fx.setClosed(closed); restyle(); shell = buildShell({ scene, P, comp, inlet, divider, outG, cooler, ZT, ZC, RT, RC }); shell.set(realOn, closed);
     reg(turbine, 'turbine', 0, 0, 1.9); reg(P.volute_t, 'volute_t', -1.2, 0, 0.7); reg(vanes, 'vanes', 0, 0, 1.0); reg(ring, 'ring', 0, 0, 0.35);
     reg(P.core, 'core', 0, -0.2, 0); reg(P.shaft, 'shaft', 0, 1.9, 0); reg(comp, 'comp', 0, 0, -1.6); reg(P.volute_c, 'volute_c', 1.0, 0, -0.5); reg(cooler, 'cooler', 0.5, 1.0, 0);
     wg.traverse((o) => { o.castShadow = true; });
@@ -272,7 +273,7 @@ export function mount(root) {
   }
 
   /* 테마 입히기: 역할별 색 + (평면·툰·선 테마) 윤곽선 */
-  let realOn = false, closed = false, cfg = themeCfg(), shellOn = false;
+  let shell = null, realOn = false, closed = false, cfg = themeCfg(), shellOn = false;
   const edges = new Map();
   function restyle() {
     cfg = realOn ? REAL : themeCfg(); view.classList.toggle('tb-real', realOn);
@@ -377,8 +378,8 @@ export function mount(root) {
     else if (a === 'pause') { paused = !paused; b.textContent = paused ? '▶' : '❚❚'; }
     else if (a === 'front') { az = 0; el = 0.02; }
     else if (a === 'side') { az = 0.75; el = 0.28; }
-    else if (a === 'real') { realOn = !realOn; toggle(b, realOn); restyle(); }
-    else if (a === 'closed') { closed = !closed; toggle(b, closed); b.textContent = closed ? '단면 보기' : '완성품'; fx.setClosed(closed); }
+    else if (a === 'real') { realOn = !realOn; toggle(b, realOn); restyle(); shell?.set(realOn, closed); az = realOn ? -1.15 : 0.3; el = realOn ? 0.2 : 0.22; }
+    else if (a === 'closed') { closed = !closed; toggle(b, closed); b.textContent = closed ? '단면 보기' : '완성품'; fx.setClosed(closed); shell?.set(realOn, closed); }
     else if (a === 'drop') {
       if (dropped) { dropped = false; toggle(b, false); b.textContent = '낙하'; $('.tb-part').hidden = true; }
       else if (!fx.fallen) { dropped = true; toggle(b, true); b.textContent = '조립'; exT = 0; ex = 0; explode.forEach((x) => x.obj.position.copy(x.home)); fx.drop(explode); const el_ = $('.tb-part'); el_.hidden = false; el_.textContent = '무거운 부품일수록 덜 튀어요. 부품을 누르면 무게와 점검 항목이 나와요.'; }

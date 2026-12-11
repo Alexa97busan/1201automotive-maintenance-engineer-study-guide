@@ -39,15 +39,17 @@ export function build({ scene, renderer, sun, role, ZT, ZC, RT, RC }) {
   const front = [];                                            // 완성품일 때만 보이는 것
   const hex = new THREE.CylinderGeometry(0.085, 0.085, 0.12, 6);
   function flange(z, r, mat, parent) {
+    const n0 = parent.children.length;
     const ring = add(new THREE.TorusGeometry(r, 0.09, 10, 48, Math.PI), mat, 0, 0, z, parent); ring.rotation.z = Math.PI;
     const upper = add(new THREE.TorusGeometry(r, 0.09, 10, 48, Math.PI), mat, 0, 0, z, parent); front.push(upper);
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.2, b = add(hex, role('steel'), (r + 0.02) * Math.cos(a), (r + 0.02) * Math.sin(a), z + 0.08 * Math.sign(z), parent); b.rotation.x = Math.PI / 2; if (Math.sin(a) > 0) front.push(b); }
+    parent.children.slice(n0).forEach((o) => { o.userData.old = true; });
   }
   function snout(z0, z1, r0, r1, mat) {                          // 축 방향 목(뒤·아래 절반 + 앞·위 절반)
     const pts = [new THREE.Vector2(r0, z0), new THREE.Vector2(r0 * 0.98, (z0 + z1) / 2), new THREE.Vector2(r1, z1), new THREE.Vector2(r1 + 0.07, z1), new THREE.Vector2(r0 + 0.1, z0)];
     for (const [start, isFront] of [[Math.PI / 2, false], [-Math.PI / 2, true]]) {
       const g = new THREE.LatheGeometry(pts, 40, 0, Math.PI); g.rotateX(Math.PI / 2);
-      const m = add(g, mat, 0, 0, 0, fit); m.rotation.z = isFront ? 0 : Math.PI; if (isFront) front.push(m);
+      const m = add(g, mat, 0, 0, 0, fit); m.userData.old = true; m.rotation.z = isFront ? 0 : Math.PI; if (isFront) front.push(m);
       void start;
     }
   }
@@ -77,7 +79,7 @@ export function build({ scene, renderer, sun, role, ZT, ZC, RT, RC }) {
 
   const dots = (n, r, color, opacity) => { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), n); m.frustumCulled = false; scene.add(m); return m; };
   const oilDots = dots(36, 0.07, '#d8901a', 0.95), drops = Array.from({ length: 36 }, (_, i) => ({ u: i / 36, v: 0 }));
-  const smoke = dots(130, 0.12, '#8a929c', 0.2), puffs = Array.from({ length: 130 }, () => ({ life: 1 }));
+  const smoke = dots(130, 0.07, '#8a929c', 0.09), puffs = Array.from({ length: 130 }, () => ({ life: 1 }));
 
   /* 바람: 속도만큼 늘어난 선 */
   function streaks(n, color) {
@@ -160,7 +162,7 @@ export function build({ scene, renderer, sun, role, ZT, ZC, RT, RC }) {
       /* 액추에이터 로드 · 하우징 발열 */
       rod.position.y = -0.5 - s.gate * 0.28; clevis.position.y = -1.3 - s.gate * 0.28;
       const glow = clamp((s.egt - 620) / 280, 0, 1);
-      scene.traverse((o) => { if (o.isMesh && o.material.userData.role === 'hot' && o.material.emissive) { o.material.emissive.set('#a81c00'); o.material.emissiveIntensity += (glow * glow * 0.2 - o.material.emissiveIntensity) * Math.min(1, dt * 0.8); } });
+      scene.traverse((o) => { if (o.isMesh && (o.material.userData.role === 'hot' || o.material.userData.glow) && o.material.emissive) { o.material.emissive.set('#a81c00'); o.material.emissiveIntensity += (glow * glow * 0.2 - o.material.emissiveIntensity) * Math.min(1, dt * 0.8); } });
     },
   };
 }
