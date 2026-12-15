@@ -190,6 +190,8 @@
   const dwg = make('dyno', '다이노 측정', '<div class="wg-d-live"><span><small>회전수</small><b class="wg-d-r">0</b><i>rpm</i></span><span class="dl-hp"><small>출력</small><b class="wg-d-h">0</b><i>마력</i></span><span class="dl-nm"><small>토크</small><b class="wg-d-n">0</b><i>N·m</i></span><span><small>출력</small><b class="wg-d-k">0</b><i>kW</i></span></div>'
     + '<div class="wg-d-gw"><svg class="wg-e-dg" viewBox="0 0 480 260" role="img" aria-label="다이노 출력·토크 그래프"></svg><div class="wg-d-tip" hidden></div></div>'
     + '<p class="wg-e-ds">측정을 누르면 풀 스로틀 출력 곡선을 그려요.</p>'
+    + '<div class="wg-d-acc"><p class="wg-d-veh"></p><div class="wg-d-run"><span><small>속도</small><b class="da-v">0</b><i>km/h</i></span><span><small>시간</small><b class="da-t">0.00</b><i>초</i></span><span><small>단수</small><b class="da-g">-</b></span><span><small>회전수</small><b class="da-r">-</b><i>rpm</i></span></div>'
+    + '<div class="wg-row"><button type="button" class="wg-btn" data-act="e100" title="정지에서 풀 스로틀로 0→100 km/h">제로백 0→100</button><button type="button" class="wg-btn" data-act="e200" title="정지에서 풀 스로틀로 0→200 km/h">제로이백 0→200</button></div><p class="wg-d-accres">버튼을 누르면 정지에서 풀 스로틀로 가속해요.</p></div>'
     + '<div class="wg-row wg-d-ctl"><span class="wg-d-eng"></span><button type="button" class="wg-btn" data-act="erun" title="풀 스로틀로 낮은 회전부터 리미터까지 올리며 출력 측정">측정</button><button type="button" class="wg-btn" data-act="epdf" disabled title="그래프와 수치를 PDF로 저장">PDF</button></div>');
   dwg.hidden = true;
   // 저장된 크기: 엔진은 [너비, 3D 화면 높이], 나머지는 [너비, 위젯 높이]
@@ -208,7 +210,7 @@
   const tacho = ewg.querySelector('.wg-e-tacho');
   let gMax = 8000, lastTxt = '', lastHp = -1, dial = null, veh = null, vehName = '';
   import(new URL('js/cluster.js?v=3', document.baseURI).href).then((c) => { dial = c.needle(tacho); });
-  import(new URL('js/vehicle.js?v=7', document.baseURI).href).then((m) => { veh = m.cluster(ewg.querySelector('.wg-e-gauge'), tacho); if (ENG) veh.engine(vehName, ENG); });
+  import(new URL('js/vehicle.js?v=8', document.baseURI).href).then((m) => { veh = m.cluster(ewg.querySelector('.wg-e-gauge'), tacho); if (ENG) veh.engine(vehName, ENG); accVeh(); });
   const ang = (v) => (150 + 240 * Math.min(1.02, v / gMax)) * Math.PI / 180;
   const pt = (v, r) => [60 + r * Math.cos(ang(v)), 60 + r * Math.sin(ang(v))].map((x) => x.toFixed(2));
   function drawTacho(e) {
@@ -363,7 +365,7 @@
   function rpmFor(n) {   // 엔진을 바꾸면 공회전~리미터로 범위를 다시 잡고 공회전부터
     const e = ENG = (window.__ENGS || {})[n]; if (!e) return;
     rpmEl.min = e.idle; rpmEl.max = e.lim; rpmEl.step = e.lim > 10000 ? 100 : 50; rpmEl.value = e.idle;
-    drawTacho(e); vehName = n; if (veh) veh.engine(n, e); lastTxt = ''; lastHp = -1; if (ewg.classList.contains('e-dyno')) rpmEl.max = e.lim - 50; dyPts = []; dyDone = false; dwg.querySelector('.wg-e-ds').textContent = '측정을 누르면 풀 스로틀 출력 곡선을 그려요.'; dwg.querySelector('[data-act="epdf"]').disabled = true; dwg.querySelector('.wg-d-eng').textContent = (ewg.querySelector('[data-eng="' + n + '"]') || {}).title || n; drawDyno(); tach(); if (eng && eng.resetRpm) eng.resetRpm(); if (eng2) eng2.resetRpm();
+    drawTacho(e); vehName = n; if (veh) veh.engine(n, e); lastTxt = ''; lastHp = -1; if (ewg.classList.contains('e-dyno')) rpmEl.max = e.lim - 50; dyPts = []; dyDone = false; dwg.querySelector('.wg-e-ds').textContent = '측정을 누르면 풀 스로틀 출력 곡선을 그려요.'; dwg.querySelector('[data-act="epdf"]').disabled = true; dwg.querySelector('.wg-d-eng').textContent = (ewg.querySelector('[data-eng="' + n + '"]') || {}).title || n; if (veh) veh.stopLaunch(); delete accRes[100]; delete accRes[200]; dwg.querySelector('.da-v').textContent = '0'; dwg.querySelector('.da-t').textContent = '0.00'; dwg.querySelectorAll('[data-act="e100"],[data-act="e200"]').forEach((x) => { x.disabled = false; }); accShow(); accVeh(); drawDyno(); tach(); if (eng && eng.resetRpm) eng.resetRpm(); if (eng2) eng2.resetRpm();
   }
   const engView = ewg.querySelector('.wg-e-view');
   new IntersectionObserver((es) => {
@@ -434,7 +436,7 @@
     ewg.querySelector('.wg-e-dyst').textContent = on ? '다이노 창에서 측정 · 창을 닫으면 꺼져요' : '켜면 다이노 창이 따로 열려요';
     ewg.querySelector('.wg-e-ctl label').firstChild.textContent = on ? '다이노 회전수 ' : '스로틀 ';
     if (ENG) { rpmEl.max = on ? ENG.lim - 50 : ENG.lim; tach(); }
-    dwg.hidden = !on;
+    dwg.hidden = !on; if (!on && veh) veh.stopLaunch(); if (on) accVeh();
     if (on && !isPhone()) {   // 저장된 자리 없으면 엔진 창 왼쪽(모자라면 오른쪽)에
       const p = st.pos.dyno, w = dwg.offsetWidth || 500, er = ewg.getBoundingClientRect();
       let x = p ? p[0] : er.left - w - GAP; if (!p && x < 0) x = Math.min(er.right + GAP, window.innerWidth - w - 4);
@@ -443,9 +445,33 @@
     }
     if (on) drawDyno();
   }
+  const accRes = {};   // 엔진을 바꿀 때까지 이번 측정 기록(0→100, 0→200)
+  function accVeh() {   // 다이노 창: 이 엔진을 단 기준 실차와 무게
+    const i = veh && veh.info(), el = dwg.querySelector('.wg-d-veh'); if (!el) return;
+    el.textContent = i ? '차량 ' + i.ref + ' · 무게 ' + i.mass.toLocaleString('ko-KR') + ' kg · 최고 약 ' + i.top + ' km/h' + (ENG && ENG.hp ? ' · 무게당 출력 ' + (ENG.hp / i.mass * 1000).toFixed(0) + ' 마력/톤' : '') : '';
+  }
+  function accShow() {
+    const r = dwg.querySelector('.wg-d-accres'), p = [];
+    if (accRes[100]) p.push('제로백 ' + accRes[100].toFixed(2) + '초'); if (accRes[200]) p.push('제로이백 ' + accRes[200].toFixed(2) + '초');
+    r.textContent = p.length ? '측정 기록: ' + p.join(' · ') : '버튼을 누르면 정지에서 풀 스로틀로 가속해요.';
+  }
+  function accRun(goal) {
+    if (!veh) return;
+    const q = (c) => dwg.querySelector(c), btns = dwg.querySelectorAll('[data-act="e100"],[data-act="e200"]');
+    btns.forEach((x) => { x.disabled = true; });
+    q('.da-v').textContent = '0'; q('.da-t').textContent = '0.00';
+    const ok = veh.launch(goal, (o) => {
+      if (o.fail) { q('.wg-d-accres').textContent = '이 차는 최고속도가 약 ' + o.top + ' km/h 라 0→' + goal + ' 을 잴 수 없어요.'; btns.forEach((x) => { x.disabled = false; }); return; }
+      q('.da-v').textContent = Math.round(o.v); q('.da-t').textContent = o.t.toFixed(2); q('.da-g').textContent = o.g || '-'; q('.da-r').textContent = Math.round(o.rpm).toLocaleString('ko-KR');
+      q('.wg-d-accres').textContent = o.done ? '' : '측정 중…' + (o.sp > 1.05 ? ' (' + o.sp.toFixed(1) + '배속)' : '');
+      if (o.done) { accRes[goal] = o.t; accShow(); btns.forEach((x) => { x.disabled = false; }); q('.wg-d-accres').textContent += ' · 0→' + goal + ' ' + o.t.toFixed(2) + '초'; }
+    });
+    if (!ok) return;
+  }
   dwg.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.classList.contains('dm-wg-x')) { e.stopPropagation(); setDyno(false); return; }
+    if (b.dataset.act === 'e100') { accRun(100); return; } if (b.dataset.act === 'e200') { accRun(200); return; }
     if (!eng) return;
     if (b.dataset.act === 'erun') { if (eng.dynoRun()) { dyPts = []; dyDone = false; b.disabled = true; dwg.querySelector('[data-act="epdf"]').disabled = true; dwg.querySelector('.wg-e-ds').textContent = '측정 중… (풀 스로틀)'; drawDyno(); } }
     else if (b.dataset.act === 'epdf') dynoPdf();

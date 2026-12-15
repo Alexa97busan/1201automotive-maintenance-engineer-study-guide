@@ -1,6 +1,6 @@
 /* 엔진 3D 계기판: 엔진마다 기준 차량(최고속도·단수·무게)을 두고 자동차·오토바이·비행기 계기판을 그린다.
    최고속도는 2026-12-11 웹(제조사 제원·위키·자동차 DB)에서 대조했다.
-   공식 값이 없어 대략값인 것: VT I8 V2 V4T V4N NV6 NV25 V8 B4 R2 P2 PD16 RD20, 특정 차종이 아닌 것: V6 D4 S2. */
+   공식 값이 없어 대략값인 것: VT I8 V2 V4T V4N NV6 NV25 V8 B4 R2 P2 PD16 RD20, 특정 차종이 아닌 것: S2. (V6 캠리·D4 320d 는 2026-12-15 에 실차로 바꾼 대략값) */
 import { needle, lamps, dial } from './cluster.js?v=3';
 
 const c = (ref, top, mass, gears = 6) => ({ type: 'car', ref, top, mass, gears });
@@ -12,12 +12,12 @@ export const VEH = {
   BM6: c('BMW M340i', 250, 1750, 8), I8: c('뷰익 로드마스터(1930년대)', 145, 2000, 3), V2: b('두카티 1299 파니갈레', 299, 270),
   V4: c('포르쉐 919 하이브리드', 340, 950, 7), DV4: b('두카티 파니갈레 V4', 299, 275), DV4R: b('두카티 파니갈레 V4 R', 315, 265),
   V4T: c('포드 타우누스 V4', 150, 1000, 4), V4N: c('란치아 풀비아 쿠페', 170, 1000, 5), VR6: c('폭스바겐 골프 VR6', 225, 1350, 5),
-  V6: c('3.5L V6 중형 세단', 230, 1650), MB6: c('메르세데스 E350', 250, 1800, 7), AU6: c('아우디 S4', 250, 1750, 8),
+  V6: c('토요타 캠리 3.5 V6', 230, 1600), MB6: c('메르세데스 E350', 250, 1800, 7), AU6: c('아우디 S4', 250, 1750, 8),
   NV6: c('SM7 노바 3.5', 230, 1700, 6), NV25: c('인피니티 G25', 220, 1650, 7), LX6: c('렉서스 IS350', 230, 1700, 6),
   V8: c('쉐보레 카마로 SS', 290, 1750), V10: c('람보르기니 우라칸', 325, 1550, 7), V12: c('람보르기니 아벤타도르 SV', 350, 1700, 7),
   B4: c('수바루 임프레자 2.5', 205, 1400), B6: c('포르쉐 911 GT3', 318, 1450, 7), W12: c('벤틀리 컨티넨탈 GT', 333, 2300, 8),
   W16: c('부가티 시롱', 420, 2050, 7), R2: c('마쓰다 RX-7(FD)', 250, 1300, 5), FP8: c('페라리 458 이탈리아', 325, 1500, 7),
-  P2: b('야마하 MT-07', 214, 260), D4: c('2.0 디젤 세단', 210, 1600), PD20: c('푸조 407 2.0 HDi', 208, 1700),
+  P2: b('야마하 MT-07', 214, 260), D4: c('BMW 320d(F30)', 230, 1500), PD20: c('푸조 407 2.0 HDi', 208, 1700),
   PD16: c('푸조 308 1.6 HDi', 190, 1450), RD15: c('르노 메간 1.5 dCi', 190, 1350), RD20: c('르노삼성 QM5 2.0 dCi', 184, 1750),
   HY4: c('토요타 프리우스', 180, 1450, 0), S2: b('2행정 125cc 스쿠터', 95, 180, 4), RAD: p('F4F 와일드캣 전투기', 515, 3600, 140),
   OP: p('융커스 Ju 86(엔진 1기당)', 325, 4000, 120),
@@ -29,7 +29,7 @@ const Z100 = {
   I2: 11.0, I3: 11.1, I4: 7.3, VT: 6.6, I5: 3.8, I6: 5.5, BM6: 4.4, I8: 18, V2: 3.2, V4: 2.2, DV4: 3.2, DV4R: 3.2,
   V4T: 20, V4N: 12.4, VR6: 7.6, MB6: 6.3, AU6: 4.7, NV6: 8.3, NV25: 7.6, LX6: 5.9, V8: 4.5, V10: 3.2, V12: 2.8,
   B4: 8.7, B6: 3.4, W12: 3.7, W16: 2.4, R2: 5.2, FP8: 3.4, P2: 3.8, PD20: 9.8, PD16: 11.4, RD15: 12.3, RD20: 10.4,
-  HY4: 10.4, RAD: 8, OP: 9,
+  HY4: 10.4, RAD: 8, OP: 9, D4: 7.5,
 };
 const MANUAL = new Set(['I2', 'I3', 'I4', 'VT', 'I6', 'V4T', 'V4N', 'VR6', 'V8', 'B4', 'R2', 'P2', 'PD20', 'PD16', 'RD15']);
 const mark100 = (V) => (V.top > 105 ? 100 : 60);          // 최고속도가 낮으면 0→60 을 잰다
@@ -66,7 +66,7 @@ const svg = (cls, name, html) => `<svg class="wg-e-tacho ${cls}" viewBox="0 0 12
 const pol = (deg, r) => [60 + r * Math.cos(deg * Math.PI / 180), 60 + r * Math.sin(deg * Math.PI / 180)].map((x) => x.toFixed(1));
 const arc = (a, z, max, r, cls) => { const [x, y] = pol(150 + 240 * a / max, r), [u, v] = pol(150 + 240 * z / max, r); return `<path class="${cls}" d="M${x} ${y}A${r} ${r} 0 ${240 * (z - a) / max > 180 ? 1 : 0} 1 ${u} ${v}"/>`; };
 const NEEDLE = '<g class="tc-nd"><path class="tc-pin" d="M47 57.9L60 57.6L105 59.5L105 60.5L60 62.4L47 62.1Z"/><circle class="tc-cap" cx="60" cy="60" r="7.5"/><circle class="tc-dot" cx="60" cy="60" r="2.6"/></g>';
-let uid = 0;
+let uid = 0, launchRaf = 0;
 
 export function cluster(gauge, tacho) {
   const box = document.createElement('div'); box.className = 'wg-e-spd'; tacho.after(box);
@@ -120,6 +120,32 @@ export function cluster(gauge, tacho) {
 
   return {
     engine(name, e) { const nv = VEH[name] || c('일반 승용차', 200, 1400); nv.z = Z100[name] || 0; nv.shift = nv.type === 'plane' ? 0 : MANUAL.has(name) ? 0.35 : 0.1; E = e; if (nv !== V) { V = nv; build(); } return V; },
+    info() { return V ? { ref: V.ref, mass: V.mass, top: V.top, type: V.type, z: V.z, gears: V.gears } : null; },
+    /* 다이노 창 가속 측정: 정지에서 풀 스로틀로 0→goal(km/h). 실차 0→100 시간에 맞춘 보정값 K 로 계산하고, 오래 걸리면 배속으로 빨리 감아 보여 준다. */
+    launch(goal, cb) {
+      this.stopLaunch();
+      if (!V || !E) return false;
+      const total = time100(V, E, K, goal);
+      if (V.top < goal * 0.995 || total >= 120) { cb({ fail: true, top: V.top }); return false; }
+      const sp = Math.max(1, total / 12);
+      let sv = 0, st = 0, g = 1, hold = 0, prev = performance.now();
+      const step = (now) => {
+        let left = Math.min(0.1, (now - prev) / 1000) * sp; prev = now;
+        while (left > 1e-9 && sv < goal) {
+          const h = Math.min(0.01, left); left -= h; st += h;
+          if (hold > 0) { hold -= h; continue; }
+          if (g < V.gears && sv >= gearTopOf(V, g) * SHIFT_AT) { g++; hold = V.shift; continue; }
+          sv += accel(V, E, sv, K) * 3.6 * h;
+        }
+        const done = sv >= goal, rpm = V.gears ? Math.min(E.lim, Math.max(E.idle, sv / gearTopOf(V, g) * E.red, g === 1 || sv < 25 ? E.idle + (E.red - E.idle) * 0.45 : 0)) : E.red * clamp(sv / V.top);
+        cb({ v: Math.min(sv, goal), t: st, g: V.gears ? g : 0, rpm, sp, done });
+        if (done) { launchRaf = 0; return; }
+        launchRaf = requestAnimationFrame(step);
+      };
+      launchRaf = requestAnimationFrame((n) => { prev = n; step(n); });
+      return true;
+    },
+    stopLaunch() { if (launchRaf) cancelAnimationFrame(launchRaf); launchRaf = 0; },
     update(r, cls, throttle, stopK = 1) {   // stopK: 정지할 때 속도 표시도 함께 0 으로
       if (!V || !E) return;
       const now = performance.now(), dt = Math.min(0.1, (now - t) / 1000 || 0); t = now;
