@@ -940,8 +940,9 @@
   // 메모장 창: 글을 적으면 0.4초 뒤 자동 저장
   /* 크롬: 가상 컴퓨터 안에서 여는 브라우저 창. 주소창·뒤로/앞으로/새로고침·즐겨찾기가 있다.
    * 사이트가 iframe 안에 뜨는 것을 막으면(구글·네이버·유튜브 등) 창이 비므로, 실제 탭으로 여는 ↗ 단추를 둔다. */
+  const BING_HOME = 'https://www.bing.com/news?setlang=ko';   // Bing 첫 화면(bing.com 메인은 iframe 을 막지만 뉴스 화면은 검색창과 함께 뜬다)
   const CHROME_HOME = [
-    ['Bing 검색', 'https://www.bing.com/?setlang=ko'],
+    ['Bing', BING_HOME],
     ['학습 사이트', 'https://alexa97busan.github.io/1201automotive-maintenance-engineer-study-guide/'],
     ['another COM', 'https://alexa97busan.github.io/auto-network-electronics-notes/'],
     ['CarLab', 'https://alexa97busan.github.io/2025caraptest0901/'],
@@ -953,7 +954,7 @@
     const box = document.createElement('div');
     box.className = 'dm-panel dm-chrome';
     box.innerHTML = '<div class="dm-chrome-bar"><button type="button" data-c="back" title="뒤로" disabled>◀</button><button type="button" data-c="fwd" title="앞으로" disabled>▶</button>'
-      + '<button type="button" data-c="reload" title="새로고침">⟳</button><button type="button" data-c="home" title="시작 화면">⌂</button>'
+      + '<button type="button" data-c="reload" title="새로고침">⟳</button><button type="button" data-c="home" title="Bing 첫 화면">⌂</button>'
       + '<input class="dm-chrome-url" type="text" spellcheck="false" autocomplete="off" placeholder="주소, 검색어, 유튜브 영상 주소" aria-label="주소창">'
       + '<select class="dm-chrome-eng" aria-label="검색 엔진"><option value="bing">Bing 검색</option><option value="google">구글 검색</option><option value="wiki">위키백과</option></select>'
       + '<button type="button" data-c="ext" title="실제 크롬 탭으로 열기">↗</button></div>'
@@ -988,10 +989,11 @@
       if (c === 'back' && at > 0) { at--; show(); }
       else if (c === 'fwd' && at < hist.length - 1) { at++; show(); }
       else if (c === 'reload' && frame) frame.src = hist[at];
-      else if (c === 'home') { hist = hist.slice(0, at + 1); hist.push(''); at = hist.length - 1; show(); }
+      else if (c === 'home') go(BING_HOME);
       else if (c === 'ext' && hist[at]) window.open(hist[at], '_blank', 'noopener,noreferrer');
     });
     url.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(url.value); e.stopPropagation(); });
+    go(BING_HOME);   // 크롬을 열면 바로 Bing 화면
     return box;
   }
 
