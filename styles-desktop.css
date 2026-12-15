@@ -2638,3 +2638,4 @@ html:not(.dm-phone) .dm-widgets > .dm-wg > .dm-wg-h, html:not(.dm-phone) .dm-wg-
 .dm-chrome-setrow input { flex: 1; min-width: 0; font: inherit; padding: 5px 8px; -webkit-user-select: text; user-select: text; }
 .dm-chrome-setrow button { font: inherit; padding: 5px 14px; cursor: pointer; }
 .dm-chrome-setmsg { margin: 8px 0 0; font-size: 12px; opacity: .75; }
+.dm-chrome-home[hidden] { display: none; }
