@@ -950,13 +950,13 @@
     ['위키백과', 'https://ko.wikipedia.org/'],
     ['OpenStreetMap', 'https://www.openstreetmap.org/export/embed.html'],
   ];
-  let chromeN = 0;
+  let chromeN = 0, chromeLast = null;   // chromeLast: 마지막으로 페이지를 옮긴 크롬 창(브라우저 기록은 창들이 함께 쓰므로 뒤로가기가 맞는 창에서만 쓴다)
   function newChrome(u) { createWin('chrome-' + (++chromeN), '크롬', { node: chromePanel(u), w: 900, h: 600 }); }   // 가상 컴퓨터 안의 새 크롬 창
   function chromePanel(startUrl) {
     const box = document.createElement('div');
     box.className = 'dm-panel dm-chrome';
     box.innerHTML = '<div class="dm-chrome-bar"><button type="button" data-c="back" title="뒤로" disabled>◀</button><button type="button" data-c="fwd" title="앞으로" disabled>▶</button>'
-      + '<button type="button" data-c="reload" title="새로고침">⟳</button><button type="button" data-c="home" title="첫 화면">⌂</button><button type="button" data-c="new" title="새 창 (가상 컴퓨터 안에서 열려요)">＋</button>'
+      + '<button type="button" data-c="reload" title="새로고침">⟳</button><button type="button" data-c="home" title="첫 화면">⌂</button><button type="button" data-c="new" title="새 창 (가상 컴퓨터 안에서 열려요)">＋</button><button type="button" data-c="hist" title="인터넷 기록">🕘</button>'
       + '<input class="dm-chrome-url" type="text" spellcheck="false" autocomplete="off" placeholder="주소, 검색어, 유튜브 영상 주소" aria-label="주소창">'
       + '<select class="dm-chrome-eng" aria-label="검색 엔진"><option value="bing">Bing 검색</option><option value="google">구글 (직접)</option><option value="cse">구글 (맞춤검색)</option><option value="wiki">위키백과</option></select>'
       + '<button type="button" data-c="ext" title="실제 크롬 탭으로 열기">↗</button></div>'
@@ -970,7 +970,12 @@
       + '<div class="dm-chrome-glinks">' + CHROME_HOME.map(([n, u]) => `<a href="#" data-u="${u}">${n}</a>`).join(' - ') + '</div></form>';
     const googleUrl = (q) => getCx() ? 'cse:' + q : 'https://www.google.com/search?igu=1&hl=ko&q=' + encodeURIComponent(q);   // 첫 화면 검색은 항상 구글
     home.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) { hist = hist.slice(0, at + 1); hist.push(googleUrl(q)); at = hist.length - 1; show(); } });
-    let hist = [], at = -1, frame = null;
+    let hist = [], at = -1, frame = null, jbase = Infinity, ignore = 0, ignoreT = 0;
+    const HK = 'study-chrome-hist';   // 인터넷 기록(창들이 함께 쓰고 이 브라우저에 저장)
+    const readH = () => { try { return JSON.parse(localStorage.getItem(HK) || '[]'); } catch (e) { return []; } };
+    const record = (u) => { if (!u || u === 'cse:') return; const l = readH(); if (l[0] && l[0].u === u) return; l.unshift({ u, t: Date.now() }); try { localStorage.setItem(HK, JSON.stringify(l.slice(0, 200))); } catch (e) { /* 저장 불가 */ } };
+    const label = (u) => { if (/^cse:/.test(u)) return '구글: ' + u.slice(4); try { return decodeURIComponent(u); } catch (e) { return u; } };
+    const hp = document.createElement('div'); hp.className = 'dm-chrome-hpanel'; hp.hidden = true;
     const ui = () => { box.querySelector('[data-c="back"]').disabled = at <= 0; box.querySelector('[data-c="fwd"]').disabled = at >= hist.length - 1; url.value = /^cse:/.test(hist[at] || '') ? '구글: ' + hist[at].slice(4) : hist[at] || ''; };
     const eng = () => box.querySelector('.dm-chrome-eng').value;
     const norm = (t) => {
@@ -984,52 +989,85 @@
       if (e === 'cse') return 'cse:' + t;
       return e === 'google' ? 'https://www.google.com/search?igu=1&hl=ko&q=' + q : e === 'wiki' ? 'https://ko.wikipedia.org/w/index.php?search=' + q : 'https://www.bing.com/search?setlang=ko&q=' + q;
     };
-    const setup = document.createElement('div'); setup.className = 'dm-chrome-setup'; setup.hidden = true; view.appendChild(setup);
+    const setup = document.createElement('div'); setup.className = 'dm-chrome-setup'; setup.hidden = true; view.appendChild(setup); view.appendChild(hp);
+    const dropFrame = () => { frame?.remove(); frame = null; jbase = Infinity; };
+    const hookCse = () => {   // 구글 맞춤검색 결과 링크를 누르면 실제 탭이 아니라 이 가상 창에서 연다(Shift·Ctrl·⌘ 이면 새 가상 창)
+      try {
+        frame.contentDocument.addEventListener('click', (ev) => {
+          const a = ev.target.closest && ev.target.closest('a[href]'); if (!a || !/^https?:/i.test(a.href)) return;
+          ev.preventDefault(); if (ev.shiftKey || ev.ctrlKey || ev.metaKey) newChrome(a.href); else go(a.href);
+        }, true);
+      } catch (e) { /* 접근 불가면 그대로 둔다 */ }
+    };
+    /* 페이지 안에서 링크를 눌러 옮겨 간 것도 기록한다. 이 창이 마지막으로 옮긴 창이면 뒤로·앞으로는 브라우저 자체 기록으로 처리해 이전 화면 그대로 돌아온다. */
+    const onFrameLoad = () => {
+      chromeLast = box;
+      if (frame && frame.hasAttribute('srcdoc')) hookCse();
+      if (ignore > 0 && Date.now() - ignoreT < 5000) { ignore--; return; }   // 우리가 시킨 이동(주소창·뒤로·앞으로)
+      ignore = 0;
+      if (!frame || !hist[at]) return;
+      let u = ''; try { u = frame.contentWindow.location.href; } catch (e) { u = ''; }   // 다른 사이트 안쪽 주소는 브라우저가 알려 주지 않는다
+      if (!u || /^about:/.test(u)) u = '';
+      hist = hist.slice(0, at + 1); hist.push(u || hist[at]); at = hist.length - 1; ui(); if (u) record(u);
+    };
+    const mkFrame = () => { if (frame) return false; frame = document.createElement('iframe'); frame.title = '크롬'; frame.allow = 'fullscreen'; frame.allowFullscreen = true; frame.addEventListener('load', onFrameLoad); view.appendChild(frame); jbase = at; return true; };
     const CX = 'study-chrome-cx', getCx = () => { try { return localStorage.getItem(CX) || ''; } catch (e) { return ''; } };
     const cseDoc = (cx, q) => '<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px sans-serif}</style><div class="gcse-searchresults-only" data-gname="r"></div>'
       + '<script>window.__gcse={parsetags:"explicit",callback:function(){google.search.cse.element.render({div:document.querySelector(".gcse-searchresults-only"),tag:"searchresults-only",gname:"r"});google.search.cse.element.getElement("r").execute(' + JSON.stringify(q).replace(/</g, '\\u003c') + ');}};<\/script>'
       + '<script async src="https://cse.google.com/cse.js?cx=' + encodeURIComponent(cx) + '"><\/script>';
     const showSetup = (msg) => {
-      frame?.remove(); frame = null; home.hidden = true; setup.hidden = false;
+      dropFrame(); home.hidden = true; setup.hidden = false;
       setup.innerHTML = '<h3>구글 맞춤검색 연결</h3><ol><li><a href="https://programmablesearchengine.google.com/controlpanel/create" target="_blank" rel="noopener noreferrer">programmablesearchengine.google.com</a> 에서 검색엔진을 만들어요.</li>'
         + '<li>「검색할 대상」은 <b>전체 웹 검색</b>(Search the entire web)으로 둬요.</li><li>만들고 나면 나오는 <b>검색엔진 ID</b>(cx, 영문·숫자·콜론 형태)를 아래에 붙여넣고 저장해요.</li></ol>'
         + '<div class="dm-chrome-setrow"><input type="text" spellcheck="false" autocomplete="off" placeholder="검색엔진 ID (예: a1b2c3d4e5f6g7h8i)" aria-label="검색엔진 ID"><button type="button" data-c="cx">저장</button></div>'
         + '<p class="dm-chrome-setmsg">' + (msg || '이 브라우저에만 저장돼요.') + '</p>';
     };
-    const show = () => {
+    const show = (reset) => {
       const u = hist[at];
-      setup.hidden = true;
-      if (!u) { frame?.remove(); frame = null; home.hidden = false; ui(); return; }
+      setup.hidden = true; hp.hidden = true;
+      if (!u) { dropFrame(); home.hidden = false; ui(); return; }
       home.hidden = true;
       if (/^cse:/.test(u)) {
         const cx = getCx(); ui();
         if (!cx) { showSetup(); return; }
-        if (!frame) { frame = document.createElement('iframe'); frame.title = '크롬'; view.appendChild(frame); }
+        mkFrame(); if (reset) jbase = at;
+        ignore++; ignoreT = Date.now(); chromeLast = box; record(u);
         frame.removeAttribute('src');
         frame.srcdoc = u.length > 4 ? cseDoc(cx, u.slice(4)) : '<!doctype html><meta charset="utf-8"><p style="font:14px sans-serif;padding:20px">검색어를 입력하고 Enter 를 누르세요.</p>';
-        frame.onload = () => {   // 결과 링크를 누르면 실제 탭이 아니라 이 가상 창에서 연다(Shift·Ctrl·⌘ 이면 새 가상 창)
-          try {
-            frame.contentDocument.addEventListener('click', (ev) => {
-              const a = ev.target.closest && ev.target.closest('a[href]'); if (!a || !/^https?:/i.test(a.href)) return;
-              ev.preventDefault(); if (ev.shiftKey || ev.ctrlKey || ev.metaKey) newChrome(a.href); else go(a.href);
-            }, true);
-          } catch (e) { /* 접근 불가면 그대로 둔다 */ }
-        };
         return;
       }
-      frame?.removeAttribute('srcdoc'); if (frame) frame.onload = null;
-      if (!frame) { frame = document.createElement('iframe'); frame.title = '크롬'; frame.allow = 'fullscreen'; frame.allowFullscreen = true; view.appendChild(frame); }
+      mkFrame(); if (reset) jbase = at;
+      frame.removeAttribute('srcdoc');
+      ignore++; ignoreT = Date.now(); chromeLast = box; record(u);
       frame.src = u; ui();
+    };
+    const step = (d) => {   // 뒤로(-1)·앞으로(+1)
+      const to = at + d; if (to < 0 || to >= hist.length) return;
+      const native = frame && chromeLast === box && at >= jbase && to >= jbase && hist[at] && hist[to];
+      at = to;
+      if (native) { ignore++; ignoreT = Date.now(); ui(); if (d < 0) history.back(); else history.forward(); }
+      else show(true);
+    };
+    const showHist = () => {
+      if (!hp.hidden) { hp.hidden = true; return; }
+      const l = readH();
+      hp.innerHTML = '<h3>인터넷 기록</h3><div class="dm-chrome-hrow"><button type="button" data-c="hclr">기록 지우기</button><button type="button" data-c="hx">닫기</button></div>'
+        + (l.length ? '<ul>' + l.map((x, i) => `<li><button type="button" data-h="${i}"><small>${new Date(x.t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small> ${label(x.u).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch])}</button></li>`).join('') + '</ul>' : '<p>아직 기록이 없어요.</p>');
+      hp.hidden = false;
     };
     const go = (t) => { const u = norm(t); if (!u) return; hist = hist.slice(0, at + 1); hist.push(u); at = hist.length - 1; show(); };
     box.addEventListener('click', (e) => {
       const b = e.target.closest('button, a[data-u]'); if (!b) return; if (b.tagName === 'A') e.preventDefault();
       if (b.dataset.c === 'lucky') { const q = home.querySelector('input').value.trim(); if (q) { hist = hist.slice(0, at + 1); hist.push('https://www.google.com/search?igu=1&hl=ko&btnI=1&q=' + encodeURIComponent(q)); at = hist.length - 1; show(); } return; }
+      if (b.dataset.h != null) { const x = readH()[+b.dataset.h]; if (x) { hp.hidden = true; go(x.u); } return; }
       if (b.dataset.u) { go(b.dataset.u); return; }
       const c = b.dataset.c;
-      if (c === 'back' && at > 0) { at--; show(); }
-      else if (c === 'fwd' && at < hist.length - 1) { at++; show(); }
-      else if (c === 'reload' && hist[at]) { if (/^cse:/.test(hist[at])) show(); else if (frame) frame.src = hist[at]; }
+      if (c === 'back') step(-1);
+      else if (c === 'fwd') step(1);
+      else if (c === 'hist') showHist();
+      else if (c === 'hx') hp.hidden = true;
+      else if (c === 'hclr') { try { localStorage.removeItem(HK); } catch (e2) { /* 저장 불가 */ } hp.hidden = true; showHist(); }
+      else if (c === 'reload' && hist[at]) { if (frame && frame.hasAttribute('srcdoc') && /^cse:/.test(hist[at])) show(true); else if (frame) { ignore++; ignoreT = Date.now(); try { frame.contentWindow.location.reload(); } catch (e2) { frame.src = hist[at]; } } }
       else if (c === 'cx') { const v = setup.querySelector('input').value.trim(); if (!/^[\w:.-]{6,}$/.test(v)) { setup.querySelector('.dm-chrome-setmsg').textContent = '검색엔진 ID 형태가 아니에요. 다시 확인해 주세요.'; return; } try { localStorage.setItem(CX, v); } catch (e2) { /* 저장 불가 */ } show(); }
       else if (c === 'home') { hist = hist.slice(0, at + 1); hist.push(''); at = hist.length - 1; show(); }
       else if (c === 'new') newChrome();

@@ -2639,3 +2639,12 @@ html:not(.dm-phone) .dm-widgets > .dm-wg > .dm-wg-h, html:not(.dm-phone) .dm-wg-
 .dm-chrome-setrow button { font: inherit; padding: 5px 14px; cursor: pointer; }
 .dm-chrome-setmsg { margin: 8px 0 0; font-size: 12px; opacity: .75; }
 .dm-chrome-home[hidden] { display: none; }
+.dm-chrome-hpanel { position: absolute; inset: 0; z-index: 2; overflow: auto; padding: 16px 20px; background: #fff; color: #1a1a1a; font-size: 13px; }
+.dm-chrome-hpanel[hidden] { display: none; }
+.dm-chrome-hpanel h3 { margin: 0 0 8px; font-size: 16px; }
+.dm-chrome-hrow { display: flex; gap: 6px; margin-bottom: 8px; }
+.dm-chrome-hrow button { font: inherit; font-size: 12px; padding: 3px 10px; cursor: pointer; }
+.dm-chrome-hpanel ul { list-style: none; margin: 0; padding: 0; }
+.dm-chrome-hpanel li button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 5px 4px; cursor: pointer; border-bottom: 1px solid rgba(128, 128, 128, .25); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-chrome-hpanel li button:hover { background: rgba(0, 80, 200, .08); }
+.dm-chrome-hpanel li small { opacity: .6; margin-right: 8px; }
