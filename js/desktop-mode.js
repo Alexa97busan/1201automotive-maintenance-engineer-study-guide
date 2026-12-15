@@ -958,28 +958,60 @@
     box.innerHTML = '<div class="dm-chrome-bar"><button type="button" data-c="back" title="뒤로" disabled>◀</button><button type="button" data-c="fwd" title="앞으로" disabled>▶</button>'
       + '<button type="button" data-c="reload" title="새로고침">⟳</button><button type="button" data-c="home" title="Bing 첫 화면">⌂</button><button type="button" data-c="new" title="새 창 (가상 컴퓨터 안에서 열려요)">＋</button>'
       + '<input class="dm-chrome-url" type="text" spellcheck="false" autocomplete="off" placeholder="주소, 검색어, 유튜브 영상 주소" aria-label="주소창">'
-      + '<select class="dm-chrome-eng" aria-label="검색 엔진"><option value="bing">Bing 검색</option><option value="google">구글 검색</option><option value="wiki">위키백과</option></select>'
+      + '<select class="dm-chrome-eng" aria-label="검색 엔진"><option value="bing">Bing 검색</option><option value="google">구글 (직접)</option><option value="cse">구글 (맞춤검색)</option><option value="wiki">위키백과</option></select>'
       + '<button type="button" data-c="ext" title="실제 크롬 탭으로 열기">↗</button></div>'
       + '<div class="dm-chrome-view"><div class="dm-chrome-home"></div></div>'
       + '<p class="dm-chrome-note">검색은 Bing 이 이 창 안에서 잘 뜨고(구글은 로봇 확인이 뜰 수 있어요), 유튜브는 영상 주소를 붙여넣으면 재생돼요. ＋ 는 가상 컴퓨터 안의 새 창(주소창에서 Shift+Enter 도 같아요). 창이 비면 그 사이트가 막은 거라 ↗ 로 실제 탭에서 여세요.</p>';
     const view = box.querySelector('.dm-chrome-view'), home = box.querySelector('.dm-chrome-home'), url = box.querySelector('.dm-chrome-url');
     home.innerHTML = '<h3>즐겨찾기</h3><div class="dm-chrome-fav">' + CHROME_HOME.map(([n, u]) => `<button type="button" data-u="${u}">${n}</button>`).join('') + '</div>';
     let hist = [], at = -1, frame = null;
-    const ui = () => { box.querySelector('[data-c="back"]').disabled = at <= 0; box.querySelector('[data-c="fwd"]').disabled = at >= hist.length - 1; url.value = hist[at] || ''; };
+    const ui = () => { box.querySelector('[data-c="back"]').disabled = at <= 0; box.querySelector('[data-c="fwd"]').disabled = at >= hist.length - 1; url.value = /^cse:/.test(hist[at] || '') ? '구글: ' + hist[at].slice(4) : hist[at] || ''; };
     const eng = () => box.querySelector('.dm-chrome-eng').value;
     const norm = (t) => {
       t = t.trim(); if (!t) return '';
+      if (/^cse:/.test(t)) return t;
       const yt = t.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:\S*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i);
       if (yt) return 'https://www.youtube.com/embed/' + yt[1] + '?rel=0';   // 유튜브는 영상 주소만 이 창 안에서 재생할 수 있다
       if (/^https?:\/\//i.test(t)) return t;
       if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t)) return 'https://' + t;
       const q = encodeURIComponent(t), e = eng();
+      if (e === 'cse') return 'cse:' + t;
       return e === 'google' ? 'https://www.google.com/search?igu=1&hl=ko&q=' + q : e === 'wiki' ? 'https://ko.wikipedia.org/w/index.php?search=' + q : 'https://www.bing.com/search?setlang=ko&q=' + q;
+    };
+    const setup = document.createElement('div'); setup.className = 'dm-chrome-setup'; setup.hidden = true; view.appendChild(setup);
+    const CX = 'study-chrome-cx', getCx = () => { try { return localStorage.getItem(CX) || ''; } catch (e) { return ''; } };
+    const cseDoc = (cx, q) => '<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px sans-serif}</style><div class="gcse-searchresults-only" data-gname="r"></div>'
+      + '<script>window.__gcse={parsetags:"explicit",callback:function(){google.search.cse.element.render({div:document.querySelector(".gcse-searchresults-only"),tag:"searchresults-only",gname:"r"});google.search.cse.element.getElement("r").execute(' + JSON.stringify(q).replace(/</g, '\\u003c') + ');}};<\/script>'
+      + '<script async src="https://cse.google.com/cse.js?cx=' + encodeURIComponent(cx) + '"><\/script>';
+    const showSetup = (msg) => {
+      frame?.remove(); frame = null; home.hidden = true; setup.hidden = false;
+      setup.innerHTML = '<h3>구글 맞춤검색 연결</h3><ol><li><a href="https://programmablesearchengine.google.com/controlpanel/create" target="_blank" rel="noopener noreferrer">programmablesearchengine.google.com</a> 에서 검색엔진을 만들어요.</li>'
+        + '<li>「검색할 대상」은 <b>전체 웹 검색</b>(Search the entire web)으로 둬요.</li><li>만들고 나면 나오는 <b>검색엔진 ID</b>(cx, 영문·숫자·콜론 형태)를 아래에 붙여넣고 저장해요.</li></ol>'
+        + '<div class="dm-chrome-setrow"><input type="text" spellcheck="false" autocomplete="off" placeholder="검색엔진 ID (예: a1b2c3d4e5f6g7h8i)" aria-label="검색엔진 ID"><button type="button" data-c="cx">저장</button></div>'
+        + '<p class="dm-chrome-setmsg">' + (msg || '이 브라우저에만 저장돼요.') + '</p>';
     };
     const show = () => {
       const u = hist[at];
+      setup.hidden = true;
       if (!u) { frame?.remove(); frame = null; home.hidden = false; ui(); return; }
       home.hidden = true;
+      if (/^cse:/.test(u)) {
+        const cx = getCx(); ui();
+        if (!cx) { showSetup(); return; }
+        if (!frame) { frame = document.createElement('iframe'); frame.title = '크롬'; view.appendChild(frame); }
+        frame.removeAttribute('src');
+        frame.srcdoc = u.length > 4 ? cseDoc(cx, u.slice(4)) : '<!doctype html><meta charset="utf-8"><p style="font:14px sans-serif;padding:20px">검색어를 입력하고 Enter 를 누르세요.</p>';
+        frame.onload = () => {   // 결과 링크를 누르면 실제 탭이 아니라 이 가상 창에서 연다(Shift·Ctrl·⌘ 이면 새 가상 창)
+          try {
+            frame.contentDocument.addEventListener('click', (ev) => {
+              const a = ev.target.closest && ev.target.closest('a[href]'); if (!a || !/^https?:/i.test(a.href)) return;
+              ev.preventDefault(); if (ev.shiftKey || ev.ctrlKey || ev.metaKey) newChrome(a.href); else go(a.href);
+            }, true);
+          } catch (e) { /* 접근 불가면 그대로 둔다 */ }
+        };
+        return;
+      }
+      frame?.removeAttribute('srcdoc'); if (frame) frame.onload = null;
       if (!frame) { frame = document.createElement('iframe'); frame.title = '크롬'; frame.allow = 'fullscreen'; frame.allowFullscreen = true; view.appendChild(frame); }
       frame.src = u; ui();
     };
@@ -990,11 +1022,13 @@
       const c = b.dataset.c;
       if (c === 'back' && at > 0) { at--; show(); }
       else if (c === 'fwd' && at < hist.length - 1) { at++; show(); }
-      else if (c === 'reload' && frame) frame.src = hist[at];
+      else if (c === 'reload' && hist[at]) { if (/^cse:/.test(hist[at])) show(); else if (frame) frame.src = hist[at]; }
+      else if (c === 'cx') { const v = setup.querySelector('input').value.trim(); if (!/^[\w:.-]{6,}$/.test(v)) { setup.querySelector('.dm-chrome-setmsg').textContent = '검색엔진 ID 형태가 아니에요. 다시 확인해 주세요.'; return; } try { localStorage.setItem(CX, v); } catch (e2) { /* 저장 불가 */ } show(); }
       else if (c === 'home') go(BING_HOME);
       else if (c === 'new') newChrome();
-      else if (c === 'ext' && hist[at]) window.open(hist[at], '_blank', 'noopener,noreferrer');
+      else if (c === 'ext' && hist[at]) window.open(/^cse:/.test(hist[at]) ? 'https://www.google.com/search?q=' + encodeURIComponent(hist[at].slice(4)) : hist[at], '_blank', 'noopener,noreferrer');
     });
+    box.querySelector('.dm-chrome-eng').addEventListener('change', () => { if (eng() === 'cse' && !getCx()) { hist = hist.slice(0, at + 1); hist.push('cse:'); at = hist.length - 1; show(); } });
     url.addEventListener('keydown', (e) => { if (e.key === 'Enter') { if (e.shiftKey && norm(url.value)) newChrome(url.value); else go(url.value); } e.stopPropagation(); });   // Shift+Enter: 새 창에서 열기
     go(startUrl || BING_HOME);   // 크롬을 열면 바로 Bing 화면
     return box;

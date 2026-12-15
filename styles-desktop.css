@@ -2626,3 +2626,10 @@ html:not(.dm-phone) .dm-widgets > .dm-wg > .dm-wg-h, html:not(.dm-phone) .dm-wg-
 .dm-chrome-fav button { font: inherit; font-size: 13px; padding: 10px 14px; cursor: pointer; }
 .dm-chrome-note { margin: 0; padding: 3px 10px; font-size: 11px; opacity: .7; border-top: 1px solid rgba(128, 128, 128, .3); }
 .dm-chrome-eng { font: inherit; font-size: 12px; padding: 3px 4px; max-width: 110px; }
+.dm-chrome-setup { position: absolute; inset: 0; padding: 24px 28px; overflow: auto; background: #fff; color: #1a1a1a; font-size: 13px; line-height: 1.7; }
+.dm-chrome-setup h3 { margin: 0 0 10px; font-size: 16px; }
+.dm-chrome-setup ol { margin: 0 0 12px; padding-left: 20px; }
+.dm-chrome-setrow { display: flex; gap: 6px; max-width: 520px; }
+.dm-chrome-setrow input { flex: 1; min-width: 0; font: inherit; padding: 5px 8px; -webkit-user-select: text; user-select: text; }
+.dm-chrome-setrow button { font: inherit; padding: 5px 14px; cursor: pointer; }
+.dm-chrome-setmsg { margin: 8px 0 0; font-size: 12px; opacity: .75; }
