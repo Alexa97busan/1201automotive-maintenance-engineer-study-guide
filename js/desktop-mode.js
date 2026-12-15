@@ -961,7 +961,7 @@
       + '<select class="dm-chrome-eng" aria-label="검색 엔진"><option value="bing">Bing 검색</option><option value="google">구글 (직접)</option><option value="cse">구글 (맞춤검색)</option><option value="wiki">위키백과</option></select>'
       + '<button type="button" data-c="ext" title="실제 크롬 탭으로 열기">↗</button></div>'
       + '<div class="dm-chrome-view"><div class="dm-chrome-home"></div></div>'
-      + '<p class="dm-chrome-note">검색은 Bing 이 이 창 안에서 잘 뜨고(구글은 로봇 확인이 뜰 수 있어요), 유튜브는 영상 주소를 붙여넣으면 재생돼요. ＋ 는 가상 컴퓨터 안의 새 창(주소창에서 Shift+Enter 도 같아요). 창이 비면 그 사이트가 막은 거라 ↗ 로 실제 탭에서 여세요.</p>';
+      + '<p class="dm-chrome-note">검색은 구글이 기본이에요(로봇 확인이 뜨면 위 드롭다운에서 구글 맞춤검색이나 Bing 으로 바꿔요), 유튜브는 영상 주소를 붙여넣으면 재생돼요. ＋ 는 가상 컴퓨터 안의 새 창(주소창에서 Shift+Enter 도 같아요). 창이 비면 그 사이트가 막은 거라 ↗ 로 실제 탭에서 여세요.</p>';
     const view = box.querySelector('.dm-chrome-view'), home = box.querySelector('.dm-chrome-home'), url = box.querySelector('.dm-chrome-url');
     home.innerHTML = '<h3>즐겨찾기</h3><div class="dm-chrome-fav">' + CHROME_HOME.map(([n, u]) => `<button type="button" data-u="${u}">${n}</button>`).join('') + '</div>';
     let hist = [], at = -1, frame = null;
@@ -1028,6 +1028,10 @@
       else if (c === 'new') newChrome();
       else if (c === 'ext' && hist[at]) window.open(/^cse:/.test(hist[at]) ? 'https://www.google.com/search?q=' + encodeURIComponent(hist[at].slice(4)) : hist[at], '_blank', 'noopener,noreferrer');
     });
+    const ENG = 'study-chrome-eng', engSel = box.querySelector('.dm-chrome-eng');
+    { let sv = ''; try { sv = localStorage.getItem(ENG) || ''; } catch (e) { /* 저장 불가 */ }
+      engSel.value = [...engSel.options].some((o) => o.value === sv) ? sv : getCx() ? 'cse' : 'google'; }   // 기본은 구글(맞춤검색 ID 가 있으면 맞춤검색)
+    engSel.addEventListener('change', () => { try { localStorage.setItem(ENG, engSel.value); } catch (e) { /* 저장 불가 */ } });
     box.querySelector('.dm-chrome-eng').addEventListener('change', () => { if (eng() === 'cse' && !getCx()) { hist = hist.slice(0, at + 1); hist.push('cse:'); at = hist.length - 1; show(); } });
     url.addEventListener('keydown', (e) => { if (e.key === 'Enter') { if (e.shiftKey && norm(url.value)) newChrome(url.value); else go(url.value); } e.stopPropagation(); });   // Shift+Enter: 새 창에서 열기
     go(startUrl || BING_HOME);   // 크롬을 열면 바로 Bing 화면
