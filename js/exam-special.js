@@ -156,6 +156,7 @@
       const ok = qs.filter((q) => chk[q.n] && verdict(q, live) === true).length;
       const done = qs.filter((q) => { const a = ans[q.n]; return a != null && a !== '' && !(Array.isArray(a) && !a.some(Boolean)); }).length;
       view.innerHTML = `
+        <div class="row" style="margin-bottom:8px"><a class="btn sm" href="#/exam" title="진행 상황은 자동 저장됩니다">← 회차 선택으로 돌아가기</a></div>
         <div class="page-title"><span class="label">${esc(ex.subtitle)}</span>${ex.noPrefix ? '' : '실전 모의고사 '}${esc(ex.title)}</div>
         <div class="card"><div class="row"><span class="mono">응답 <span id="spDone">${done}</span>/${qs.length}</span>${instant ? `<span class="mono" style="margin-left:10px">맞음 ${ok}</span>` : ''}<span style="flex:1"></span>
           <button class="btn sm instant-btn ${instant ? 'on' : ''}" data-instant="1" aria-pressed="${instant}" title="고르거나 채점하기를 누르면 바로 정답·해설을 보여 줍니다">⚡ 바로 채점 ${instant ? 'ON' : 'OFF'}</button>

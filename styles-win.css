@@ -302,3 +302,8 @@ html[data-theme="win"].mode-desktop .dm-start::before { border-radius: 50%; back
 html[data-theme="win"].mode-desktop .dm-task-btn.on { background: repeating-conic-gradient(#C0C0C0 0 25%, #FFFFFF 0 50%) 0 0 / 2px 2px; font-weight: 700; box-shadow: inset 1px 1px 0 #000000, inset -1px -1px 0 #FFFFFF, inset 2px 2px 0 #808080; }
 html[data-theme="win"].mode-desktop .dm-clock { padding: 2px 10px; box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #FFFFFF; }
 html[data-theme="win"] .dm-folder-svg { color: #F2D25B; }
+
+/* 모의고사 목록 「몇 문제 풀까요?」: 제목 띠가 글자 일부만 덮던 것을 다른 카드 제목처럼 한 줄 전체 띠로 */
+.count-pick-head { margin: -20px -20px 14px; padding: 5px 10px; background: var(--w-title); color: #FFFFFF; align-items: center; }
+.count-pick-head h3 { margin: 0; padding: 0; background: transparent; }
+.count-pick-head .muted { color: #FFFFFF; }

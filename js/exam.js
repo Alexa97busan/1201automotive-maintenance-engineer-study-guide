@@ -256,6 +256,7 @@
     const gradeHtml = graded ? `<div class="answer-line">정답: <span class="ans">${q.answer}</span> · ${myPick === Number(q.answer) ? '<span class="verdict v-ok">맞았습니다</span>' : '<span class="verdict v-no">틀렸습니다</span>'}</div>
         <div class="explain"><p>${esc(q.explanation)}</p></div>${hintHtml(q, myPick)}` : '';
     view.innerHTML = `
+      <div class="row" style="margin-bottom:8px"><a class="btn sm" href="#/exam" title="진행 상황은 자동 저장됩니다">← 회차 선택으로 돌아가기</a></div>
       <div class="page-title"><span class="label">${no}회 · ${list.length}문항 · 진행 중</span>실전 모의고사 ${no}회</div>
       <details class="card omr-panel" ${omrOpen() ? 'open' : ''}>
         <summary class="omr-sum">
