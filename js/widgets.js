@@ -721,6 +721,15 @@
     renderSide();
     requestAnimationFrame(place);
   }
+  // 맨 위로 올리기는 z-index 로만 한다. 끄는 중인 요소를 DOM 에 다시 끼우면 아이패드 사파리가 터치를 놓친다
+  let wz = 10;
+  const raise = (wg) => { wg.style.zIndex = ++wz; };
+  // 정리노트 사이트와 같은 방식: 누른 손잡이가 포인터를 붙잡고 그 손잡이에서 이동을 받는다
+  const track = (h, id, mv, up) => {
+    const end = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', end); h.removeEventListener('pointercancel', end); up(); };
+    try { h.setPointerCapture(id); } catch (err) {}
+    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+  };
   layer.addEventListener('pointerdown', (e) => {
     const wg = e.target.closest('.dm-wg');
     if (!wg) return;
@@ -733,7 +742,7 @@
       const d = rz.dataset.d, isE = wg === ewg, v = isE ? engView : null;
       const x0 = e.clientX, y0 = e.clientY, L0 = wg.offsetLeft, T0 = wg.offsetTop, w0 = wg.offsetWidth, h0 = wg.offsetHeight, vh0 = v ? v.offsetHeight : 0;
       const minW = 220, minH = isE ? 150 : 90;
-      wg.classList.add('drag'); layer.appendChild(wg);
+      wg.classList.add('drag'); raise(wg);
       const mv = (ev) => {
         const dx = ev.clientX - x0, dy = ev.clientY - y0;
         if (d.includes('e')) wg.style.width = Math.max(minW, Math.min(window.innerWidth - L0 - 4, 900, w0 + dx)) + 'px';
@@ -747,31 +756,29 @@
         }
       };
       const up = () => {
-        window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
         wg.classList.remove('drag');
         st.size = Object.assign(st.size || {}, { [wg.dataset.wg]: [wg.offsetWidth, isE ? v.offsetHeight : wg.offsetHeight] });
         st.pos[wg.dataset.wg] = [wg.offsetLeft, wg.offsetTop]; save();
       };
-      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+      track(rz, e.pointerId, mv, up);
       return;
     }
     if (isPhone() || e.button !== 0 || !e.target.closest('.dm-wg-h') || e.target.closest('button')) return;
     e.preventDefault();
     const r = wg.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
     wg.classList.add('drag');
-    layer.appendChild(wg);   // 집은 위젯을 맨 위로
+    raise(wg);   // 집은 위젯을 맨 위로
     const mv = (ev) => { wg.style.left = Math.max(0, Math.min(ev.clientX - dx, window.innerWidth - 60)) + 'px'; wg.style.top = Math.max(0, Math.min(ev.clientY - dy, window.innerHeight - 80)) + 'px'; };
     const up = () => {
-      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       wg.classList.remove('drag');
       st.pos[wg.dataset.wg] = [parseInt(wg.style.left, 10), parseInt(wg.style.top, 10)]; save();
     };
-    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    track(e.target.closest('.dm-wg-h'), e.pointerId, mv, up);
   });
   layer.addEventListener('contextmenu', (e) => { if (e.target.closest('.dm-wg')) e.stopPropagation(); });
   function maxi(wg) {
     const on = !wg.classList.contains('dm-wg-maxi');
-    wg.classList.remove('dm-wg-mini'); wg.classList.toggle('dm-wg-maxi', on); layer.appendChild(wg);
+    wg.classList.remove('dm-wg-mini'); wg.classList.toggle('dm-wg-maxi', on); raise(wg);
     const mb = wg.querySelector('[data-wact="max"]'); mb.textContent = on ? '❐' : '□'; mb.title = on ? '이전 크기로' : '최대화 (제목줄 더블클릭)';
     const nb = wg.querySelector('[data-wact="min"]'); nb.textContent = '_';
   }
