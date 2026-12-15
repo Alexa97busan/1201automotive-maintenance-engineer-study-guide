@@ -14,6 +14,7 @@
     { label: '주관식 풀기', sub: '나눠준 주관식 문제들 풀기 (외부 사이트)', href: 'https://alexa97busan.github.io/dr_cockpit_web/web/hub.html', external: true, img: 'assets/desk-icons/dear-17.png' },
     { label: '정비 기출 노트', sub: 'GreenAicarmechanic1020 (외부 사이트)', href: 'https://alexa97busan.github.io/GreenAicarmechanic1020/', external: true, img: 'assets/desk-icons/dear-19.png' },
     { label: 'CarLab', sub: '자동차산업기사 · 자동차진단평가사 2급 (외부 사이트)', href: 'https://alexa97busan.github.io/2025caraptest0901/', external: true, img: 'assets/desk-icons/dear-21.png' },
+    { label: '유튜브', sub: '정승원 유튜브 채널 @SNWN97 (외부 사이트)', href: 'https://www.youtube.com/@SNWN97', external: true, img: 'assets/desk-icons/dear-25.png' },
   ];
 
   function icon(a) {
