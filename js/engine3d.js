@@ -7,6 +7,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
+import { createGate, PIXEL_RATIO } from './gl-gate.js?v=1';
 
 // 블렌더로 만든 실사 부품(scripts/blender_engine_parts.py → assets/engine/parts.glb): 금속 테마에서 피스톤·로드·크랭크를 바꿔 끼운다.
 // 질감(주조 알루미늄·그을음·가공 자국·단조강·청동 베어링)과 오목한 곳의 그늘(AO)은 텍스처에 구워져 있다.
@@ -234,7 +235,7 @@ export function mount(view, ui) {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
   catch (e) { view.insertAdjacentHTML('beforeend', '<p class="wg-e-err">이 브라우저는 3D(WebGL)를 지원하지 않아요</p>'); return null; }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(PIXEL_RATIO);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   view.prepend(renderer.domElement);
@@ -1253,9 +1254,15 @@ export function mount(view, ui) {
     return v;
   }
 
+  let gate = null, drawn = false;
   const loop = (t) => {
     raf = 0;
     if (!visible || document.hidden) { if (snd.wkGain) snd.wkGain.gain.setTargetAtTime(0, snd.ac.currentTime, 0.05); return; }   // 위젯이 안 보이면 소리도 끔
+    const g = (gate || (gate = createGate(view, ui.gauge)))(t);
+    if (!g.tick) { raf = requestAnimationFrame(loop); return; }
+    if (!g.on && drawn && !snd.on && !dyno && drv === null) {   // 가려졌거나 다른 3D 위젯을 쓰는 중: 멈춘 화면
+      prev = 0; if (snd.wkGain) snd.wkGain.gain.setTargetAtTime(0, snd.ac.currentTime, 0.05); raf = requestAnimationFrame(loop); return;
+    }
     const dt = prev ? Math.min(0.05, (t - prev) / 1000) : 0; prev = t;
     const prevPh = (E.rotary && rot ? rot.ch : cyls).map((c) => c.ph);
     if (!paused) {
@@ -1294,7 +1301,7 @@ export function mount(view, ui) {
     sndFrame(prevPh, dt);
     physStep(dt);
     heatStep(dt);
-    draw();
+    if (g.on || !drawn) { draw(); drawn = true; }   // 소리·다이노가 켜져 있으면 계산만 하고 그리지 않는다
     raf = requestAnimationFrame(loop);
   };
   const kick = () => { if (!raf && visible && !document.hidden) { prev = 0; raf = requestAnimationFrame(loop); } };

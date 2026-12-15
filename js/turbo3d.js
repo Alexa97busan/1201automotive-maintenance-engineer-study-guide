@@ -10,6 +10,7 @@ import { sound, temps, race, quiz, PARTS } from './turbo3d-extra.js?v=2';
 import { build, REAL, realMaterial, MASSES } from './turbo3d-real.js?v=4';
 import { buildShell } from './turbo3d-shell.js?v=5';
 import { createBay } from './turbo3d-bay.js?v=4';
+import { createGate, PIXEL_RATIO } from './gl-gate.js?v=1';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const MODES = { single: ['싱글 스크롤', '#8d99a8'], twin: ['트윈 스크롤', '#ff8a3d'], vgt: ['VGT', '#35c27d'], eturbo: ['e-Turbo', '#3aa0ff'] };
@@ -139,7 +140,7 @@ export function mount(root) {
   const needle = (k, v) => dials[k].set(150 + 240 * clamp(v / G[k][1], 0, 1.02));
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setPixelRatio(PIXEL_RATIO);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   view.prepend(renderer.domElement);
   const scene = new THREE.Scene();
@@ -489,9 +490,13 @@ export function mount(root) {
     for (const k in LABELS) { const e = view.querySelector(`[data-l="${k}"]`); V.copy(LABELS[k]).project(camera); e.style.left = ((V.x + 1) / 2 * w) + 'px'; e.style.top = ((1 - V.y) / 2 * h) + 'px'; }
   }
   let acc = 0, airAcc = 0, hudT = 0;
+  let gate = null, drawn = false;
   function frame(t) {
     requestAnimationFrame(frame);
     if (!view.offsetWidth || !view.offsetHeight || document.hidden) { last = t; snd.pause(); return; }
+    const g = (gate || (gate = createGate(view)))(t);
+    if (!g.tick) return;
+    if (!g.on && drawn && !snd.on && run === null) { last = t; snd.pause(); return; }   // 가려졌거나 다른 3D 위젯을 쓰는 중: 멈춘 화면
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
     const w = view.clientWidth, h = view.clientHeight;
     if (cv.width !== Math.floor(w * renderer.getPixelRatio()) || cv.height !== Math.floor(h * renderer.getPixelRatio())) { renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
@@ -573,8 +578,8 @@ export function mount(root) {
     }
     labels(w, h);
     view.querySelectorAll('.tb-lb:not(.tb-bl)').forEach((e) => { e.style.visibility = bayOn || ex > 0.05 || fx.fallen ? 'hidden' : ''; });
-    if (bayOn) { bay.update(paused ? 0 : dt, { camera, w, h, ca, rpm: car.rpm, load: pedal, spin: spinT }); renderer.render(bay.scene, camera); }
-    else renderer.render(scene, camera);
+    if (bayOn) bay.update(paused ? 0 : dt, { camera, w, h, ca, rpm: car.rpm, load: pedal, spin: spinT });
+    if (g.on || !drawn) { renderer.render(bayOn ? bay.scene : scene, camera); drawn = true; }
   }
   redraw(1500); setMode('twin'); restyle(); showRec(); requestAnimationFrame(frame);
 }
