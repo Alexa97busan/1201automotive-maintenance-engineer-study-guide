@@ -163,7 +163,7 @@
     const n = it.kind === 'folder' ? '15' : it.kind === 'memo' ? '16' : PX[it.key];
     if (!n) return '';
     const fn = n === '23' ? '23f0' : n;   // Car Wiki: 평소엔 닫힌 책, 마우스가 다가오면 펼쳐진다(아래 책 애니메이션)
-    const e = n === '22' ? 'e3' : '';   // 엔진 아이콘 테마별 리디자인(캐시 갱신)
+    const e = n === '22' ? 'e3' : n === '26' ? 'g2' : '';   // 엔진 아이콘 테마별 리디자인(캐시 갱신)
     return `<img class="dm-px dm-px-new" draggable="false" src="assets/desk-icons/new-${fn}.png?v=53${e}" alt="" />`
       + `<img class="dm-px dm-px-matrix" draggable="false" src="assets/desk-icons/matrix-${fn}.png?v=63${e}" alt="" />`
       + `<img class="dm-px dm-px-dear" draggable="false" src="assets/desk-icons/dear-${fn}.png?v=53${e}" alt="" />`

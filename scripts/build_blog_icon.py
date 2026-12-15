@@ -19,15 +19,16 @@ def rrect(x0, y0, x1, y1, r=2, n=6):
 
 
 def shapes():
-    """블로그: 말풍선 모양 글 페이지(머리 띠 + 글줄)."""
+    """블로그: 네이버 초록 말풍선 글 페이지(흰 글줄)."""
     s = []
     add = lambda pts, role, w=1.4: s.append((pts, role, w))
     add(rrect(6, 7, 58, 49, 6, 8) + [(40, 49), (46, 59), (28, 49)], 'rim')
-    add(rrect(9, 10, 55, 46, 4, 8), 'body')
-    add(rrect(9, 10, 55, 21, 4, 8), 'hose')
-    add(rrect(15, 14, 28, 17.5, 1.2), 'light', 0)
-    for y, x1 in ((27, 49), (33, 49), (39, 36)):
-        add(rrect(15, y, x1, y + 3, 1.3), 'hole', 0)
+    add([(30, 44), (42, 44), (43, 53)], 'hose', 0)
+    add(rrect(9, 10, 55, 46, 4, 8), 'hose')
+    add(rrect(11, 11.5, 53, 14, 1), 'shine', 0)
+    add(rrect(15, 14, 30, 17.5, 1.2), 'light', 0)
+    for y, x1 in ((25, 49), (31, 49), (37, 36)):
+        add(rrect(15, y, x1, y + 3, 1.3), 'light', 0)
     return s
 
 
@@ -103,6 +104,7 @@ def pixelate(im, n, colors):
 
 
 def roles(hot, hotlight, body, light, shade, rim, band, bolt, hole, blade, splitter, can, can2, hose, shine):
+    hose = '#03c75a'                                           # 네이버 초록
     return dict(hot=hot, hotlight=hotlight, body=body, light=light, shade=shade, rim=rim, band=band, bolt=bolt, hole=hole, blade=blade, splitter=splitter, can=can, can2=can2, hose=hose, shine=shine)
 
 
@@ -140,7 +142,7 @@ def build(num, shp, tag='', cover=None):
     art = render(c, lw=1.15)
     im = place(silhouette(art, '#000000'), 512, .93, 2.2, 2.2)
     im = place(art, 512, .93, -1, -1, im)
-    save(pixelate(im, 64, ['#000000', '#808080', '#c0c0c0', '#dfdfdf', '#ffffff', '#000080', '#ffff00', '#ff0000']), 'win')
+    save(pixelate(im, 64, ['#000000', '#808080', '#c0c0c0', '#dfdfdf', '#ffffff', '#000080', '#ffff00', '#00c000']), 'win')
 
     # ── new(옛 맥): 흑백 1비트, 회색은 망점
     c = roles('#808080', '#b0b0b0', '#ffffff', '#ffffff', '#909090', '#ffffff', '#000000', '#ffffff', '#000000', '#ffffff', '#909090', '#ffffff', '#b0b0b0', '#000000', '#ffffff'); c['name'] = 'new'

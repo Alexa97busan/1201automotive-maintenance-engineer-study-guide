@@ -15,7 +15,7 @@
     { label: '정비 기출 노트', sub: 'GreenAicarmechanic1020 (외부 사이트)', href: 'https://alexa97busan.github.io/GreenAicarmechanic1020/', external: true, img: 'assets/desk-icons/dear-19.png' },
     { label: 'CarLab', sub: '자동차산업기사 · 자동차진단평가사 2급 (외부 사이트)', href: 'https://alexa97busan.github.io/2025caraptest0901/', external: true, img: 'assets/desk-icons/dear-21.png' },
     { label: '유튜브', sub: '정승원 유튜브 채널 @SNWN97 (외부 사이트)', href: 'https://www.youtube.com/@SNWN97', external: true, img: 'assets/desk-icons/dear-25.png' },
-    { label: '블로그', sub: '네이버 블로그 cnd6305 (외부 사이트)', href: 'https://blog.naver.com/cnd6305', external: true, img: 'assets/desk-icons/dear-26.png' },
+    { label: '블로그', sub: '네이버 블로그 cnd6305 (외부 사이트)', href: 'https://blog.naver.com/cnd6305', external: true, img: 'assets/desk-icons/dear-26.png?v=2' },
   ];
 
   function icon(a) {
