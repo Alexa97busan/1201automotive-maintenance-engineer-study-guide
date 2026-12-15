@@ -2611,3 +2611,17 @@ html:not(.dm-phone) .dm-widgets > .dm-wg > .dm-wg-h, html:not(.dm-phone) .dm-wg-
 .dm-wg-dyno .wg-d-run b { font-size: 18px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .dm-wg-dyno .wg-d-run i { font-style: normal; font-size: 10px; opacity: .7; }
 .dm-wg-dyno .wg-d-accres { margin: 6px 0 0; font-size: 12px; opacity: .85; }
+
+/* 크롬(가상 브라우저) 창 */
+.dm-chrome { display: flex; flex-direction: column; padding: 0; gap: 0; height: 100%; }
+.dm-chrome-bar { display: flex; gap: 4px; align-items: center; padding: 6px 8px; border-bottom: 1px solid rgba(128, 128, 128, .35); }
+.dm-chrome-bar button { font: inherit; font-size: 13px; min-width: 30px; padding: 3px 6px; cursor: pointer; }
+.dm-chrome-bar button:disabled { opacity: .4; cursor: default; }
+.dm-chrome-url { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 4px 8px; box-sizing: border-box; -webkit-user-select: text; user-select: text; }
+.dm-chrome-view { position: relative; flex: 1; min-height: 0; background: #fff; }
+.dm-chrome-view iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.dm-chrome-home { padding: 24px 28px; color: #1a1a1a; }
+.dm-chrome-home h3 { margin: 0 0 12px; font-size: 16px; }
+.dm-chrome-fav { display: flex; flex-wrap: wrap; gap: 8px; }
+.dm-chrome-fav button { font: inherit; font-size: 13px; padding: 10px 14px; cursor: pointer; }
+.dm-chrome-note { margin: 0; padding: 3px 10px; font-size: 11px; opacity: .7; border-top: 1px solid rgba(128, 128, 128, .3); }

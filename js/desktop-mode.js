@@ -39,7 +39,7 @@
   const clockEl = document.getElementById('dmClock');
 
   /* 픽셀 아이콘 번호 (노트 사이트의 1비트 아이콘 세트). 새로 세트는 올드맥, 매트릭스 세트는 매트릭스 테마에서 보인다. */
-  const PX = { engine3d: '22', turbo3d: '24', exam: '01', practice: '07', search: '18', carwiki: '23', calc: '20', 'https://alexa97busan.github.io/GreenAicarmechanic1020/': '19', 'https://alexa97busan.github.io/2025caraptest0901/': '21', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', 'https://alexa97busan.github.io/dr_cockpit_web/web/hub.html': '17', 'https://www.youtube.com/@SNWN97': '25', 'https://blog.naver.com/cnd6305': '26', settings: '09', themenext: '13', fontsize: '14' };
+  const PX = { engine3d: '22', turbo3d: '24', exam: '01', practice: '07', search: '18', carwiki: '23', calc: '20', 'https://alexa97busan.github.io/GreenAicarmechanic1020/': '19', 'https://alexa97busan.github.io/2025caraptest0901/': '21', notes: '11', theory: '10', 'https://alexa97busan.github.io/auto-network-electronics-notes/': '12', 'https://alexa97busan.github.io/dr_cockpit_web/web/hub.html': '17', 'https://www.youtube.com/@SNWN97': '25', 'https://blog.naver.com/cnd6305': '26', chrome: '27', settings: '09', themenext: '13', fontsize: '14' };
   const MEMO_KEY = 'study-desk-memos-v1';
 
   /* 앱·설정 항목 (시작 메뉴에도 쓴다). 폴더는 사용자가 만든 것이라 따로 저장한다. */
@@ -50,6 +50,7 @@
       : { kind: 'app', key: a.href.replace(/^#\/?/, ''), label: a.label, sub: a.sub, href: a.href }));
     list.push({ kind: 'settings', key: 'settings', label: '화면 설정', sub: '모드, 테마, 색' });
     list.push({ kind: 'themenext', key: 'themenext', label: '테마 바꾸기', sub: '누를 때마다 다음 테마' });
+    list.push({ kind: 'chrome', key: 'chrome', label: '크롬', sub: '가상 컴퓨터 안에서 여는 웹 브라우저' });
     list.push({ kind: 'fontsize', key: 'fontsize', label: '글자 크기', sub: '80~130%' });
     list.push({ kind: 'widget', key: 'engine3d', wg: 'engine', label: '엔진 3D', sub: '엔진 3D 위젯 열기' });
     list.push({ kind: 'widget', key: 'turbo3d', wg: 'turbo', label: '터보 3D', sub: '트윈 스크롤 · VGT · e-Turbo 시뮬레이션' });
@@ -937,6 +938,57 @@
   }
 
   // 메모장 창: 글을 적으면 0.4초 뒤 자동 저장
+  /* 크롬: 가상 컴퓨터 안에서 여는 브라우저 창. 주소창·뒤로/앞으로/새로고침·즐겨찾기가 있다.
+   * 사이트가 iframe 안에 뜨는 것을 막으면(구글·네이버·유튜브 등) 창이 비므로, 실제 탭으로 여는 ↗ 단추를 둔다. */
+  const CHROME_HOME = [
+    ['학습 사이트', 'https://alexa97busan.github.io/1201automotive-maintenance-engineer-study-guide/'],
+    ['another COM', 'https://alexa97busan.github.io/auto-network-electronics-notes/'],
+    ['CarLab', 'https://alexa97busan.github.io/2025caraptest0901/'],
+    ['정비 기출 노트', 'https://alexa97busan.github.io/GreenAicarmechanic1020/'],
+    ['위키백과', 'https://ko.wikipedia.org/'],
+    ['OpenStreetMap', 'https://www.openstreetmap.org/export/embed.html'],
+  ];
+  function chromePanel() {
+    const box = document.createElement('div');
+    box.className = 'dm-panel dm-chrome';
+    box.innerHTML = '<div class="dm-chrome-bar"><button type="button" data-c="back" title="뒤로" disabled>◀</button><button type="button" data-c="fwd" title="앞으로" disabled>▶</button>'
+      + '<button type="button" data-c="reload" title="새로고침">⟳</button><button type="button" data-c="home" title="시작 화면">⌂</button>'
+      + '<input class="dm-chrome-url" type="text" spellcheck="false" autocomplete="off" placeholder="주소 또는 검색어 (검색은 위키백과)" aria-label="주소창">'
+      + '<button type="button" data-c="ext" title="실제 크롬 탭으로 열기">↗</button></div>'
+      + '<div class="dm-chrome-view"><div class="dm-chrome-home"></div></div>'
+      + '<p class="dm-chrome-note">창이 비어 있으면 그 사이트가 다른 사이트 안에 뜨는 것을 막은 거예요(구글·네이버·유튜브 등). ↗ 를 눌러 실제 탭으로 여세요.</p>';
+    const view = box.querySelector('.dm-chrome-view'), home = box.querySelector('.dm-chrome-home'), url = box.querySelector('.dm-chrome-url');
+    home.innerHTML = '<h3>즐겨찾기</h3><div class="dm-chrome-fav">' + CHROME_HOME.map(([n, u]) => `<button type="button" data-u="${u}">${n}</button>`).join('') + '</div>';
+    let hist = [], at = -1, frame = null;
+    const ui = () => { box.querySelector('[data-c="back"]').disabled = at <= 0; box.querySelector('[data-c="fwd"]').disabled = at >= hist.length - 1; url.value = hist[at] || ''; };
+    const norm = (t) => {
+      t = t.trim(); if (!t) return '';
+      if (/^https?:\/\//i.test(t)) return t;
+      if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t)) return 'https://' + t;
+      return 'https://ko.wikipedia.org/w/index.php?search=' + encodeURIComponent(t);
+    };
+    const show = () => {
+      const u = hist[at];
+      if (!u) { frame?.remove(); frame = null; home.hidden = false; ui(); return; }
+      home.hidden = true;
+      if (!frame) { frame = document.createElement('iframe'); frame.title = '크롬'; frame.allow = 'fullscreen'; frame.allowFullscreen = true; view.appendChild(frame); }
+      frame.src = u; ui();
+    };
+    const go = (t) => { const u = norm(t); if (!u) return; hist = hist.slice(0, at + 1); hist.push(u); at = hist.length - 1; show(); };
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.u) { go(b.dataset.u); return; }
+      const c = b.dataset.c;
+      if (c === 'back' && at > 0) { at--; show(); }
+      else if (c === 'fwd' && at < hist.length - 1) { at++; show(); }
+      else if (c === 'reload' && frame) frame.src = hist[at];
+      else if (c === 'home') { hist = hist.slice(0, at + 1); hist.push(''); at = hist.length - 1; show(); }
+      else if (c === 'ext' && hist[at]) window.open(hist[at], '_blank', 'noopener,noreferrer');
+    });
+    url.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(url.value); e.stopPropagation(); });
+    return box;
+  }
+
   function memoPanel(id) {
     const node = document.createElement('div');
     node.className = 'dm-panel dm-memo-panel';
@@ -1369,6 +1421,7 @@
     if (it.kind === 'settings') { createWin(it.key, it.label, { node: settingsPanel() }); if (window.THEME) syncPanels(window.THEME.get()); return; }
     if (it.kind === 'memo') { createWin(it.key, it.label, { node: memoPanel(it.id), w: 460, h: 380 }); return; }
     if (it.kind === 'folder') { createWin(it.key, it.label, { node: folderPanel(it.id), w: 480, h: 340 }); return; }
+    if (it.kind === 'chrome') { createWin(it.key, it.label, { node: chromePanel(), w: 900, h: 600 }); return; }
     if (it.kind === 'fontsize') { createWin(it.key, it.label, { node: fontPanel(), w: 400, h: 330 }); if (window.THEME) syncPanels(window.THEME.get()); return; }
     createWin(it.key, it.label, { src: new URL(EMBED_Q + it.href, location.href).href });
   }
