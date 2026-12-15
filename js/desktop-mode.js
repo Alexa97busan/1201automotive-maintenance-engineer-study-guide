@@ -941,6 +941,7 @@
   /* 크롬: 가상 컴퓨터 안에서 여는 브라우저 창. 주소창·뒤로/앞으로/새로고침·즐겨찾기가 있다.
    * 사이트가 iframe 안에 뜨는 것을 막으면(구글·네이버·유튜브 등) 창이 비므로, 실제 탭으로 여는 ↗ 단추를 둔다. */
   const CHROME_HOME = [
+    ['Bing 검색', 'https://www.bing.com/?setlang=ko'],
     ['학습 사이트', 'https://alexa97busan.github.io/1201automotive-maintenance-engineer-study-guide/'],
     ['another COM', 'https://alexa97busan.github.io/auto-network-electronics-notes/'],
     ['CarLab', 'https://alexa97busan.github.io/2025caraptest0901/'],
@@ -953,19 +954,24 @@
     box.className = 'dm-panel dm-chrome';
     box.innerHTML = '<div class="dm-chrome-bar"><button type="button" data-c="back" title="뒤로" disabled>◀</button><button type="button" data-c="fwd" title="앞으로" disabled>▶</button>'
       + '<button type="button" data-c="reload" title="새로고침">⟳</button><button type="button" data-c="home" title="시작 화면">⌂</button>'
-      + '<input class="dm-chrome-url" type="text" spellcheck="false" autocomplete="off" placeholder="주소 또는 검색어 (검색은 위키백과)" aria-label="주소창">'
+      + '<input class="dm-chrome-url" type="text" spellcheck="false" autocomplete="off" placeholder="주소, 검색어, 유튜브 영상 주소" aria-label="주소창">'
+      + '<select class="dm-chrome-eng" aria-label="검색 엔진"><option value="bing">Bing 검색</option><option value="google">구글 검색</option><option value="wiki">위키백과</option></select>'
       + '<button type="button" data-c="ext" title="실제 크롬 탭으로 열기">↗</button></div>'
       + '<div class="dm-chrome-view"><div class="dm-chrome-home"></div></div>'
-      + '<p class="dm-chrome-note">창이 비어 있으면 그 사이트가 다른 사이트 안에 뜨는 것을 막은 거예요(구글·네이버·유튜브 등). ↗ 를 눌러 실제 탭으로 여세요.</p>';
+      + '<p class="dm-chrome-note">검색은 Bing 이 이 창 안에서 잘 뜨고(구글은 로봇 확인이 뜰 수 있어요), 유튜브는 영상 주소를 붙여넣으면 재생돼요. 창이 비면 그 사이트가 막은 거라 ↗ 로 실제 탭에서 여세요.</p>';
     const view = box.querySelector('.dm-chrome-view'), home = box.querySelector('.dm-chrome-home'), url = box.querySelector('.dm-chrome-url');
     home.innerHTML = '<h3>즐겨찾기</h3><div class="dm-chrome-fav">' + CHROME_HOME.map(([n, u]) => `<button type="button" data-u="${u}">${n}</button>`).join('') + '</div>';
     let hist = [], at = -1, frame = null;
     const ui = () => { box.querySelector('[data-c="back"]').disabled = at <= 0; box.querySelector('[data-c="fwd"]').disabled = at >= hist.length - 1; url.value = hist[at] || ''; };
+    const eng = () => box.querySelector('.dm-chrome-eng').value;
     const norm = (t) => {
       t = t.trim(); if (!t) return '';
+      const yt = t.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:\S*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i);
+      if (yt) return 'https://www.youtube.com/embed/' + yt[1] + '?rel=0';   // 유튜브는 영상 주소만 이 창 안에서 재생할 수 있다
       if (/^https?:\/\//i.test(t)) return t;
       if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t)) return 'https://' + t;
-      return 'https://ko.wikipedia.org/w/index.php?search=' + encodeURIComponent(t);
+      const q = encodeURIComponent(t), e = eng();
+      return e === 'google' ? 'https://www.google.com/search?igu=1&hl=ko&q=' + q : e === 'wiki' ? 'https://ko.wikipedia.org/w/index.php?search=' + q : 'https://www.bing.com/search?setlang=ko&q=' + q;
     };
     const show = () => {
       const u = hist[at];

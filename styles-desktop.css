@@ -2625,3 +2625,4 @@ html:not(.dm-phone) .dm-widgets > .dm-wg > .dm-wg-h, html:not(.dm-phone) .dm-wg-
 .dm-chrome-fav { display: flex; flex-wrap: wrap; gap: 8px; }
 .dm-chrome-fav button { font: inherit; font-size: 13px; padding: 10px 14px; cursor: pointer; }
 .dm-chrome-note { margin: 0; padding: 3px 10px; font-size: 11px; opacity: .7; border-top: 1px solid rgba(128, 128, 128, .3); }
+.dm-chrome-eng { font: inherit; font-size: 12px; padding: 3px 4px; max-width: 110px; }
