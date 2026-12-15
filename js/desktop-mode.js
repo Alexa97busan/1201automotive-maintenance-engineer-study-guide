@@ -625,13 +625,17 @@
   function virtualBack() {
     if (!menu.hidden) { closeMenu(); return true; }
     if (document.documentElement.classList.contains('dm-wg-sheet')) { document.getElementById('dmWidgets')?.click(); return true; }
-    const w = wins.get(activeKey);
+    let ak = activeKey, w = wins.get(ak);
+    if (!w || w.min) {   // 활성 창이 없으면 화면 맨 위에 보이는 창을 대상으로 한다
+      ak = null; w = null; let zt = -1;
+      wins.forEach((x, k) => { const zi = +x.el.style.zIndex || 0; if (!x.min && zi > zt) { zt = zi; ak = k; w = x; } });
+    }
     if (w && !w.min) {
       const bx = w.el.querySelector('.dm-chrome');
       if (bx && bx._vback && bx._vback()) return true;
     }
     if (findNav(-1) >= 0) { navigate(-1); return true; }
-    if (w && !w.min) { close(activeKey); return true; }
+    if (w && !w.min) { close(ak); return true; }
     return false;
   }
   window.addEventListener('popstate', (e) => {
