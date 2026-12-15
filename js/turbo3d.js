@@ -10,7 +10,7 @@ import { sound, temps, race, quiz, PARTS } from './turbo3d-extra.js?v=2';
 import { build, REAL, realMaterial, MASSES } from './turbo3d-real.js?v=4';
 import { buildShell } from './turbo3d-shell.js?v=5';
 import { createBay } from './turbo3d-bay.js?v=4';
-import { createGate, PIXEL_RATIO } from './gl-gate.js?v=2';
+import { createGate, PIXEL_RATIO } from './gl-gate.js?v=3';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const MODES = { single: ['싱글 스크롤', '#8d99a8'], twin: ['트윈 스크롤', '#ff8a3d'], vgt: ['VGT', '#35c27d'], eturbo: ['e-Turbo', '#3aa0ff'] };
