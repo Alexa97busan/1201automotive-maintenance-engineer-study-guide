@@ -950,16 +950,18 @@
     ['위키백과', 'https://ko.wikipedia.org/'],
     ['OpenStreetMap', 'https://www.openstreetmap.org/export/embed.html'],
   ];
-  function chromePanel() {
+  let chromeN = 0;
+  function newChrome(u) { createWin('chrome-' + (++chromeN), '크롬', { node: chromePanel(u), w: 900, h: 600 }); }   // 가상 컴퓨터 안의 새 크롬 창
+  function chromePanel(startUrl) {
     const box = document.createElement('div');
     box.className = 'dm-panel dm-chrome';
     box.innerHTML = '<div class="dm-chrome-bar"><button type="button" data-c="back" title="뒤로" disabled>◀</button><button type="button" data-c="fwd" title="앞으로" disabled>▶</button>'
-      + '<button type="button" data-c="reload" title="새로고침">⟳</button><button type="button" data-c="home" title="Bing 첫 화면">⌂</button>'
+      + '<button type="button" data-c="reload" title="새로고침">⟳</button><button type="button" data-c="home" title="Bing 첫 화면">⌂</button><button type="button" data-c="new" title="새 창 (가상 컴퓨터 안에서 열려요)">＋</button>'
       + '<input class="dm-chrome-url" type="text" spellcheck="false" autocomplete="off" placeholder="주소, 검색어, 유튜브 영상 주소" aria-label="주소창">'
       + '<select class="dm-chrome-eng" aria-label="검색 엔진"><option value="bing">Bing 검색</option><option value="google">구글 검색</option><option value="wiki">위키백과</option></select>'
       + '<button type="button" data-c="ext" title="실제 크롬 탭으로 열기">↗</button></div>'
       + '<div class="dm-chrome-view"><div class="dm-chrome-home"></div></div>'
-      + '<p class="dm-chrome-note">검색은 Bing 이 이 창 안에서 잘 뜨고(구글은 로봇 확인이 뜰 수 있어요), 유튜브는 영상 주소를 붙여넣으면 재생돼요. 창이 비면 그 사이트가 막은 거라 ↗ 로 실제 탭에서 여세요.</p>';
+      + '<p class="dm-chrome-note">검색은 Bing 이 이 창 안에서 잘 뜨고(구글은 로봇 확인이 뜰 수 있어요), 유튜브는 영상 주소를 붙여넣으면 재생돼요. ＋ 는 가상 컴퓨터 안의 새 창(주소창에서 Shift+Enter 도 같아요). 창이 비면 그 사이트가 막은 거라 ↗ 로 실제 탭에서 여세요.</p>';
     const view = box.querySelector('.dm-chrome-view'), home = box.querySelector('.dm-chrome-home'), url = box.querySelector('.dm-chrome-url');
     home.innerHTML = '<h3>즐겨찾기</h3><div class="dm-chrome-fav">' + CHROME_HOME.map(([n, u]) => `<button type="button" data-u="${u}">${n}</button>`).join('') + '</div>';
     let hist = [], at = -1, frame = null;
@@ -990,10 +992,11 @@
       else if (c === 'fwd' && at < hist.length - 1) { at++; show(); }
       else if (c === 'reload' && frame) frame.src = hist[at];
       else if (c === 'home') go(BING_HOME);
+      else if (c === 'new') newChrome();
       else if (c === 'ext' && hist[at]) window.open(hist[at], '_blank', 'noopener,noreferrer');
     });
-    url.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(url.value); e.stopPropagation(); });
-    go(BING_HOME);   // 크롬을 열면 바로 Bing 화면
+    url.addEventListener('keydown', (e) => { if (e.key === 'Enter') { if (e.shiftKey && norm(url.value)) newChrome(url.value); else go(url.value); } e.stopPropagation(); });   // Shift+Enter: 새 창에서 열기
+    go(startUrl || BING_HOME);   // 크롬을 열면 바로 Bing 화면
     return box;
   }
 
