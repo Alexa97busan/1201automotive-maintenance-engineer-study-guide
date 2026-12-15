@@ -726,7 +726,7 @@
   // 엔진 창이 화면보다 길면 잘리지 않게 창 안에서 스크롤: 창 아래쪽을 화면 끝에 맞춘다
   function fitEng() {
     if (isPhone() || ewg.parentNode !== layer || ewg.classList.contains('dm-wg-maxi')) { ewg.style.maxHeight = ''; ewg.classList.remove('e-scroll'); return; }
-    const top = ewg.offsetTop, mh = Math.max(220, window.innerHeight - top - 8);
+    const top = ewg.offsetTop, mh = Math.max(220, (layer.clientHeight || window.innerHeight) - top - 8);   // 아래 작업표시줄 위까지만
     ewg.style.maxHeight = mh + 'px'; ewg.classList.toggle('e-scroll', ewg.scrollHeight > mh + 1 || ewg.querySelector('.dm-wg-b').scrollHeight > ewg.querySelector('.dm-wg-b').clientHeight + 1);
   }
   layer.addEventListener('pointerup', () => requestAnimationFrame(fitEng));
