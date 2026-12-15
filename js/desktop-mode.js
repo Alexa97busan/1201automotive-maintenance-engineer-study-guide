@@ -618,7 +618,29 @@
     phCount(Math.max(pages.length, extra || 0));
     dkLayout(dock || phDock, skip);
   }
+  /* 폰 뒤로가기: 브라우저 기록 맨 위에 빈 칸(sentinel)을 하나 깔아 두고, 뒤로가기가 그 칸을 걷어내면(popstate) 가상 컴퓨터의 뒤로가기를 한다.
+   * 순서: 열린 시작 메뉴·위젯 판 닫기 → 앞의 크롬 창 안에서 뒤로 → 창 뒤로(◀, 이전에 보던 창) → 맨 앞 창 닫기. 할 게 없으면 그대로 두어 다음 뒤로가기가 사이트를 떠난다. */
+  let backArmed = false;
+  function armBack() { if (backArmed) return; try { history.pushState({ dmBack: 1 }, '', location.href); backArmed = true; } catch (e) { /* 막힌 환경 */ } }
+  function virtualBack() {
+    if (!menu.hidden) { closeMenu(); return true; }
+    if (document.documentElement.classList.contains('dm-wg-sheet')) { document.getElementById('dmWidgets')?.click(); return true; }
+    const w = wins.get(activeKey);
+    if (w && !w.min) {
+      const bx = w.el.querySelector('.dm-chrome');
+      if (bx && bx._vback && bx._vback()) return true;
+    }
+    if (findNav(-1) >= 0) { navigate(-1); return true; }
+    if (w && !w.min) { close(activeKey); return true; }
+    return false;
+  }
+  window.addEventListener('popstate', (e) => {
+    if (!backArmed || (e.state && e.state.dmBack) || !document.documentElement.classList.contains('dm-phone')) return;
+    backArmed = false;   // 칸이 걷혔다
+    if (virtualBack()) armBack();
+  });
   function phoneArrange() {
+    armBack();
     const page = phGeo ? phCur() : 0;
     document.documentElement.classList.add('dm-phone');
     iconsEl.style.bottom = DOCK_H + 'px';   // 폰 화면은 작업표시줄이 위에 있다 (styles-desktop.css '폰: 작업표시줄 위로')
@@ -1000,12 +1022,15 @@
       } catch (e) { /* 접근 불가면 그대로 둔다 */ }
     };
     /* 페이지 안에서 링크를 눌러 옮겨 간 것도 기록한다. 이 창이 마지막으로 옮긴 창이면 뒤로·앞으로는 브라우저 자체 기록으로 처리해 이전 화면 그대로 돌아온다. */
+    let lastLen = history.length;
     const onFrameLoad = () => {
+      const grew = history.length > lastLen || history.length >= 45; lastLen = history.length;   // 브라우저 기록이 늘지 않았는데 불러왔으면 폰의 뒤로가기 등으로 기록을 거슬러 간 것(기록은 약 50개까지라 꽉 차면 이 판단을 하지 않는다)
       chromeLast = box;
       if (frame && frame.hasAttribute('srcdoc')) hookCse();
       if (ignore > 0 && Date.now() - ignoreT < 5000) { ignore--; return; }   // 우리가 시킨 이동(주소창·뒤로·앞으로)
       ignore = 0;
       if (!frame || !hist[at]) return;
+      if (!grew && at > 0 && at > jbase) { at--; ui(); return; }
       let u = ''; try { u = frame.contentWindow.location.href; } catch (e) { u = ''; }   // 다른 사이트 안쪽 주소는 브라우저가 알려 주지 않는다
       if (!u || /^about:/.test(u)) u = '';
       hist = hist.slice(0, at + 1); hist.push(u || hist[at]); at = hist.length - 1; ui(); if (u) record(u);
@@ -1079,6 +1104,7 @@
     engSel.addEventListener('change', () => { try { localStorage.setItem(ENG, engSel.value); } catch (e) { /* 저장 불가 */ } });
     box.querySelector('.dm-chrome-eng').addEventListener('change', () => { if (eng() === 'cse' && !getCx()) { hist = hist.slice(0, at + 1); hist.push('cse:'); at = hist.length - 1; show(); } });
     url.addEventListener('keydown', (e) => { if (e.key === 'Enter') { if (e.shiftKey && norm(url.value)) newChrome(url.value); else go(url.value); } e.stopPropagation(); });   // Shift+Enter: 새 창에서 열기
+    box._vback = () => { if (at <= 0) return false; at--; show(true); return true; };   // 폰 뒤로가기: 이 창 안에서 한 단계 뒤로
     if (startUrl) go(startUrl); else show();   // 크롬을 열면 먼저 옛날 구글 첫 화면(검색하면 구글로 진행)
     return box;
   }
