@@ -120,7 +120,7 @@ export function cluster(gauge, tacho) {
 
   return {
     engine(name, e) { const nv = VEH[name] || c('일반 승용차', 200, 1400); nv.z = Z100[name] || 0; nv.shift = nv.type === 'plane' ? 0 : MANUAL.has(name) ? 0.35 : 0.1; E = e; if (nv !== V) { V = nv; build(); } return V; },
-    update(r, cls, throttle) {
+    update(r, cls, throttle, stopK = 1) {   // stopK: 정지할 때 속도 표시도 함께 0 으로
       if (!V || !E) return;
       const now = performance.now(), dt = Math.min(0.1, (now - t) / 1000 || 0); t = now;
       const f = clamp((throttle - E.idle) / (E.red * 0.97 - E.idle));                 // 가속은 스로틀(목표 회전수)이 정한다
@@ -146,8 +146,8 @@ export function cluster(gauge, tacho) {
         if (!auto || f < 0.98) run = null;
         else { run += dt; if (v >= mk) { last = ` · 지금 측정 ${run.toFixed(1)}초`; run = null; show(); } }
       }
-      const kmh = Math.round(v), txt = String(kmh);
-      if (spd) { spd.set(150 + 240 * v / sc.max); put(box.lastChild, txt); }
+      const kmh = Math.round(v * stopK), txt = String(kmh);
+      if (spd) { spd.set(150 + 240 * v * stopK / sc.max); put(box.lastChild, txt); }
       let g = sel === 0 ? 'N' : sel > 0 ? sel : 1;
       if (auto) g = curGear;
       if (V.type === 'plane') {

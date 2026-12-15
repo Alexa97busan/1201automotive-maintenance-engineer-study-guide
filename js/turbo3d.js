@@ -10,7 +10,7 @@ import { sound, temps, race, quiz, PARTS } from './turbo3d-extra.js?v=2';
 import { build, REAL, realMaterial, MASSES } from './turbo3d-real.js?v=4';
 import { buildShell } from './turbo3d-shell.js?v=5';
 import { createBay } from './turbo3d-bay.js?v=4';
-import { createGate, PIXEL_RATIO } from './gl-gate.js?v=3';
+import { createGate, PIXEL_RATIO } from './gl-gate.js?v=4';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const MODES = { single: ['싱글 스크롤', '#8d99a8'], twin: ['트윈 스크롤', '#ff8a3d'], vgt: ['VGT', '#35c27d'], eturbo: ['e-Turbo', '#3aa0ff'] };
@@ -494,8 +494,10 @@ export function mount(root) {
   function frame(t) {
     requestAnimationFrame(frame);
     if (!view.offsetWidth || !view.offsetHeight || document.hidden) { last = t; snd.pause(); return; }
-    const g = (gate || (gate = createGate(view)))(t);
+    const g = (gate || (gate = createGate(view)))(t, paused, snd.on || run !== null);
     if (!g.tick) return;
+    if (g.sleep && drawn) { last = t; snd.pause(); return; }   // 다 멈췄다: 누를 때까지 아무것도 갱신하지 않는다
+    const sk = g.k;
     if (!g.on && drawn && !snd.on && run === null) { last = t; snd.pause(); return; }   // 가려졌거나 다른 3D 위젯을 쓰는 중: 멈춘 화면
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
     const w = view.clientWidth, h = view.clientHeight;
@@ -504,9 +506,10 @@ export function mount(root) {
     look.y += ((bayOn ? 1.0 : dropped ? -2.8 : -0.55) - look.y) * Math.min(1, dt * 4);   // 낙하 중에는 시험대 바닥을 본다
     camera.position.set(look.x + d * Math.cos(el) * Math.sin(az), look.y + d * Math.sin(el), look.z + d * Math.cos(el) * Math.cos(az)); camera.lookAt(look);
     const pedal = pedEl.value / 100;
-    const shake = paused || fx.fallen ? 0 : (0.004 + 0.016 * pedal) * (car.rpm / 6500); camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake;
-    let slow = dt * Math.max(0.08, Math.sqrt(spdPct / 100));
-    if (!paused) {
+    const shake = fx.fallen ? 0 : (0.004 + 0.016 * pedal) * (car.rpm / 6500) * sk; camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake;
+    let slow = dt * Math.max(0.08, Math.sqrt(spdPct / 100)) * sk;
+    if (!g.stop || sk > 0) {
+      if (!g.stop) {
       drive(car, pedal, brake, neutral, S.boost, dt);
       step(S, mode, car.rpm, neutral ? pedal * 0.25 : pedal, dt);
       pedSlow = Math.max(pedal, pedSlow - dt * 0.9); bovCool = Math.max(0, bovCool - dt); bov = Math.max(0, bov - dt * 1.8);
@@ -517,7 +520,9 @@ export function mount(root) {
       snd.update(car.rpm, neutral ? pedal * 0.3 : pedal, S.w, S.boost, mode === 'vgt' ? 0 : S.gate, S.motor);
       hinge.rotation.x = -S.gate * 1.1; bovCap.position.x = 0.5 + bov * 0.28;
       if (run !== null) { if (brake || neutral || pedal < 0.9) run = null; else { run += dt; if (car.v * 3.6 >= 100) { rec[mode] = run; run = null; showRec(); } } }
-      const step_ = dt * car.rpm * 6 * spdPct / 100;                 // 크랭크 각도(도): 100% = 실제 회전 속도
+      } else if (sk > 0.02) snd.update(car.rpm * sk, pedal * sk, S.w * sk, S.boost * sk, 0, false);
+      else snd.pause();
+      const step_ = dt * car.rpm * 6 * spdPct / 100 * sk;                 // 크랭크 각도(도): 100% = 실제 회전 속도
       ca = (ca + step_) % 720;
       acc += slow * (40 + 260 * S.flow); airAcc += slow * (8 + 150 * S.w);
       const open = [];
@@ -554,18 +559,18 @@ export function mount(root) {
     const apart = ex > 0.05 || fx.fallen; exh.m.visible = air.m.visible = pipes.visible = !apart; inlet.visible = outG.children.every(() => true) && !apart; divider.visible = mode === 'twin' && !apart; wg.visible = mode !== 'vgt' && !apart; bovG.visible = !apart;
     outG.children.forEach((c) => { c.visible = c === cooler || !apart; });
     egt += (temps(S.boost, neutral ? pedal * 0.25 : pedal, car.rpm).egt - egt) * Math.min(1, dt * 0.6);
-    fx.update(paused ? 0 : dt, { rpm: car.rpm, load: pedal, w: S.w, boost: S.boost, gate: mode === 'vgt' ? 0 : S.gate, kmh: car.v * 3.6, egt, apart });
+    fx.update(dt * sk, { rpm: car.rpm * sk, load: pedal, w: S.w, boost: S.boost, gate: mode === 'vgt' ? 0 : S.gate, kmh: car.v * 3.6, egt, apart });
     if (raceData) { raceT += dt; if (raceT < 12.5) drawRace(); }
     hudT += dt;
-    needle('rpm', car.rpm); needle('spd', car.v * 3.6); needle('bst', S.boost);
+    needle('rpm', car.rpm * sk); needle('spd', car.v * 3.6 * sk); needle('bst', S.boost * sk);
     trip += car.v * dt / 1000; lamp.odo('TRIP ' + trip.toFixed(2) + ' km');
     lamp.set('brake', brake); lamp.set('boost', S.boost > 0.35); lamp.set('shift', car.rpm > 6000); lamp.set('temp', egt > 880);
     if (hudT > 0.12) {
       hudT = 0;
-      const kmh = car.v * 3.6, set = (k, big, small) => { $(`.tb-g-${k} b`).textContent = big; $(`.tb-g-${k} span`).textContent = small; };
-      set('rpm', (Math.round(car.rpm / 10) * 10).toLocaleString('ko-KR'), 'r/min · ' + (neutral ? 'N' : (car.gear + 1) + '단'));
+      const kmh = car.v * 3.6 * sk, set = (k, big, small) => { $(`.tb-g-${k} b`).textContent = big; $(`.tb-g-${k} span`).textContent = small; };
+      set('rpm', (Math.round(car.rpm * sk / 10) * 10).toLocaleString('ko-KR'), 'r/min · ' + (neutral ? 'N' : (car.gear + 1) + '단'));
       set('spd', Math.round(kmh), 'km/h' + (run !== null ? ' · ' + run.toFixed(1) + '초' : ''));
-      set('bst', S.boost.toFixed(2), 'bar · ' + Math.round(car.hp) + '마력');
+      set('bst', (S.boost * sk).toFixed(2), 'bar · ' + Math.round(car.hp) + '마력');
       hud.textContent = '터빈 ' + (S.w * 22).toFixed(1) + '만 rpm · 화면은 느리게 표시';
       $('.wg-e-info').textContent = '배압 ' + S.back.toFixed(2) + ' bar · ' + (mode === 'vgt' ? '베인 개도 ' + Math.round((S.area - 0.34) / 0.66 * 100) + '%' : '웨이스트게이트 ' + Math.round(S.gate * 100) + '%')
         + ' · 토크 ' + Math.round(car.torque) + ' N·m · 실제 ' + (car.rpm / 60).toFixed(0) + '회전/초 · 화면 ' + (car.rpm / 60 * spdPct / 100).toFixed(spdPct < 20 ? 1 : 0);
@@ -578,7 +583,7 @@ export function mount(root) {
     }
     labels(w, h);
     view.querySelectorAll('.tb-lb:not(.tb-bl)').forEach((e) => { e.style.visibility = bayOn || ex > 0.05 || fx.fallen ? 'hidden' : ''; });
-    if (bayOn) bay.update(paused ? 0 : dt, { camera, w, h, ca, rpm: car.rpm, load: pedal, spin: spinT });
+    if (bayOn) bay.update(dt * sk, { camera, w, h, ca, rpm: car.rpm * sk, load: pedal, spin: spinT });
     if (g.on || !drawn) { renderer.render(bayOn ? bay.scene : scene, camera); drawn = true; }
   }
   redraw(1500); setMode('twin'); restyle(); showRec(); requestAnimationFrame(frame);

@@ -7,7 +7,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
-import { createGate, PIXEL_RATIO } from './gl-gate.js?v=3';
+import { createGate, PIXEL_RATIO } from './gl-gate.js?v=4';
 
 // 블렌더로 만든 실사 부품(scripts/blender_engine_parts.py → assets/engine/parts.glb): 금속 테마에서 피스톤·로드·크랭크를 바꿔 끼운다.
 // 질감(주조 알루미늄·그을음·가공 자국·단조강·청동 베어링)과 오목한 곳의 그늘(AO)은 텍스처에 구워져 있다.
@@ -1066,11 +1066,12 @@ export function mount(view, ui) {
     const idle = E.idle || 700, top = E.lim || 7000, pedal = Math.max(0, Math.min(1, (thr - idle) / (top - idle)));
     // 부하: 가속 중(목표보다 낮음)·다이노는 풀 스로틀, 목표보다 높으면 스로틀 닫힘(오버런), 유지 중엔 페달만큼
     const load = lim ? 0 : dyno || real < thr - 150 ? 1 : real > thr + 250 ? 0.02 : 0.15 + 0.45 * pedal;
-    P.get('rpm').setTargetAtTime(real, now, 0.012);
+    const k = snd.k ?? 1;
+    P.get('rpm').setTargetAtTime(real * Math.max(0.25, k), now, 0.012);
     P.get('load').setTargetAtTime(load, now, 0.03);
     P.get('cut').setValueAtTime(lim ? 1 : 0, now);
     P.get('vt').setValueAtTime(vt ? 1 : 0, now);
-    snd.wkGain.gain.setTargetAtTime(paused || !snd.on ? 0 : 1.375 * vol(), now, 0.04);
+    snd.wkGain.gain.setTargetAtTime(!snd.on ? 0 : 1.375 * vol() * k, now, 0.04);
   }
 
   function pulseBuf(f, isRotary) {
@@ -1258,14 +1259,18 @@ export function mount(view, ui) {
   const loop = (t) => {
     raf = 0;
     if (!visible || document.hidden) { if (snd.wkGain) snd.wkGain.gain.setTargetAtTime(0, snd.ac.currentTime, 0.05); return; }   // 위젯이 안 보이면 소리도 끔
-    const g = (gate || (gate = createGate(view, ui.gauge)))(t);
+    const g = (gate || (gate = createGate(view, ui.gauge)))(t, paused, snd.on || !!dRun || Object.values(exS).some((s) => Math.abs(s.v) > 0.01));
     if (!g.tick) { raf = requestAnimationFrame(loop); return; }
+    if (g.sleep && drawn) {   // 다 멈췄다: 누를 때까지 아무것도 갱신하지 않는다
+      prev = 0; if (snd.wkGain) snd.wkGain.gain.setTargetAtTime(0, snd.ac.currentTime, 0.05); raf = requestAnimationFrame(loop); return;
+    }
+    snd.k = g.k;
     if (!g.on && drawn && !snd.on && !dyno && drv === null) {   // 가려졌거나 다른 3D 위젯을 쓰는 중: 멈춘 화면
       prev = 0; if (snd.wkGain) snd.wkGain.gain.setTargetAtTime(0, snd.ac.currentTime, 0.05); raf = requestAnimationFrame(loop); return;
     }
     const dt = prev ? Math.min(0.05, (t - prev) / 1000) : 0; prev = t;
     const prevPh = (E.rotary && rot ? rot.ch : cyls).map((c) => c.ph);
-    if (!paused) {
+    if (!g.stop) {
       // 실제 회전수: 슬라이더는 스로틀(목표). 엔진 관성대로 오르고(가벼운 엔진일수록 빠름) 엔진 브레이크로 내려감.
       // 레드존에서 스로틀을 끝까지 열면 리미터에 닿아 연료 차단 → 회전이 떨어졌다 다시 오르며 튕긴다
       const idle = E.idle || 700, top = E.lim || 7000, k = (E.inertia || 4) * 0.5;   // 승용차 공회전→레드 약 1초, 바이크 약 0.4초
@@ -1284,7 +1289,9 @@ export function mount(view, ui) {
       }
       real = Math.max(idle * 0.9, real);
       rpm = real * spd;   // 화면 속도 = 실제 × 비율(기본 4% = 1/25 슬로모션)
-      theta = (theta + rpm * 6 * dt) % 720; poseAll();
+      theta = (theta + rpm * 6 * dt * g.k) % 720; poseAll();
+    } else if (g.k > 0) {   // 시동을 끈 것처럼 관성으로 돌다가 선다
+      theta = (theta + rpm * 6 * dt * g.k) % 720; poseAll();
     }
     explStep(dt);
     if (paused && (explode || Object.values(exS).some((s) => s.x || s.v))) poseAll();   // 멈춰 있어도 분해·조립은 계속 움직인다
@@ -1297,7 +1304,7 @@ export function mount(view, ui) {
     const use = dyno ? 1 : lim ? 0 : drv !== null ? 0.06 + 0.94 * pedal : real < thr - 150 ? 1 : 0.06 + 0.5 * pedal;
     hpNow = dRun ? wot : hpNow + ((wot * use) - hpNow) * Math.min(1, 6 * dt);
     if (dRun && real - dRun.last >= dRun.stepR) { dRun.last = real; const pt = { rpm: real, hp: wot, nm: wot * 7023.5 / real }; dRun.pts.push(pt); if (ui.onDyno) ui.onDyno(pt); }
-    if (ui.onRpm) ui.onRpm(real, lim, { hp: hpNow, max: E.hp || 0, vtec: E.vtec ? vt : null, vtecName: E.vtecName || '' });   // rpm × 360°/60초
+    if (ui.onRpm) ui.onRpm(real * g.k, lim && g.k === 1, { k: g.k, hp: hpNow * g.k, max: E.hp || 0, vtec: E.vtec ? vt : null, vtecName: E.vtecName || '' });   // rpm × 360°/60초
     sndFrame(prevPh, dt);
     physStep(dt);
     heatStep(dt);
@@ -1333,7 +1340,7 @@ export function mount(view, ui) {
     setSound,
     isPaused: () => paused,
     mountState: () => ({ ...phys, parts: !!PARTS }),   // 점검용: 엔진 마운트 위치·기울기
-    step() { paused = true; theta = (Math.floor(theta / 30) * 30 + 30) % 720; poseAll(); draw(); },
+    step() { paused = true; if (gate) gate.halt(); theta = (Math.floor(theta / 30) * 30 + 30) % 720; poseAll(); draw(); },
     // 분해 보기: 헤드·피스톤·로드·크랭크가 스프링-댐퍼로 떠올라 펼쳐지고 이름표가 붙는다(로터리는 단일 로터라 제외)
     setExplode(v) { if (v && (E.rotary || !exp.length)) return false; explode = !!v; explT = 0; kick(); return explode; },
     setDamper(v) { damper = !!v; if (paused) poseAll(); return damper; },
