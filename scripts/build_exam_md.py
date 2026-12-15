@@ -65,8 +65,9 @@ def is_opt(t):
 
 
 def split_inline(line):
-    parts = OPT_RE.split(line)
-    return [clean(parts[i + 3]) for i in range(1, len(parts) - 3, 4)]
+    # 첫 보기와 같은 종류의 번호에서만 나눈다 ('된 다.' 의 '다.' 를 보기로 읽지 않게)
+    mark = '[' + CIRC + ']' if line[:1] in CIRC else r'[가나다라마]\.' if line[:1] in '가나다라마' else r'[1-5]\.'
+    return [clean(x) for x in re.split(r'(?:^|\s)' + mark + r'\s*', line)[1:]]
 
 # 책 단원(0~10장) 자동 분류: 단원·오답 풀이에서 단원별로 고를 수 있게 q['ch'] 를 붙인다.
 CH_KW = {
