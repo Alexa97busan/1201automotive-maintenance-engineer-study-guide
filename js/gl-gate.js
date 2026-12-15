@@ -1,6 +1,6 @@
-/* 3D 위젯의 GPU 부담 줄이기: 초당 30번만 그리고, 가려졌거나 마지막에 만진 위젯이 아니면 멈춘다. */
-export const PIXEL_RATIO = Math.min(window.devicePixelRatio || 1, 1.25);
-const STEP = 1000 / 30 - 3;   // 60·120Hz 화면에서 2·4프레임마다 한 번
+/* 3D 위젯의 GPU 부담 줄이기: 초당 60번까지만 그리고, 가려졌거나 마지막에 만진 위젯이 아니면 멈춘다. */
+export const PIXEL_RATIO = Math.min(window.devicePixelRatio || 1, 1);
+const STEP = 1000 / 60 - 3;   // 60Hz 화면은 매 프레임, 120Hz 화면은 2프레임마다 한 번
 const items = [];
 let owner = null;             // 마지막에 만진 위젯
 let checked = -1e9;
