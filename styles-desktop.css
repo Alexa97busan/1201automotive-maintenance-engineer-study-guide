@@ -2571,3 +2571,23 @@ html.mode-desktop .dm-wg-engine .wg-e-gears .wg-btn { min-width: 19px; padding: 
 .a-alt .a-val { bottom: auto; top: 59cqw; font-size: max(8px, 8cqw); }
 .v-plane > .a-state { font-weight: 700; }
 html.mode-desktop .dm-wg-engine .wg-e-gears .wg-btn.cur { box-shadow: inset 0 -4px 0 #2dff7a; }
+
+/* 터치(아이패드): 창·위젯을 끌 때 화면 스크롤·당겨서 새로고침이 끼어들지 않게 */
+html.mode-desktop:not(.dm-phone), html.mode-desktop:not(.dm-phone) body { overflow: hidden; overscroll-behavior: none; }
+html:not(.dm-phone) .dm-widgets > .dm-wg > .dm-wg-h, html:not(.dm-phone) .dm-wg-rz, .dm-win-bar, .dm-grip { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+@media (pointer: coarse) {
+  html:not(.dm-phone) .dm-widgets > .dm-wg > .dm-wg-h { min-height: 36px; box-sizing: border-box; }
+  .dm-wg-rz-n, .dm-wg-rz-s { height: 16px; left: 22px; right: 22px; }
+  .dm-wg-rz-n { top: -8px; } .dm-wg-rz-s { bottom: -8px; }
+  .dm-wg-rz-e, .dm-wg-rz-w { width: 16px; top: 22px; bottom: 22px; }
+  .dm-wg-rz-e { right: -8px; } .dm-wg-rz-w { left: -8px; }
+  .dm-wg-rz-ne, .dm-wg-rz-nw, .dm-wg-rz-se, .dm-wg-rz-sw { width: 30px; height: 30px; }
+  .dm-wg-rz-n { top: -10px; height: 12px; }   /* 제목줄 버튼을 가리지 않게 */
+  .dm-wg-rz-ne { top: -12px; right: -12px; width: 22px; height: 22px; } .dm-wg-rz-nw { top: -12px; left: -12px; }
+  .dm-wg-rz-sw { bottom: -10px; left: -10px; } .dm-wg-rz-se { bottom: -6px; right: -6px; width: 34px; height: 34px; }
+  .dm-wg-rz-se::after { opacity: .9; right: 8px; bottom: 8px; width: 12px; height: 12px; }
+  .dm-grip-n { height: 10px; } .dm-grip-s { height: 18px; left: 30px; right: 34px; }
+  .dm-grip-e, .dm-grip-w { width: 18px; top: 30px; bottom: 34px; }
+  .dm-grip-nw { width: 18px; height: 18px; } .dm-grip-ne { width: 10px; height: 10px; }
+  .dm-grip-sw { width: 32px; height: 32px; } .dm-grip-se { width: 36px; height: 36px; }
+}

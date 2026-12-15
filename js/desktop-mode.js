@@ -2301,6 +2301,17 @@
   }
 
   /* ---------- 이벤트 ---------- */
+  // 아이패드 사파리: 스크롤할 것이 없는 곳을 끌면 화면이 당겨져 새로고침되므로 기본 동작을 막는다
+  document.addEventListener('touchmove', (e) => {
+    const root = document.documentElement;
+    if (!root.classList.contains('mode-desktop') || isPhone() || e.touches.length > 1 || !e.cancelable) return;
+    for (let n = e.target; n instanceof Element && n !== document.body; n = n.parentElement) {
+      if (n.matches('input, textarea, select')) return;
+      const c = getComputedStyle(n);
+      if ((/auto|scroll/.test(c.overflowY) && n.scrollHeight > n.clientHeight) || (/auto|scroll/.test(c.overflowX) && n.scrollWidth > n.clientWidth)) return;
+    }
+    e.preventDefault();
+  }, { passive: false });
   desk.addEventListener('dragstart', (e) => e.preventDefault()); // 브라우저 기본 이미지 드래그가 포인터 드래그를 취소하지 않게
   desk.addEventListener('pointerdown', (e) => {
     justDragged = false;

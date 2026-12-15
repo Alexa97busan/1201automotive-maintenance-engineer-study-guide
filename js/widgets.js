@@ -747,12 +747,12 @@
         }
       };
       const up = () => {
-        window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
         wg.classList.remove('drag');
         st.size = Object.assign(st.size || {}, { [wg.dataset.wg]: [wg.offsetWidth, isE ? v.offsetHeight : wg.offsetHeight] });
         st.pos[wg.dataset.wg] = [wg.offsetLeft, wg.offsetTop]; save();
       };
-      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
       return;
     }
     if (isPhone() || e.button !== 0 || !e.target.closest('.dm-wg-h') || e.target.closest('button')) return;
@@ -762,11 +762,11 @@
     layer.appendChild(wg);   // 집은 위젯을 맨 위로
     const mv = (ev) => { wg.style.left = Math.max(0, Math.min(ev.clientX - dx, window.innerWidth - 60)) + 'px'; wg.style.top = Math.max(0, Math.min(ev.clientY - dy, window.innerHeight - 80)) + 'px'; };
     const up = () => {
-      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       wg.classList.remove('drag');
       st.pos[wg.dataset.wg] = [parseInt(wg.style.left, 10), parseInt(wg.style.top, 10)]; save();
     };
-    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   });
   layer.addEventListener('contextmenu', (e) => { if (e.target.closest('.dm-wg')) e.stopPropagation(); });
   function maxi(wg) {
