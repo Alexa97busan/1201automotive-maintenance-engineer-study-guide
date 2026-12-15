@@ -2591,3 +2591,10 @@ html:not(.dm-phone) .dm-widgets > .dm-wg > .dm-wg-h, html:not(.dm-phone) .dm-wg-
   .dm-grip-nw { width: 18px; height: 18px; } .dm-grip-ne { width: 10px; height: 10px; }
   .dm-grip-sw { width: 32px; height: 32px; } .dm-grip-se { width: 36px; height: 36px; }
 }
+
+/* 터치: 일반 창 제목줄과 단추를 손가락으로 잡기 쉽게 */
+@media (pointer: coarse) and (min-width: 761px) {
+  html.mode-desktop .dm-win .dm-win-bar { height: 44px; flex: none; }
+  html.mode-desktop .dm-win .dm-win-btn { min-width: 32px; min-height: 30px; }
+  html.mode-desktop .dm-win .dm-grip-n { height: 6px; }
+}
