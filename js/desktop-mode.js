@@ -716,7 +716,9 @@
     };
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   }
-  iconsEl.addEventListener('touchmove', (e) => { if (phLifted) e.preventDefault(); }, { passive: false });   // 집은 동안은 화면이 넘어가지 않게
+  // 집은 동안은 화면이 넘어가거나 당겨지지 않게. 집은 아이콘은 body 로 옮겨지므로 iconsEl 이 아니라 문서 전체에서 막아야 한다
+  // (안 막으면 손가락을 옮기는 순간 브라우저가 화면 넘기기로 가져가 pointercancel 이 나고 아이콘을 놓쳐 버렸다).
+  document.addEventListener('touchmove', (e) => { if (phLifted && e.cancelable) e.preventDefault(); }, { passive: false, capture: true });
 
   // 처음 열 때 한 번: 옆 쪽을 살짝 보여 주고 돌아온다
   function phPeek() {
@@ -812,12 +814,12 @@
       try { if (window.FEEDBACK && window.FEEDBACK.buzz) window.FEEDBACK.buzz('select'); } catch (err) { /* 진동 없음 */ }
       phCount(phPages.length + 1);   // 맨 끝에 빈 쪽 하나를 열어 둔다
     };
-    const timer = setTimeout(lift, 380);
+    const timer = setTimeout(lift, 300);
     const onScroll = () => { if (lifted) { target = null; follow(); } };
     const move = (ev) => {
       const dd = Math.hypot(ev.clientX - x, ev.clientY - y);
       x = ev.clientX; y = ev.clientY;
-      if (!lifted) { if (Math.hypot(x - sx, y - sy) > 10) finish(false); return; }
+      if (!lifted) { if (Math.hypot(x - sx, y - sy) > 14) finish(false); return; }   // 누르는 동안의 손떨림은 봐준다
       travel += dd;
       ev.preventDefault();
       follow(); edge();
