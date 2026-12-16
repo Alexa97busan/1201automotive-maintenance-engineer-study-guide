@@ -719,6 +719,11 @@
   // 집은 동안은 화면이 넘어가거나 당겨지지 않게. 집은 아이콘은 body 로 옮겨지므로 iconsEl 이 아니라 문서 전체에서 막아야 한다
   // (안 막으면 손가락을 옮기는 순간 브라우저가 화면 넘기기로 가져가 pointercancel 이 나고 아이콘을 놓쳐 버렸다).
   document.addEventListener('touchmove', (e) => { if (phLifted && e.cancelable) e.preventDefault(); }, { passive: false, capture: true });
+  // 폰에서 아이콘을 꾹 누를 때 브라우저의 「새 탭에서 이미지 열기」 메뉴가 뜨면 옮길 수 없다. 사람이 누른 것만 막고, 코드가 띄우는 아이콘 메뉴는 그대로 둔다.
+  document.addEventListener('contextmenu', (e) => {
+    if (!e.isTrusted || !document.documentElement.classList.contains('dm-phone')) return;
+    if (e.target.closest && e.target.closest('.dm-icon, .dm-icons, .dm-dock')) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
 
   // 처음 열 때 한 번: 옆 쪽을 살짝 보여 주고 돌아온다
   function phPeek() {

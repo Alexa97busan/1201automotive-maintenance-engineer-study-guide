@@ -2648,3 +2648,12 @@ html:not(.dm-phone) .dm-widgets > .dm-wg > .dm-wg-h, html:not(.dm-phone) .dm-wg-
 .dm-chrome-hpanel li button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 5px 4px; cursor: pointer; border-bottom: 1px solid rgba(128, 128, 128, .25); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dm-chrome-hpanel li button:hover { background: rgba(0, 80, 200, .08); }
 .dm-chrome-hpanel li small { opacity: .6; margin-right: 8px; }
+
+/* 폰: 아이콘 그림은 터치를 받지 않는다(꾹 누르면 이미지 메뉴가 뜨던 것) */
+html.dm-phone .dm-icon, html.dm-phone .dm-icon * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html.dm-phone .dm-icon img, html.dm-phone .dm-icon svg { pointer-events: none; -webkit-user-drag: none; }
+/* 좁은 화면 윗줄: 시계를 가운데에 띄워 두면 「위젯」 단추와 겹쳐서, 남는 자리 가운데에 흐름대로 놓는다 */
+@media (max-width: 760px) {
+  html.mode-desktop .dm-taskbar .dm-clock { position: static; transform: none; margin: 0 auto; flex: 0 1 auto; min-width: 0; overflow: hidden; pointer-events: none; }
+  html.mode-desktop .dm-taskbar .dm-wg-btn { margin-left: 0; }
+}
